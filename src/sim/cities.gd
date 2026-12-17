@@ -18,6 +18,7 @@ const Population := preload("res://src/sim/population.gd")
 const Economy := preload("res://src/sim/economy.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
 const Religion := preload("res://src/sim/religion.gd")
+const Reforms := preload("res://src/sim/reforms.gd")
 
 const YIELDS: Array[String] = ["food", "production", "wealth", "science", "culture", "favor", "public_order"]
 ## Yields that pile up in the faction's stockpile each turn.
@@ -220,6 +221,9 @@ static func queue_error(state: RefCounted, city: Dictionary, item: Dictionary) -
 					return "tile cannot take a district"
 		"unit":
 			var def: Dictionary = Content.units()[id]
+			var reform_error := Reforms.unit_error(state, city["owner"], id)
+			if reform_error != "":
+				return reform_error
 			var needed := int(def.get("headcount", 0))
 			for queued in city["queue"]:
 				if queued["kind"] == "unit" and Content.units()[queued["id"]].get("class", "") == def.get("class", ""):

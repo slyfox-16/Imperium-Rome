@@ -16,6 +16,8 @@ const Supply := preload("res://src/sim/supply.gd")
 const Economy := preload("res://src/sim/economy.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
 const Religion := preload("res://src/sim/religion.gd")
+const Reforms := preload("res://src/sim/reforms.gd")
+const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Content := preload("res://src/sim/content.gd")
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
@@ -106,6 +108,7 @@ func end_turn() -> void:
 	Trees.end_turn(self)
 	Combat.advance_sieges(self)
 	Supply.end_turn(self)
+	Reforms.end_turn(self, not Diplomacy.enemies_of(self, str(Content.rules()["reform_faction"])).is_empty())
 	Religion.end_turn(self)
 	Incorporation.pay_tribute(self)
 	Economy.end_turn(self)

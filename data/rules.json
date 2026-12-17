@@ -68,6 +68,8 @@
 	"unpaid_attrition": 5,
 	"plunder_per_citizen": 10,
 	"unrest_production_percent": 50,
+	"reform_faction": "rome",
+	"reform_exhausted_percent": 75,
 	"patron_slots": 3,
 	"favor_max": 100,
 	"favor_neglect": 2,

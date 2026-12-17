@@ -17,6 +17,7 @@ const Population := preload("res://src/sim/population.gd")
 const Economy := preload("res://src/sim/economy.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
 const Religion := preload("res://src/sim/religion.gd")
+const Reforms := preload("res://src/sim/reforms.gd")
 
 const MAX_REPORTS := 20
 
@@ -73,6 +74,8 @@ static func modifiers(state: RefCounted, attacker: Dictionary, defender: Diction
 		var own: Dictionary = pair[1]
 		if Religion.strength_percent(state, own["owner"]) != 0:
 			list.append({"side": pair[0], "label": "Favor of the gods", "percent": Religion.strength_percent(state, own["owner"])})
+		if Reforms.stack_percent(state, own) != 0:
+			list.append({"side": pair[0], "label": "Reformed legions", "percent": Reforms.stack_percent(state, own)})
 		if Stacks.strength_modifier(own) != 0:
 			list.append({"side": pair[0], "label": "No general", "percent": Stacks.strength_modifier(own)})
 		if _count(own, "missile") > 0 and _count(pair[2], "missile") == 0:
@@ -178,6 +181,7 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 	var beaten: String = Diplomacy.name_of(report["defender" if attacker_won else "attacker"])
 	state.add_log("%s defeated %s %s." % [victor, beaten, report["place"]])
 	Trees.record(state, report[report["winner"]], "battle_won")
+	Reforms.record(state, report["defender" if attacker_won else "attacker"], "battles_lost")
 	for faction in state.fog:
 		Fog.update(state, faction)
 	return report

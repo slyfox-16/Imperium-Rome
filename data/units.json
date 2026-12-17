@@ -6,7 +6,8 @@
 		"moves": 4,
 		"cost": 30,
 		"class": "plebeians",
-		"headcount": 150
+		"headcount": 150,
+		"until_reform": "manipular"
 	},
 	"leves": {
 		"name": "Leves",
@@ -15,7 +16,8 @@
 		"moves": 4,
 		"cost": 15,
 		"class": "proletarii",
-		"headcount": 150
+		"headcount": 150,
+		"until_reform": "manipular"
 	},
 	"equites": {
 		"name": "Equites",
@@ -44,5 +46,86 @@
 		"class": "proletarii",
 		"headcount": 50,
 		"carries": 8
+	},
+	"hastati": {
+		"name": "Hastati",
+		"line": "heavy_infantry",
+		"strength": 32,
+		"moves": 4,
+		"cost": 30,
+		"class": "plebeians",
+		"headcount": 120,
+		"needs_reform": "manipular",
+		"until_reform": "marian"
+	},
+	"principes": {
+		"name": "Principes",
+		"line": "heavy_infantry",
+		"strength": 38,
+		"moves": 4,
+		"cost": 40,
+		"class": "plebeians",
+		"headcount": 120,
+		"needs_reform": "manipular",
+		"until_reform": "marian"
+	},
+	"triarii": {
+		"name": "Triarii",
+		"line": "heavy_infantry",
+		"strength": 44,
+		"moves": 4,
+		"cost": 55,
+		"class": "patricians",
+		"headcount": 40,
+		"needs_reform": "manipular",
+		"until_reform": "marian"
+	},
+	"velites": {
+		"name": "Velites",
+		"line": "light_infantry",
+		"strength": 18,
+		"moves": 4,
+		"cost": 15,
+		"class": "proletarii",
+		"headcount": 150,
+		"needs_reform": "manipular",
+		"until_reform": "marian"
+	},
+	"legionaries": {
+		"name": "Legionaries",
+		"line": "heavy_infantry",
+		"strength": 44,
+		"moves": 4,
+		"cost": 40,
+		"class": "proletarii",
+		"headcount": 150,
+		"needs_reform": "marian"
+	},
+	"auxilia": {
+		"name": "Auxiliary infantry",
+		"line": "light_infantry",
+		"strength": 22,
+		"moves": 4,
+		"cost": 20,
+		"class": "foreigners",
+		"headcount": 150
+	},
+	"auxiliary_cavalry": {
+		"name": "Auxiliary cavalry",
+		"line": "cavalry",
+		"strength": 24,
+		"moves": 6,
+		"cost": 35,
+		"class": "foreigners",
+		"headcount": 80
+	},
+	"auxiliary_slingers": {
+		"name": "Auxiliary slingers",
+		"line": "missile",
+		"strength": 14,
+		"moves": 4,
+		"cost": 15,
+		"class": "foreigners",
+		"headcount": 100
 	}
 }
