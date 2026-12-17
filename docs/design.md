@@ -1,0 +1,283 @@
+# Imperium: Rome — game design
+
+This document is the reference for what the game is and how its systems work.
+Numbers marked *(tune)* are starting values to adjust in playtests. Change this
+document in the same pull request as any change to the rules it describes.
+
+## 1. Vision
+
+A single-player, turn-based strategy game on a hex map. The player is Rome, the
+only playable faction, and begins as one city-state in central Italy. The goal
+is to build the Roman empire. There is no win screen: the game is an open
+sandbox marked by milestones.
+
+Every turn asks one question in different forms: **prosperity or might?**
+Legions consume the same people, food and money that grow cities.
+
+The game is for personal use and is not published or sold.
+
+### Inspirations
+
+- **Civilization VI** for the campaign layer: hex map, districts, separate tech
+  and culture trees, great people, a bright stylized semi-3D look.
+- **Total War: Rome II** for the setting, the map extent and the feel of
+  provinces, armies under generals and Roman politics.
+- **Divide et Impera** (a Rome II mod) for economic depth: population classes,
+  supply, seasons, army reforms and regional auxiliaries.
+
+The game borrows mechanics and ideas. It contains no art, audio, map files or
+data tables from any of them. History itself is the main source.
+
+### Out of scope
+
+Real-time tactical battles, playable factions other than Rome, multiplayer.
+
+## 2. Decisions
+
+| Topic | Decision |
+| --- | --- |
+| Target machine | MacBook Pro, M4, 24 GB |
+| Engine | Godot 4.8, GDScript |
+| Look | Semi-3D hex map, tilted camera, stylized low-poly models generated in code |
+| Start | Rome as a lone city-state, 509 BC, strict history |
+| Turn length | One season, so four turns a year *(tune)* |
+| Map extent | Britain and Iberia to Bactria, North Sea to the Sahara and Arabia |
+| Armies | Capped stacks under a general, cap 6 *(tune)* |
+| Cities | Districts on their own tiles |
+| Winning | None. Sandbox with milestones |
+
+A campaign from 509 BC to the empire's height in AD 117 is about 2,500 turns at
+four turns a year. That is long. The turn length is the first thing to revisit
+once the core loop is playable; two turns a year halves it.
+
+## 3. The map
+
+- Pointy-top hexes on axial coordinates. One hex is about 20 km *(tune)*, which
+  puts the full extent near 300 by 180 hexes.
+- Built from real geography: coastlines, mountains, rivers, climate.
+- Terrain types: plains, hills, mountains, forest, marsh, desert, coast, sea,
+  with rivers on hex edges. Terrain sets movement cost, defence, food and
+  supply.
+- Regions group hexes around a main settlement and carry a historical name.
+  Regions are the unit for population, incorporation status and auxiliaries.
+- Fog of war: unexplored, explored, visible.
+- The full extent exists from the first playable build. Detail and content are
+  filled in outward from central Italy.
+
+## 4. Cities and districts
+
+A city occupies a centre tile and works the tiles around it. Buildings go into
+districts, each placed on its own tile within the city's reach.
+
+| District | Purpose | Example buildings |
+| --- | --- | --- |
+| Forum | Trade, administration, politics | Market, basilica, curia |
+| Temple precinct | Religion and divine favor | Altar, temple, sanctuary |
+| Military camp | Recruitment, training, supply depots | Barracks, armory, granary |
+| Academy | Science | Library, school of rhetoric |
+| Theatre quarter | Culture | Theatre, odeon |
+| Harbor | Sea trade, fleets, sea supply | Docks, shipyard, lighthouse |
+| Workshops | Production | Smithy, quarry works |
+| Aqueduct and baths | Growth and public order | Aqueduct, baths |
+
+City yields: food, production, wealth, science, culture, favor, public order.
+
+## 5. Economy
+
+### Population
+
+Each region holds four classes. Units cost headcount from a specific class, and
+losses are replaced from the same class in the unit's home region.
+
+| Class | Role | Ideal share *(tune)* |
+| --- | --- | --- |
+| Patricians | Officers, cavalry, administration | 5% |
+| Plebeians | Legionaries, trade, crafts | 15% |
+| Proletarii | Farm and city labour, light troops; legionaries after reform | 80% |
+| Foreigners | Auxiliaries, labour | Depends on conquest |
+
+- Growth depends on food, public order, taxes, buildings, war damage.
+- Shares far from the ideal change income: too few patricians hurts
+  administration, too few plebeians hurts trade and craft, and so on.
+- Conquered people arrive as foreigners and romanize slowly, faster with
+  higher incorporation status.
+
+### Supply and seasons
+
+- Each army carries supplies for a number of turns *(tune: 4)*.
+- Armies refill in friendly territory, faster near granaries and harbors.
+- In hostile territory an army forages, which strips the region and angers its
+  people, or draws on a supply line back to friendly land that can be cut.
+- An army out of supplies loses men and morale each turn.
+- Winter cuts foraging and movement; campaigning in winter is a real cost.
+- Fleets extend supply lines along coasts.
+
+### Money and trade
+
+Wealth comes from taxes, trade routes, tribute and plunder. Spending goes on
+army upkeep, buildings, games and festivals, and bribes. Tax level trades
+income against growth and public order.
+
+## 6. Tech and culture
+
+Two separate trees, each advanced by its own yield.
+
+- **Tech tree (science).** Engineering, agriculture, metallurgy, seafaring,
+  siegecraft, roads. Unlocks buildings, units and improvements.
+- **Culture tree (culture).** Law, institutions, religion, philosophy,
+  citizenship. Unlocks policies, governments, incorporation levels and great
+  people.
+
+Both trees include boosts: a concrete deed that halves a node's cost, such as
+"fight a naval battle" for a seafaring tech.
+
+## 7. Armies and combat
+
+- A stack is up to 6 units *(tune)* on one tile, led by a general. A stack
+  without a general fights at a penalty.
+- Unit lines: heavy infantry, light infantry, cavalry, missile, siege, ships.
+- Combat is resolved on the map. Inputs: unit strength and experience, stack
+  composition, terrain, river crossings, supply state, season, general's
+  abilities, fortifications. Outputs: losses by unit, retreat or rout,
+  captured supplies, sieges advanced.
+- Composition matters: for example cavalry adds pursuit losses on a win, and a
+  stack with no missile troops suffers against one that has them.
+- Sieges take turns, and consume the besieger's supplies as well as the
+  defender's.
+
+### Army reforms
+
+Reforms change who can be recruited. They fire from pressure in the game, not
+from a turn counter.
+
+| Reform | Pressure that triggers it | Effect |
+| --- | --- | --- |
+| Manipular (Camillan) | Defeats against hill peoples and Gauls | Flexible maniples replace the phalanx |
+| Polybian | Long overseas wars | Better equipment, standard legion structure |
+| Marian | Plebeian manpower exhausted | Proletarii serve as legionaries; armies grow loyal to generals |
+| Imperial | Government becomes an Empire | Standing professional army, fixed frontiers |
+
+### Auxiliaries
+
+Each region offers its own auxiliary unit types, recruited from foreigners:
+Balearic slingers, Numidian cavalry, Cretan archers, and so on.
+
+## 8. Politics and government
+
+### The Republic
+
+- The Senate holds factions, broadly optimates and populares. Their support
+  gates declarations of war, laws and appointments.
+- Two consuls serve each year and command the main armies.
+- Characters climb the cursus honorum: quaestor, aedile, praetor, consul,
+  censor. Offices grant abilities and build ambition.
+- In an emergency the Senate can appoint a dictator for a limited term.
+- Triumphs reward victories with culture, favor and a general's popularity.
+- Crises arrive from the state of the game: land reform when proletarii swell
+  and plebeians shrink, the Social War when allies are denied citizenship.
+
+### Transition to Empire
+
+The player may move to an Empire once a general or statesman is powerful
+enough. Opposition from the Senate and from rival generals is measured; if it
+is high, the attempt triggers a civil war in which part of the army and some
+provinces side against the player. An Empire has stronger central control and
+a standing army, and carries succession risk and no Senate check on mistakes.
+
+## 9. Great people
+
+Named historical figures appear when their era and the conditions fit. They
+are units on the map or attached to cities and stacks, each with special
+abilities.
+
+| Kind | Examples | Typical abilities |
+| --- | --- | --- |
+| Generals | Camillus, Scipio Africanus, Marius, Caesar | Combat bonuses, forced marches, loyalty of troops |
+| Statesmen | Cato the Elder, Cicero, the Gracchi | Sway the Senate, pass laws, diplomacy |
+| Engineers | Appius Claudius, Vitruvius, Agrippa | Roads, aqueducts, faster districts |
+| Writers | Ennius, Virgil, Horace, Livy | Culture bursts, romanization, legacy bonuses |
+
+Great people age and die. Ambitious ones can become threats.
+
+## 10. Religion
+
+- The player chooses patron deities to emphasize, a small number at a time
+  *(tune: 3)*.
+- Favor with a deity rises from altars and temples in temple precincts, from
+  festivals and sacrifices, and from deeds the god approves of.
+- Favor unlocks tiers of buffs matched to the god.
+- Neglected gods lose favor, and ill omens follow at low favor.
+
+| Deity | Domain |
+| --- | --- |
+| Jupiter | Authority, public order, diplomacy |
+| Mars | Armies, recruitment |
+| Juno | Growth, loyalty |
+| Minerva | Science, crafts, strategy |
+| Ceres | Food and harvests |
+| Mercury | Trade and wealth |
+| Neptune | Fleets and sea trade |
+| Vesta | Stability of Rome itself |
+| Venus | Culture, and the Julian line |
+| Apollo | Culture, health |
+
+Foreign cults such as Cybele or Isis can be adopted through events.
+
+## 11. Diplomacy and incorporation
+
+### Rival powers
+
+Carthage, Egypt, the Greek city-states, Epirus, the eastern kingdoms and the
+Gauls, plus independent city-states around the Mediterranean. Because history
+is strict, powers appear when they did: in 509 BC the neighbors are Latins,
+Etruscans, Sabines, Volsci, Samnites and the Greek colonies of the south.
+Epirus as a power, Ptolemaic Egypt and the successor kingdoms emerge around
+300 BC through scripted events.
+
+Diplomatic actions: trade agreements, tribute, alliances, guarantees,
+non-aggression, demands, war and peace terms.
+
+### The incorporation ladder
+
+City-states and peoples can be brought into the Roman system by degrees. Each
+rung trades their autonomy for taxes, manpower and loyalty.
+
+| Rung | Autonomy | Rome gains |
+| --- | --- | --- |
+| Ally (socius) | Self-governing | Troops in wartime, no taxes |
+| Latin rights | Self-governing, trade and marriage rights | More troops, faster romanization |
+| Citizenship without the vote | Roman law, no say in Rome | Taxes and legionary manpower |
+| Full citizenship | Part of Rome | Full taxes and manpower, political weight |
+| Client kingdom (outside Italy) | Own ruler | Tribute, buffer, auxiliaries |
+| Province (outside Italy) | Roman governor | Taxes, auxiliaries; needs garrison |
+
+Rungs are reached by treaty, by pressure or by conquest. Holding peoples at a
+low rung for too long while leaning on their troops raises unrest.
+
+## 12. Milestones in place of victory
+
+Examples: master of Latium, master of Italy, first province, destruction or
+subjugation of Carthage, Mare Nostrum, the empire at its historical height.
+Each records the date reached, for comparison with history.
+
+## 13. Technical design
+
+- **Rules are separate from graphics.** `src/sim/` holds pure game rules with
+  no nodes, rendering or input. `src/ui/` reads state and sends commands.
+- **State is one object** that serializes to a dictionary, which gives saving
+  and loading and makes turns reproducible.
+- **Content is data.** Units, buildings, trees, great people, deities and
+  events live in `data/` files, not in code.
+- **Randomness is seeded** so a turn can be replayed exactly in a test.
+- **Everything in `src/sim/` is tested** headless, and the AI can play whole
+  games without a window for balance checks.
+
+## 14. Build order
+
+1. Design and repo setup.
+2. Playable core in central Italy: map, Rome, districts, first tree branches,
+   stacks, combat, neighbors, save and load.
+3. Depth: population, supply, seasons, incorporation, Senate, great people,
+   religion, reforms, first events.
+4. The whole Mediterranean: every region populated, rival empires, full
+   diplomacy and trees, transition to Empire, milestones, balance, tutorial.
