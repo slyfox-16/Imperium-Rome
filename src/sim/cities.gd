@@ -16,6 +16,7 @@ const Trees := preload("res://src/sim/trees.gd")
 const Territory := preload("res://src/sim/territory.gd")
 const Population := preload("res://src/sim/population.gd")
 const Economy := preload("res://src/sim/economy.gd")
+const Incorporation := preload("res://src/sim/incorporation.gd")
 
 const YIELDS: Array[String] = ["food", "production", "wealth", "science", "culture", "favor", "public_order"]
 ## Yields that pile up in the faction's stockpile each turn.
@@ -40,6 +41,7 @@ static func found(state: RefCounted, owner: String, name: String, hex: Vector2i,
 		"id": id, "name": name, "owner": owner, "hex": hex,
 		"population": maxi(1, population), "food_stored": 0, "production_stored": 0,
 		"districts": {}, "buildings": [], "queue": [],
+		"status": "", "status_since": state.turn,
 	}
 	Population.settle(state.cities[id])
 	if not state.stockpiles.has(owner):
@@ -118,6 +120,16 @@ static func yield_sources(state: RefCounted, city: Dictionary) -> Array:
 	var before_tax := _zero(YIELDS)
 	for source in sources:
 		_add(before_tax, source["yields"])
+	if Incorporation.tax_percent(city) < 100:
+		var kept := _zero(YIELDS)
+		@warning_ignore("integer_division")
+		kept["wealth"] = -(maxi(0, before_tax["wealth"]) * (100 - Incorporation.tax_percent(city)) / 100)
+		sources.append({"label": "%s: pays no taxes" % Incorporation.rung_of(city)["name"], "yields": kept})
+		before_tax["wealth"] += kept["wealth"]
+	for effect in Incorporation.order_effects(state, city):
+		var order := _zero(YIELDS)
+		order["public_order"] = int(effect["public_order"])
+		sources.append({"label": effect["label"], "yields": order})
 	var tax := Economy.tax_effect(state, city["owner"], before_tax["wealth"])
 	if tax["wealth"] != 0 or tax["food"] != 0 or tax["public_order"] != 0:
 		sources.append({"label": "Taxes: %s" % Economy.tax_of(state, city["owner"]), "yields": _filled(tax, 1)})

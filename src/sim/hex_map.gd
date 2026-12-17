@@ -14,7 +14,8 @@ const NO_REGION := -1
 var width: int = 0
 var height: int = 0
 
-## Region details by id: name, owner, settlement_name, settlement (Vector2i).
+## Region details by id: name, owner, settlement_name, settlement (Vector2i),
+## and italy, false for land outside Italy, where conquests become provinces.
 var regions: Dictionary = {}
 
 var _terrain := PackedByteArray()  # one-letter terrain code per hex
@@ -190,6 +191,7 @@ func to_dict() -> Dictionary:
 			"owner": details.get("owner", ""),
 			"settlement_name": details.get("settlement_name", ""),
 			"settlement": [details["settlement"].x, details["settlement"].y],
+			"italy": bool(details.get("italy", true)),
 			"hexes": hexes,
 		})
 	var river_list: Array = []
@@ -221,6 +223,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 			"owner": str(entry.get("owner", "")),
 			"settlement_name": str(entry.get("settlement_name", "")),
 			"settlement": Vector2i(int(settlement[0]), int(settlement[1])),
+			"italy": bool(entry.get("italy", true)),
 		})
 		for pair in entry.get("hexes", []):
 			map.set_region(Vector2i(int(pair[0]), int(pair[1])), str(entry["id"]))

@@ -14,6 +14,7 @@ const AI := preload("res://src/sim/ai.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Supply := preload("res://src/sim/supply.gd")
 const Economy := preload("res://src/sim/economy.gd")
+const Incorporation := preload("res://src/sim/incorporation.gd")
 const Content := preload("res://src/sim/content.gd")
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
@@ -104,6 +105,7 @@ func end_turn() -> void:
 	Trees.end_turn(self)
 	Combat.advance_sieges(self)
 	Supply.end_turn(self)
+	Incorporation.pay_tribute(self)
 	Economy.end_turn(self)
 	turn += 1
 	season_index += 1
@@ -228,6 +230,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 			"buildings": buildings,
 			"queue": queue,
 			"foreign_percent": int(entry.get("foreign_percent", 0)),
+			"status": str(entry.get("status", "")),
+			"status_since": int(entry.get("status_since", 1)),
 			"manpower": _whole_numbers(entry.get("manpower", {})),
 		}
 	state.next_city_id = int(data.get("next_city_id", 1))

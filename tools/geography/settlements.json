@@ -11,8 +11,8 @@
 		{"id": "ligures", "name": "Liguria", "owner": "ligures", "settlement_name": "Genua", "at": [ 44.41, 8.93 ]},
 		{"id": "elea", "name": "Elea", "owner": "elea", "settlement_name": "Elea", "at": [ 40.16, 15.15 ]},
 		{"id": "taras", "name": "Taras", "owner": "taras", "settlement_name": "Taras", "at": [ 40.47, 17.23 ]},
-		{"id": "syracuse", "name": "Syracuse", "owner": "syracuse", "settlement_name": "Syracuse", "at": [ 37.07, 15.29 ]},
-		{"id": "akragas", "name": "Akragas", "owner": "akragas", "settlement_name": "Akragas", "at": [ 37.31, 13.58 ]}
+		{"id": "syracuse", "name": "Syracuse", "owner": "syracuse", "settlement_name": "Syracuse", "at": [ 37.07, 15.29 ], "italy": false},
+		{"id": "akragas", "name": "Akragas", "owner": "akragas", "settlement_name": "Akragas", "at": [ 37.31, 13.58 ], "italy": false}
 	],
 	"marshes": [
 		{"name": "Pontine Marshes", "at": [ 41.42, 13.0 ]},

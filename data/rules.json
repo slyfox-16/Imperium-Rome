@@ -68,6 +68,11 @@
 	"unpaid_attrition": 5,
 	"plunder_per_citizen": 10,
 	"unrest_production_percent": 50,
+	"tribute_per_city": 2,
+	"incorporation_patience": 40,
+	"incorporation_unrest_every": 20,
+	"incorporation_max_unrest": 4,
+	"province_ungarrisoned_unrest": 2,
 	"heads_per_citizen": 1000,
 	"class_share_percent": {
 		"patricians": 5,

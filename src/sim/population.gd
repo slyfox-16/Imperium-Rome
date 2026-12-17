@@ -9,11 +9,13 @@ extends RefCounted
 ## Roman in their ways: it is 100 after a conquest and falls over time.
 
 const Content := preload("res://src/sim/content.gd")
+const Incorporation := preload("res://src/sim/incorporation.gd")
 
 const CLASSES: Array[String] = ["patricians", "plebeians", "proletarii", "foreigners"]
 
 
-## Manpower each class of a city can hold.
+## Manpower each class of a city can hold. The city's rung on the
+## incorporation ladder sets how much of its citizen manpower its owner gets.
 static func capacity(city: Dictionary) -> Dictionary:
 	var heads: int = int(city["population"]) * Content.rule("heads_per_citizen")
 	var foreign := clampi(int(city.get("foreign_percent", 0)), 0, 100)
@@ -22,7 +24,7 @@ static func capacity(city: Dictionary) -> Dictionary:
 	var result := {"foreigners": heads * foreign / 100}
 	for id in shares:
 		@warning_ignore("integer_division")
-		result[id] = heads * (100 - foreign) / 100 * int(shares[id]) / 100
+		result[id] = heads * (100 - foreign) / 100 * int(shares[id]) / 100 * Incorporation.manpower_percent(city) / 100
 	return result
 
 
@@ -44,7 +46,7 @@ static func missing_percent(city: Dictionary, id: String) -> int:
 ## One turn: the foreigners take up Roman ways a little, and every pool moves
 ## toward its capacity by `manpower_growth_percent` of it.
 static func end_turn(city: Dictionary) -> void:
-	city["foreign_percent"] = maxi(0, int(city.get("foreign_percent", 0)) - Content.rule("romanize_percent_per_turn"))
+	city["foreign_percent"] = maxi(0, int(city.get("foreign_percent", 0)) - Content.rule("romanize_percent_per_turn") - Incorporation.romanize_bonus(city))
 	var full := capacity(city)
 	for id in CLASSES:
 		var now := int(city["manpower"].get(id, 0))

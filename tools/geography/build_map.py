@@ -444,6 +444,7 @@ def build_regions(terrain, placed):
             "owner": entry["owner"],
             "settlement_name": entry["settlement_name"],
             "settlement": list(offset_to_axial(*entry["hex"])),
+            "italy": entry.get("italy", True),
             "hexes": [list(offset_to_axial(col, row)) for col, row in sorted(hexes, key=lambda h: (h[1], h[0]))],
         })
     return regions
