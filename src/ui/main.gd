@@ -1,25 +1,180 @@
-extends Control
-## Placeholder main screen. Shows the campaign date and advances turns, to
-## prove the presentation layer can drive the simulation.
+extends Node3D
+## The game screen. Owns the campaign, shows it through the map view and the
+## interface, and turns what the player does into commands for the rules.
 
 const GameState := preload("res://src/sim/game_state.gd")
 const Campaign := preload("res://src/sim/campaign.gd")
+const Stacks := preload("res://src/sim/stacks.gd")
+const Cities := preload("res://src/sim/cities.gd")
+const Pathfinder := preload("res://src/sim/pathfinder.gd")
+const SaveFile := preload("res://src/sim/save_file.gd")
+const MapView := preload("res://src/ui/map_view.gd")
+const Hud := preload("res://src/ui/hud.gd")
 
-var _state: GameState = Campaign.new_campaign()
+const QUICKSAVE := "user://quicksave.json"
 
-@onready var _date_label: Label = %DateLabel
-@onready var _end_turn_button: Button = %EndTurnButton
+var _state: GameState
+var _map_view := MapView.new()
+var _hud := Hud.new()
+var _selected := MapView.NO_HEX
+var _chosen_units: Array = []
+## The district waiting for the player to pick its tile, or "".
+var _placing := ""
+var _placing_city := -1
 
 
 func _ready() -> void:
-	_end_turn_button.pressed.connect(_on_end_turn_pressed)
+	add_child(_map_view)
+	add_child(_hud)
+	_map_view.hex_clicked.connect(_on_hex_clicked)
+	_hud.end_turn_pressed.connect(_end_turn)
+	_hud.build_requested.connect(_on_build_requested)
+	_hud.cancel_requested.connect(_on_cancel_requested)
+	_hud.units_chosen.connect(_on_units_chosen)
+	_hud.save_pressed.connect(_save)
+	_hud.load_pressed.connect(_load)
+	_start(Campaign.new_campaign(randi()))
+	_select(_state.map.regions["roma"]["settlement"])
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--screenshot="):
+			_take_screenshot(argument.trim_prefix("--screenshot="))
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.pressed or event.echo:
+		return
+	match event.physical_keycode:
+		KEY_ENTER, KEY_KP_ENTER:
+			_end_turn()
+		KEY_F5:
+			_save()
+		KEY_F9:
+			_load()
+		KEY_ESCAPE:
+			_placing = ""
+			_select(MapView.NO_HEX)
+
+
+func _start(state: GameState) -> void:
+	_state = state
+	_selected = MapView.NO_HEX
+	_placing = ""
+	_map_view.setup(_state)
+	_map_view.focus_on(_state.map.regions["roma"]["settlement"])
 	_refresh()
 
 
-func _on_end_turn_pressed() -> void:
+func _select(hex: Vector2i) -> void:
+	_selected = hex
+	var stack_id := _stack_here()
+	_chosen_units = range(_state.stacks[stack_id]["units"].size()) if stack_id != -1 else []
+	_refresh()
+
+
+func _stack_here() -> int:
+	return Stacks.at(_state, _selected) if _selected != MapView.NO_HEX else -1
+
+
+func _my_stack_here() -> int:
+	var id := _stack_here()
+	return id if id != -1 and _state.stacks[id]["owner"] == _state.player else -1
+
+
+func _on_hex_clicked(hex: Vector2i, button: MouseButton) -> void:
+	_hud.show_message("")
+	if _placing != "":
+		if button == MOUSE_BUTTON_LEFT:
+			var result := Cities.enqueue(_state, _placing_city, {"kind": "district", "id": _placing, "hex": hex})
+			if not result["ok"]:
+				_hud.show_message("Cannot build there: %s." % result["error"])
+				return
+		_placing = ""
+		_refresh()
+	elif button == MOUSE_BUTTON_LEFT:
+		_select(hex)
+	elif _my_stack_here() != -1:
+		var result := Stacks.move(_state, _my_stack_here(), hex, _chosen_units)
+		if result["ok"]:
+			_map_view.refresh()
+			_select(result["hex"])
+		else:
+			_hud.show_message("Cannot move there: %s." % result["error"])
+
+
+func _on_units_chosen(indices: Array) -> void:
+	_chosen_units = indices
+	_refresh()
+
+
+func _on_build_requested(item: Dictionary) -> void:
+	var city_id := Cities.at(_state, _selected)
+	if item["kind"] == "district":
+		_placing = item["id"]
+		_placing_city = city_id
+	else:
+		var result := Cities.enqueue(_state, city_id, item)
+		if not result["ok"]:
+			_hud.show_message("Cannot build that: %s." % result["error"])
+	_refresh()
+
+
+func _on_cancel_requested(index: int) -> void:
+	Cities.dequeue(_state, Cities.at(_state, _selected), index)
+	_refresh()
+
+
+func _end_turn() -> void:
+	_placing = ""
 	_state.end_turn()
-	_refresh()
+	_hud.show_message("")
+	_map_view.refresh()
+	_select(_selected)
 
 
+func _save() -> void:
+	var error := SaveFile.save(_state, QUICKSAVE)
+	_hud.show_message("Game saved." if error == OK else "Could not save the game.")
+
+
+func _load() -> void:
+	var loaded := SaveFile.load_state(QUICKSAVE)
+	if loaded == null:
+		_hud.show_message("There is no saved game to load.")
+		return
+	_start(loaded)
+	_hud.show_message("Game loaded.")
+
+
+# Redraws the interface and the selection marks for the current selection.
 func _refresh() -> void:
-	_date_label.text = "Turn %d: %s" % [_state.turn, _state.date_label()]
+	var stack_id := _stack_here()
+	var city_id := Cities.at(_state, _selected) if _selected != MapView.NO_HEX else -1
+	var reachable: Array = []
+	if _my_stack_here() != -1 and not _chosen_units.is_empty():
+		var units: Array = []
+		for index in _chosen_units:
+			units.append(_state.stacks[stack_id]["units"][index])
+		var blocked := {}
+		for id in _state.stacks:
+			if _state.stacks[id]["owner"] != _state.player:
+				blocked[_state.stacks[id]["hex"]] = true
+		reachable = Pathfinder.reachable(_state.map, _selected, Stacks.moves_left(units), blocked).keys()
+		reachable.erase(_selected)
+	elif _placing != "":
+		var city: Dictionary = _state.cities[_placing_city]
+		for hex in _state.map.all_hexes():
+			if Cities.queue_error(_state, city, {"kind": "district", "id": _placing, "hex": hex}) == "":
+				reachable.append(hex)
+	_map_view.refresh()
+	_map_view.show_selection(_selected, reachable)
+	_hud.refresh(_state, _selected, _selected != MapView.NO_HEX, stack_id, city_id, _chosen_units, _placing)
+
+
+# For checking the view without a person at the screen:
+#   godot --path . -- --screenshot=/tmp/shot.png
+func _take_screenshot(path: String) -> void:
+	for i in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit()
