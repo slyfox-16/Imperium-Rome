@@ -13,6 +13,7 @@ const Cities := preload("res://src/sim/cities.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Trees := preload("res://src/sim/trees.gd")
+const Supply := preload("res://src/sim/supply.gd")
 
 const UNIT_CHOICES: Array[String] = ["hoplites", "leves", "hoplites", "equites", "funditores"]
 
@@ -161,6 +162,13 @@ static func _target_for(state: RefCounted, stack: Dictionary, is_field_army: boo
 	var best := here
 	var best_distance := 1 << 30
 	var threatened := false
+	if Supply.supplies_of(stack) == 0:
+		# A starving army goes home to eat.
+		for home in homes:
+			if Hex.distance(here, home) < best_distance:
+				best = home
+				best_distance = Hex.distance(here, home)
+		return best
 	for id in state.stacks:
 		var other: Dictionary = state.stacks[id]
 		if not enemies.has(other["owner"]):

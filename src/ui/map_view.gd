@@ -36,6 +36,13 @@ const LOOK := {
 }
 const UNEXPLORED_COLOR := Color("b9ad92")
 const RIVER_COLOR := Color("3f9fe0")
+## The whole terrain is tinted by season: warm at harvest, pale in winter.
+const SEASON_TINT := {
+	"spring": Color(1.0, 1.0, 1.0),
+	"summer": Color(1.04, 1.0, 0.9),
+	"autumn": Color(1.06, 0.93, 0.78),
+	"winter": Color(0.86, 0.9, 0.98),
+}
 
 var _state: RefCounted
 var _terrain := Node3D.new()
@@ -107,6 +114,7 @@ func setup(state: RefCounted) -> void:
 func refresh() -> void:
 	var map: RefCounted = _state.map
 	var fog: PackedByteArray = _state.fog.get(_state.player, PackedByteArray())
+	_terrain_material.albedo_color = SEASON_TINT[_state.season()]
 	var dirty := {}
 	# Borders are part of the terrain blocks, so a region that grew or changed
 	# hands has its blocks drawn again.

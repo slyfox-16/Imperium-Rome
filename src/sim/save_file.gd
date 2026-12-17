@@ -7,6 +7,7 @@ extends RefCounted
 
 const GameState := preload("res://src/sim/game_state.gd")
 const Campaign := preload("res://src/sim/campaign.gd")
+const Content := preload("res://src/sim/content.gd")
 
 ## Version a save is at -> name of the function that lifts it one version.
 const MIGRATIONS := {
@@ -14,6 +15,7 @@ const MIGRATIONS := {
 	2: "_from_2",
 	3: "_from_3",
 	4: "_from_4",
+	5: "_from_5",
 }
 
 
@@ -88,4 +90,12 @@ static func _from_3(data: Dictionary) -> Dictionary:
 # yet, so units and buildings that now need a node stay locked until then.
 static func _from_4(data: Dictionary) -> Dictionary:
 	data["research"] = data.get("research", {})
+	return data
+
+
+# Version 6 added supplies. Every unit starts with full supplies.
+static func _from_5(data: Dictionary) -> Dictionary:
+	for stack in data.get("stacks", []):
+		for unit in stack.get("units", []):
+			unit["supplies"] = Content.rule("supply_turns")
 	return data

@@ -6,7 +6,8 @@ extends RefCounted
 ## to another hex; merging means moving onto a friendly stack.
 ##
 ## Stacks are plain dictionaries stored in `GameState.stacks` by id:
-##   {id, owner, hex: Vector2i, general: String, units: [{type, health, moves_left}]}
+##   {id, owner, hex: Vector2i, general: String,
+##    units: [{type, health, moves_left, supplies}]}
 ## An empty `general` means the stack has none.
 
 const Hex := preload("res://src/sim/hex.gd")
@@ -35,7 +36,7 @@ static func create(state: RefCounted, owner: String, hex: Vector2i, unit_types: 
 
 ## A fresh unit of a type from `data/units.json`.
 static func new_unit(type: String) -> Dictionary:
-	return {"type": type, "health": 100, "moves_left": int(Content.units()[type]["moves"])}
+	return {"type": type, "health": 100, "moves_left": int(Content.units()[type]["moves"]), "supplies": Content.rule("supply_turns")}
 
 
 ## Id of the stack on a hex, or -1.
@@ -65,8 +66,11 @@ static func strength_modifier(stack: Dictionary) -> int:
 
 ## Start of a turn: every unit gets its full movement back and recovers some
 ## health, more on land its faction owns than anywhere else. The garrison of
-## a besieged settlement recovers nothing, and neither do its besiegers.
+## a besieged settlement recovers nothing, and neither do its besiegers or
+## units that have run out of supplies. In winter every unit has
+## `winter_move_penalty` fewer movement points.
 static func refresh_moves(state: RefCounted) -> void:
+	var slowed: int = Content.rule("winter_move_penalty") if state.season() == "winter" else 0
 	for id in state.stacks:
 		var stack: Dictionary = state.stacks[id]
 		var at_home: bool = state.map.owner_at(stack["hex"]) == stack["owner"]
@@ -78,8 +82,9 @@ static func refresh_moves(state: RefCounted) -> void:
 			if state.sieges[id_of_region]["by"] == stack["owner"] and Hex.distance(stack["hex"], state.map.regions[id_of_region]["settlement"]) == 1:
 				heal = 0
 		for unit in stack["units"]:
-			unit["moves_left"] = int(Content.units()[unit["type"]]["moves"])
-			unit["health"] = mini(100, int(unit["health"]) + heal)
+			unit["moves_left"] = maxi(1, int(Content.units()[unit["type"]]["moves"]) - slowed)
+			if int(unit.get("supplies", 1)) > 0:
+				unit["health"] = mini(100, int(unit["health"]) + heal)
 
 
 ## Moves a stack, or part of it, toward `destination` along the cheapest
@@ -193,7 +198,7 @@ static func _fail(error: String) -> Dictionary:
 
 static func _is_fresh(moving: Array) -> bool:
 	for unit in moving:
-		if int(unit["moves_left"]) < int(Content.units()[unit["type"]]["moves"]):
+		if int(unit["moves_left"]) < int(Content.units()[unit["type"]]["moves"]) - Content.rule("winter_move_penalty"):
 			return false
 	return true
 

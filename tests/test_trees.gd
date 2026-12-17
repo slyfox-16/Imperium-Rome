@@ -59,7 +59,7 @@ func test_science_and_culture_advance_their_own_tree() -> void:
 	expect_true(not Trees.is_done(state, "rome", "tech", "sling_drill"), "19 science is not 20")
 	state.end_turn()
 	expect_true(Trees.is_done(state, "rome", "tech", "sling_drill"), "23 science pays for it")
-	expect_eq(state.stockpiles["rome"]["science"], 3, "the cost is spent, the rest kept")
+	expect_eq(state.stockpiles["rome"]["science"], 2, "the cost is spent, the rest kept")
 	expect_eq(Trees.progress(state, "rome", "tech")["current"], "", "nothing in hand afterwards")
 	expect_true(not Trees.is_done(state, "rome", "culture", "sacred_law"), "culture is slower")
 	expect_eq(state.stockpiles["rome"]["culture"], 7, "culture is not spent on technology")

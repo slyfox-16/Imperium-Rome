@@ -55,6 +55,18 @@
 	"ai_threat_range": 3,
 	"peace_min_war_turns": 4,
 	"ai_player_grace_turns": 12,
+	"supply_turns": 4,
+	"supply_range": 2,
+	"supply_attrition": 10,
+	"forage_units_per_food": 2,
+	"winter_forage_percent": 50,
+	"winter_move_penalty": 1,
+	"season_food_percent": {
+		"spring": 100,
+		"summer": 110,
+		"autumn": 140,
+		"winter": 50
+	},
 	"heal_at_home": 15,
 	"heal_abroad": 5
 }
