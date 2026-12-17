@@ -221,6 +221,9 @@ in `data/rules.json`; a unit's class and headcount are in `data/units.json`.
   auxiliaries will be raised from foreigners, when those rules arrive.
 - Not built yet: growth of classes from taxes, public order and war damage.
 
+- **Rungs.** See "Incorporation rules" in section 11 for how a conquered
+  city's rung changes its manpower and romanization.
+
 ### Supply and seasons
 
 - Each army carries supplies for a number of turns *(tune: 4)*.
@@ -260,6 +263,25 @@ live in `data/rules.json`.
 Wealth comes from taxes, trade routes, tribute and plunder. Spending goes on
 army upkeep, buildings, games and festivals, and bribes. Tax level trades
 income against growth and public order.
+
+### Money rules
+
+The first version, as built. Values are *(tune)* and live in `data/rules.json`.
+
+- **Taxes.** A faction's tax level is low, normal or high. Low halves a
+  city's wealth and adds 1 food and 1 public order; high adds half again to
+  wealth and costs 1 food and 2 public order.
+- **Trade routes.** A city trades with the nearest cities within 12 hexes
+  whose owners are not at war with its owner: one route, one more with a
+  forum, one more with a market. A route pays 1 wealth, 2 with a foreign
+  city. War cuts the routes.
+- **Upkeep.** Four units for each city serve at their own cost, as the
+  citizen levy did. Each unit beyond that costs 1 wealth a turn. A faction
+  that cannot pay is left with nothing, and its units lose 5 health a turn
+  and do not recover.
+- **Plunder.** Taking a city pays 10 wealth for each of its citizens.
+- **Unrest.** A city with public order below 0 builds at half speed.
+- Not built yet: upkeep for buildings, trade agreements, tribute demands.
 
 ## 6. Tech and culture
 
@@ -386,6 +408,21 @@ from a turn counter.
 Each region offers its own auxiliary unit types, recruited from foreigners:
 Balearic slingers, Numidian cavalry, Cretan archers, and so on.
 
+### Reform rules
+
+Reforms are in `data/reforms.json` and happen only to Rome, in order.
+
+- **Manipular.** After 3 lost battles. Hoplites and leves can no longer be
+  raised; hastati, principes, triarii and velites can.
+- **Polybian.** After 80 turns at war. Heavy infantry fights 10% better; a
+  stack gets the average over its units.
+- **Marian.** After 8 turns with the plebeians of Rome's oldest city at a
+  quarter of their number or less. The maniples are replaced by legionaries
+  raised from the proletarii.
+- **Auxiliaries.** Auxiliary infantry, cavalry and slingers are raised from
+  the foreigners of a city. Regional types come with step 4.
+- Not built yet: the Imperial reform, which waits for the Empire.
+
 ## 8. Politics and government
 
 ### The Republic
@@ -423,6 +460,19 @@ abilities.
 
 Great people age and die. Ambitious ones can become threats.
 
+### Great people rules
+
+The first 17 figures are in `data/great_people.json`.
+
+- A figure may appear in any turn of the years he was active, with a 15%
+  chance a turn *(tune)*, and dies when those years are over.
+- Statesmen, engineers and writers add their yields to every city of the
+  faction. Writers also bring culture at once when they appear.
+- A great general is put at the head of one stack and adds his strength to
+  it; some add more when the stack is attacked. When he dies the stack has
+  no general.
+- Not built yet: figures as units on the map, ambition and threats.
+
 ## 10. Religion
 
 - The player chooses patron deities to emphasize, a small number at a time
@@ -446,6 +496,20 @@ Great people age and die. Ambitious ones can become threats.
 | Apollo | Culture, health |
 
 Foreign cults such as Cybele or Isis can be adopted through events.
+
+### Religion rules
+
+The gods and their gifts are in `data/deities.json`.
+
+- A faction has up to 3 patron gods. The favor its cities yield each turn is
+  shared equally among them, up to 100 each.
+- Each god has two tiers of gifts, at 25 and 70 favor, given to every city
+  of the faction. Mars adds 5% and 10% to strength in battle.
+- A festival costs 30 wealth and adds 10 favor with every patron.
+- A god who is no longer a patron loses 2 favor a turn. When that costs him
+  his first tier, ill omens lower public order by 1 for 8 turns.
+- Not built yet: deeds a god approves of, foreign cults, computer factions
+  choosing patrons.
 
 ## 11. Diplomacy and incorporation
 
@@ -509,6 +573,28 @@ rung trades their autonomy for taxes, manpower and loyalty.
 
 Rungs are reached by treaty, by pressure or by conquest. Holding peoples at a
 low rung for too long while leaning on their troops raises unrest.
+
+### Incorporation rules
+
+The rungs are in `data/incorporation.json`. A city its owner founded has no
+rung. All numbers are *(tune)*.
+
+| Rung | Taxes | Citizen manpower | Romanizes | Public order | Next rung costs |
+| --- | --- | --- | --- | --- | --- |
+| Ally | None | Half | 2 a turn | 0 | 20 culture, at most 75% foreign |
+| Latin rights | None | Three quarters | 3 a turn | 0 | 40 culture, at most 50% foreign |
+| Citizenship without the vote | Full | Three quarters | 3 a turn | -1 | 80 culture, at most 25% foreign |
+| Full citizenship | Full | Full | 4 a turn | +1 | |
+| Province | Full | None | 2 a turn | -1, and -2 more with no garrison | 120 culture, at most 10% foreign |
+
+- A conquered city in Italy starts as an ally; outside Italy, which for now
+  means Sicily, as a province. A province can be raised straight to full
+  citizenship.
+- An ally or a city with Latin rights held on that rung for more than 40
+  turns loses 1 public order, and 1 more every 20 turns, up to 4.
+- **Client kingdoms.** A faction at war whose home is outside Italy, with
+  half its enemy's strength or less, agrees to become a client: the war ends
+  in an alliance and it pays 2 wealth a turn for each of its cities.
 
 ## 12. Milestones in place of victory
 

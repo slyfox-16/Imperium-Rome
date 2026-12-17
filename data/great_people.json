@@ -1,0 +1,197 @@
+{
+	"publicola": {
+		"name": "Publius Valerius Publicola",
+		"kind": "statesman",
+		"faction": "rome",
+		"from_year": -509,
+		"to_year": -503,
+		"note": "Wins the people's trust for the new Republic.",
+		"yields": {
+			"public_order": 1,
+			"culture": 1
+		}
+	},
+	"cincinnatus": {
+		"name": "Lucius Quinctius Cincinnatus",
+		"kind": "general",
+		"faction": "rome",
+		"from_year": -460,
+		"to_year": -439,
+		"note": "Leaves the plough, wins the war, goes home.",
+		"strength_percent": 15
+	},
+	"camillus": {
+		"name": "Marcus Furius Camillus",
+		"kind": "general",
+		"faction": "rome",
+		"from_year": -401,
+		"to_year": -365,
+		"note": "Second founder of Rome.",
+		"strength_percent": 20
+	},
+	"appius_claudius": {
+		"name": "Appius Claudius Caecus",
+		"kind": "engineer",
+		"faction": "rome",
+		"from_year": -312,
+		"to_year": -280,
+		"note": "Builder of the first great road and aqueduct.",
+		"yields": {
+			"production": 2,
+			"wealth": 1
+		}
+	},
+	"fabius": {
+		"name": "Quintus Fabius Maximus",
+		"kind": "general",
+		"faction": "rome",
+		"from_year": -233,
+		"to_year": -203,
+		"note": "The Delayer: hard to beat on his own ground.",
+		"strength_percent": 10,
+		"defence_percent": 20
+	},
+	"scipio": {
+		"name": "Publius Cornelius Scipio Africanus",
+		"kind": "general",
+		"faction": "rome",
+		"from_year": -210,
+		"to_year": -183,
+		"note": "Never lost a battle.",
+		"strength_percent": 25
+	},
+	"ennius": {
+		"name": "Quintus Ennius",
+		"kind": "writer",
+		"faction": "rome",
+		"from_year": -204,
+		"to_year": -169,
+		"note": "Father of Roman poetry.",
+		"yields": {
+			"culture": 2
+		},
+		"arrival": {
+			"culture": 20
+		}
+	},
+	"cato": {
+		"name": "Marcus Porcius Cato",
+		"kind": "statesman",
+		"faction": "rome",
+		"from_year": -195,
+		"to_year": -149,
+		"note": "Censor, enemy of luxury and of Carthage.",
+		"yields": {
+			"wealth": 2,
+			"public_order": 1
+		}
+	},
+	"gracchi": {
+		"name": "Tiberius and Gaius Gracchus",
+		"kind": "statesman",
+		"faction": "rome",
+		"from_year": -133,
+		"to_year": -121,
+		"note": "Land for the poor, at the cost of peace in the Senate.",
+		"yields": {
+			"food": 2,
+			"public_order": -1
+		}
+	},
+	"marius": {
+		"name": "Gaius Marius",
+		"kind": "general",
+		"faction": "rome",
+		"from_year": -107,
+		"to_year": -86,
+		"note": "Seven times consul, maker of the professional army.",
+		"strength_percent": 20
+	},
+	"cicero": {
+		"name": "Marcus Tullius Cicero",
+		"kind": "statesman",
+		"faction": "rome",
+		"from_year": -66,
+		"to_year": -43,
+		"note": "The voice of the Republic.",
+		"yields": {
+			"culture": 2,
+			"public_order": 1
+		}
+	},
+	"caesar": {
+		"name": "Gaius Julius Caesar",
+		"kind": "general",
+		"faction": "rome",
+		"from_year": -61,
+		"to_year": -44,
+		"note": "Conqueror of Gaul.",
+		"strength_percent": 30
+	},
+	"vitruvius": {
+		"name": "Marcus Vitruvius Pollio",
+		"kind": "engineer",
+		"faction": "rome",
+		"from_year": -40,
+		"to_year": -15,
+		"note": "Wrote the book on building.",
+		"yields": {
+			"production": 2
+		}
+	},
+	"agrippa": {
+		"name": "Marcus Vipsanius Agrippa",
+		"kind": "engineer",
+		"faction": "rome",
+		"from_year": -38,
+		"to_year": -12,
+		"note": "Aqueducts, baths and harbors.",
+		"yields": {
+			"production": 2,
+			"food": 1
+		}
+	},
+	"virgil": {
+		"name": "Publius Vergilius Maro",
+		"kind": "writer",
+		"faction": "rome",
+		"from_year": -42,
+		"to_year": -19,
+		"note": "Poet of the Aeneid.",
+		"yields": {
+			"culture": 3
+		},
+		"arrival": {
+			"culture": 40
+		}
+	},
+	"horace": {
+		"name": "Quintus Horatius Flaccus",
+		"kind": "writer",
+		"faction": "rome",
+		"from_year": -38,
+		"to_year": -8,
+		"note": "Poet of the Odes.",
+		"yields": {
+			"culture": 2
+		},
+		"arrival": {
+			"culture": 20
+		}
+	},
+	"livy": {
+		"name": "Titus Livius",
+		"kind": "writer",
+		"faction": "rome",
+		"from_year": -29,
+		"to_year": 17,
+		"note": "Historian of Rome from its founding.",
+		"yields": {
+			"culture": 2,
+			"science": 1
+		},
+		"arrival": {
+			"culture": 20
+		}
+	}
+}

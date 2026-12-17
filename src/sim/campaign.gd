@@ -29,5 +29,6 @@ static func new_campaign(random_seed: int = 0, scenario_path: String = DEFAULT_S
 	for entry in scenario.get("cities", []):
 		var hex: Vector2i = state.map.regions[str(entry["settlement_of"])]["settlement"]
 		Cities.found(state, str(entry["owner"]), str(entry["name"]), hex, int(entry.get("population", 1)))
+	state.world["great_people"] = {}
 	Fog.track(state, state.player)
 	return state

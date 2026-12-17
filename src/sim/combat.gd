@@ -18,6 +18,7 @@ const Economy := preload("res://src/sim/economy.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
 const Religion := preload("res://src/sim/religion.gd")
 const Reforms := preload("res://src/sim/reforms.gd")
+const GreatPeople := preload("res://src/sim/great_people.gd")
 
 const MAX_REPORTS := 20
 
@@ -74,6 +75,11 @@ static func modifiers(state: RefCounted, attacker: Dictionary, defender: Diction
 		var own: Dictionary = pair[1]
 		if Religion.strength_percent(state, own["owner"]) != 0:
 			list.append({"side": pair[0], "label": "Favor of the gods", "percent": Religion.strength_percent(state, own["owner"])})
+		var leader := GreatPeople.general_of(state, own)
+		if leader != "":
+			var person: Dictionary = GreatPeople.people()[leader]
+			var bonus := int(person.get("strength_percent", 0)) + (int(person.get("defence_percent", 0)) if pair[0] == "defender" else 0)
+			list.append({"side": pair[0], "label": "Led by %s" % person["name"], "percent": bonus})
 		if Reforms.stack_percent(state, own) != 0:
 			list.append({"side": pair[0], "label": "Reformed legions", "percent": Reforms.stack_percent(state, own)})
 		if Stacks.strength_modifier(own) != 0:
