@@ -3,6 +3,7 @@
 	"year": -509,
 	"map": "res://data/maps/mediterranean.json",
 	"player": "rome",
+	"populate_regions": true,
 	"stacks": [
 		{
 			"owner": "rome",

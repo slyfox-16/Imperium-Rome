@@ -1,0 +1,32 @@
+{
+	"ally": {
+		"name": "Ally",
+		"note": "Self-governing. Sends troops, pays no taxes.",
+		"tax_percent": 0, "manpower_percent": 50, "romanize": 0, "public_order": 0,
+		"next": "latin", "cost": 20, "max_foreign_percent": 75, "restless": true
+	},
+	"latin": {
+		"name": "Latin rights",
+		"note": "Self-governing, with rights of trade and marriage. More troops, faster romanization.",
+		"tax_percent": 0, "manpower_percent": 75, "romanize": 1, "public_order": 0,
+		"next": "half_citizen", "cost": 40, "max_foreign_percent": 50, "restless": true
+	},
+	"half_citizen": {
+		"name": "Citizenship without the vote",
+		"note": "Under Roman law with no say in Rome. Pays taxes, serves in the legions.",
+		"tax_percent": 100, "manpower_percent": 75, "romanize": 1, "public_order": -1,
+		"next": "citizen", "cost": 80, "max_foreign_percent": 25, "restless": false
+	},
+	"citizen": {
+		"name": "Full citizenship",
+		"note": "Part of Rome.",
+		"tax_percent": 100, "manpower_percent": 100, "romanize": 2, "public_order": 1,
+		"next": "", "cost": 0, "max_foreign_percent": 0, "restless": false
+	},
+	"province": {
+		"name": "Province",
+		"note": "Ruled by a Roman governor. Pays taxes; gives no citizen troops; needs a garrison.",
+		"tax_percent": 100, "manpower_percent": 0, "romanize": 0, "public_order": -1,
+		"next": "citizen", "cost": 120, "max_foreign_percent": 10, "restless": false, "needs_garrison": true
+	}
+}

@@ -1,0 +1,35 @@
+{
+	"manipular": {
+		"name": "Manipular reform",
+		"note": "After defeats in the field the phalanx gives way to flexible maniples: hastati, principes, triarii and velites.",
+		"trigger": "battles_lost",
+		"needed": 3,
+		"strength_percent": 0
+	},
+	"polybian": {
+		"name": "Polybian reform",
+		"note": "Long wars standardize the legion and its equipment: heavy infantry fights 10% better.",
+		"trigger": "war_turns",
+		"needed": 80,
+		"after": "manipular",
+		"strength_percent": 10,
+		"line": "heavy_infantry"
+	},
+	"marian": {
+		"name": "Marian reform",
+		"note": "With the plebeians exhausted, the proletarii are enrolled as professional legionaries.",
+		"trigger": "plebeians_exhausted_turns",
+		"needed": 8,
+		"after": "polybian",
+		"strength_percent": 0
+	},
+	"imperial": {
+		"name": "Imperial reform",
+		"note": "The emperor keeps a standing army on fixed pay and long service: heavy infantry fights a further 10% better.",
+		"trigger": "empire",
+		"needed": 1,
+		"after": "marian",
+		"strength_percent": 10,
+		"line": "heavy_infantry"
+	}
+}

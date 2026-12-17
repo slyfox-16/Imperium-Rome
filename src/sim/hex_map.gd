@@ -14,7 +14,8 @@ const NO_REGION := -1
 var width: int = 0
 var height: int = 0
 
-## Region details by id: name, owner, settlement_name, settlement (Vector2i).
+## Region details by id: name, owner, settlement_name, settlement (Vector2i),
+## and italy, false for land outside Italy, where conquests become provinces.
 var regions: Dictionary = {}
 
 var _terrain := PackedByteArray()  # one-letter terrain code per hex
@@ -22,6 +23,7 @@ var _region := PackedInt32Array()  # index into _region_ids, or NO_REGION
 var _region_ids: Array[String] = []
 var _rivers: Dictionary = {}  # Hex.edge_key -> true
 var _region_hexes: Dictionary = {}  # region id -> its hexes; rebuilt when empty
+var _landmass := PackedInt32Array()  # landmass number per hex; rebuilt when empty
 
 
 func resize(new_width: int, new_height: int, terrain_id: String = "sea") -> void:
@@ -74,6 +76,43 @@ func set_terrain(hex: Vector2i, terrain_id: String) -> void:
 	var index := index_of(hex)
 	if index >= 0:
 		_terrain[index] = _code_of(terrain_id)
+		_landmass.clear()
+
+
+## A number shared by all land hexes that connect over land, or -1 for
+## water. Two hexes with different numbers have no land route between them.
+func landmass_at(hex: Vector2i) -> int:
+	if not has(hex):
+		return -1
+	if _landmass.size() != _terrain.size():
+		_find_landmasses()
+	return _landmass[index_of(hex)]
+
+
+func _find_landmasses() -> void:
+	_landmass.resize(_terrain.size())
+	_landmass.fill(-1)
+	var closed := {}
+	var all: Dictionary = Content.terrain()
+	for id in all:
+		if str(all[id]["kind"]) != "land":
+			closed[str(all[id]["code"]).unicode_at(0)] = true
+	var next_number := 0
+	for start in _terrain.size():
+		if _landmass[start] != -1 or closed.has(_terrain[start]):
+			continue
+		_landmass[start] = next_number
+		var open: Array[int] = [start]
+		while not open.is_empty():
+			var hex := hex_at_index(open.pop_back())
+			for neighbor in Hex.neighbors(hex):
+				if not has(neighbor):
+					continue
+				var index := index_of(neighbor)
+				if _landmass[index] == -1 and not closed.has(_terrain[index]):
+					_landmass[index] = next_number
+					open.append(index)
+		next_number += 1
 
 
 func is_land(hex: Vector2i) -> bool:
@@ -190,6 +229,9 @@ func to_dict() -> Dictionary:
 			"owner": details.get("owner", ""),
 			"settlement_name": details.get("settlement_name", ""),
 			"settlement": [details["settlement"].x, details["settlement"].y],
+			"italy": bool(details.get("italy", true)),
+			"people": str(details.get("people", "")),
+			"population": int(details.get("population", 2)),
 			"hexes": hexes,
 		})
 	var river_list: Array = []
@@ -221,6 +263,9 @@ static func from_dict(data: Dictionary) -> RefCounted:
 			"owner": str(entry.get("owner", "")),
 			"settlement_name": str(entry.get("settlement_name", "")),
 			"settlement": Vector2i(int(settlement[0]), int(settlement[1])),
+			"italy": bool(entry.get("italy", true)),
+			"people": str(entry.get("people", "")),
+			"population": int(entry.get("population", 2)),
 		})
 		for pair in entry.get("hexes", []):
 			map.set_region(Vector2i(int(pair[0]), int(pair[1])), str(entry["id"]))

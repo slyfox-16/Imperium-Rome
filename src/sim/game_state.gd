@@ -13,10 +13,23 @@ const Combat := preload("res://src/sim/combat.gd")
 const AI := preload("res://src/sim/ai.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Supply := preload("res://src/sim/supply.gd")
+const Economy := preload("res://src/sim/economy.gd")
+const Incorporation := preload("res://src/sim/incorporation.gd")
+const Religion := preload("res://src/sim/religion.gd")
+const Reforms := preload("res://src/sim/reforms.gd")
+const GreatPeople := preload("res://src/sim/great_people.gd")
+const Senate := preload("res://src/sim/senate.gd")
+const Events := preload("res://src/sim/events.gd")
+const Emergence := preload("res://src/sim/emergence.gd")
+const Government := preload("res://src/sim/government.gd")
+const Milestones := preload("res://src/sim/milestones.gd")
+const Treaties := preload("res://src/sim/treaties.gd")
+const Tutorial := preload("res://src/sim/tutorial.gd")
+const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Content := preload("res://src/sim/content.gd")
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
-const SAVE_VERSION := 6
+const SAVE_VERSION := 8
 const MAX_LOG := 60
 
 ## Years are negative for BC, so -509 is 509 BC. There is no year 0.
@@ -39,7 +52,18 @@ var stockpiles: Dictionary = {}
 var research: Dictionary = {}
 ## Wars and alliances between factions. See diplomacy.gd.
 var relations: Dictionary = {}
+## Everything else a faction has decided or earned, by faction: tax level,
+## patron gods, the Senate and so on. Plain values only; each rule module
+## documents the keys it keeps here. Use `realm_of()`.
+var realm: Dictionary = {}
+## The same for things that belong to no faction, such as events that have
+## happened.
+var world: Dictionary = {}
 ## Sieges under way by region id: {by, turns}. See combat.gd.
+## Which stack stands on which hex. A cache that `Stacks.at` keeps; it is
+## not saved. Code that moves a stack by hand sets `stack_index_ok` false.
+var stack_index: Dictionary = {}
+var stack_index_ok := false
 var sieges: Dictionary = {}
 ## Reports of the most recent battles, oldest first. See combat.gd.
 var battles: Array = []
@@ -55,6 +79,13 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	set_seed(0)
+
+
+## A faction's realm data, made empty on first use.
+func realm_of(faction: String) -> Dictionary:
+	if not realm.has(faction):
+		realm[faction] = {}
+	return realm[faction]
 
 
 func season() -> String:
@@ -89,6 +120,18 @@ func end_turn() -> void:
 	Trees.end_turn(self)
 	Combat.advance_sieges(self)
 	Supply.end_turn(self)
+	Reforms.end_turn(self, not Diplomacy.enemies_of(self, str(Content.rules()["reform_faction"])).is_empty())
+	Senate.end_turn(self)
+	Events.end_turn(self)
+	Emergence.end_turn(self)
+	Government.end_turn(self)
+	Milestones.end_turn(self)
+	GreatPeople.end_turn(self)
+	Religion.end_turn(self)
+	Incorporation.pay_tribute(self)
+	Treaties.end_turn(self)
+	Tutorial.end_turn(self)
+	Economy.end_turn(self)
 	turn += 1
 	season_index += 1
 	if season_index >= SEASONS.size():
@@ -153,6 +196,8 @@ func to_dict() -> Dictionary:
 		"stockpiles": stockpiles.duplicate(true),
 		"research": research.duplicate(true),
 		"relations": relations.duplicate(true),
+		"realm": realm.duplicate(true),
+		"world": world.duplicate(true),
 		"sieges": sieges.duplicate(true),
 		"battles": battles.duplicate(true),
 		"log": log.duplicate(true),
@@ -175,7 +220,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 				"type": str(unit["type"]),
 				"health": int(unit["health"]),
 				"moves_left": int(unit["moves_left"]),
-				"supplies": int(unit.get("supplies", Content.rule("supply_turns"))),
+				"supplies": int(unit.get("supplies", Supply.full(str(unit["type"])))),
+				"home": int(unit.get("home", -1)),
 			})
 		var id := int(entry["id"])
 		state.stacks[id] = {
@@ -208,6 +254,10 @@ static func from_dict(data: Dictionary) -> RefCounted:
 			"districts": districts,
 			"buildings": buildings,
 			"queue": queue,
+			"foreign_percent": int(entry.get("foreign_percent", 0)),
+			"status": str(entry.get("status", "")),
+			"status_since": int(entry.get("status_since", 1)),
+			"manpower": _whole_numbers(entry.get("manpower", {})),
 		}
 	state.next_city_id = int(data.get("next_city_id", 1))
 	var saved_stockpiles: Dictionary = data.get("stockpiles", {})
@@ -218,10 +268,12 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	state.research = _whole_numbers(data.get("research", {}))
 	var saved_relations: Dictionary = data.get("relations", {})
 	for key in saved_relations:
-		state.relations[key] = {"status": str(saved_relations[key]["status"]), "since": int(saved_relations[key]["since"])}
+		state.relations[key] = _whole_numbers(saved_relations[key])
 	var saved_sieges: Dictionary = data.get("sieges", {})
 	for key in saved_sieges:
 		state.sieges[key] = {"by": str(saved_sieges[key]["by"]), "turns": int(saved_sieges[key]["turns"])}
+	state.realm = _whole_numbers(data.get("realm", {}))
+	state.world = _whole_numbers(data.get("world", {}))
 	state.battles = _whole_numbers(data.get("battles", []))
 	state.log = _whole_numbers(data.get("log", []))
 	var fog_rows: Dictionary = data.get("fog", {})

@@ -25,4 +25,9 @@ jobs:
       - name: Import project
         run: "$RUNNER_TEMP/godot --headless --path . --import"
       - name: Run tests
-        run: "$RUNNER_TEMP/godot --headless --path . --script res://tests/run_tests.gd"
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/godot" --headless --path . --script res://tests/run_tests.gd 2>&1 | tee test.log
+          test "${PIPESTATUS[0]}" -eq 0
+          # A script error stops one test without failing the run.
+          ! grep -q "SCRIPT ERROR" test.log

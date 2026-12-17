@@ -138,14 +138,18 @@ func test_campaign_map_is_sound() -> void:
 		if not (map.is_land(a) and map.is_land(b)):
 			expect_true(false, "river edge %s runs between two land hexes" % edge)
 
-	expect_eq(map.regions.size(), 11, "the peoples of Italy and Sicily")
+	expect_true(map.regions.size() > 180, "settlements from Britain to Bactria")
 	var rome: Vector2i = map.regions["roma"]["settlement"]
 	expect_eq(map.owner_at(rome), "rome", "Rome holds Roma")
 	for id in map.regions:
 		var settlement: Vector2i = map.regions[id]["settlement"]
 		expect_eq(map.region_at(settlement), id, "%s settlement lies in its region" % id)
 		expect_true(map.is_land(settlement), "%s settlement is on land" % id)
-		expect_true(settlement == rome or not Pathfinder.find_path(map, rome, settlement)["path"].is_empty(), "%s can be reached from Rome" % id)
+		expect_true(map.landmass_at(settlement) >= 0, "%s stands on a landmass" % id)
+		expect_true(str(map.regions[id]["people"]) != "", "%s has a people" % id)
+		expect_true(int(map.regions[id]["population"]) >= 1, "%s has a population" % id)
+		if bool(map.regions[id]["italy"]):
+			expect_eq(map.landmass_at(settlement), map.landmass_at(rome), "%s can be reached from Rome by land" % id)
 		for hex in map.hexes_of_region(id):
 			expect_true(map.is_land(hex), "region hex %s is land" % hex)
 			expect_true(Hex.distance(hex, settlement) <= 1, "region hex %s is near its settlement" % hex)

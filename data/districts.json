@@ -10,5 +10,13 @@
 	"temple_precinct": {
 		"name": "Temple precinct",
 		"cost": 30
+	},
+	"aqueduct": {
+		"name": "Aqueduct",
+		"cost": 60
+	},
+	"theatre_quarter": {
+		"name": "Theatre quarter",
+		"cost": 50
 	}
 }

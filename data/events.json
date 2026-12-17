@@ -1,0 +1,377 @@
+{
+	"secession_of_the_plebs": {
+		"name": "The plebs walk out",
+		"text": "Crushed by debt and unheard in the Forum, the plebeians have left the city and camped on a hill beyond the Anio. Without them there is no harvest and no army. They ask for magistrates of their own.",
+		"once": true,
+		"chance": 25,
+		"when": {
+			"year_from": -494
+		},
+		"choices": [
+			{
+				"label": "Grant them tribunes",
+				"text": "The people's party gains 10, the Senate loses 5 support, and the city is calmer for two years.",
+				"effects": {
+					"populares": 10,
+					"support": -5,
+					"mood": {
+						"label": "Tribunes of the plebs",
+						"public_order": 1,
+						"turns": 8
+					}
+				}
+			},
+			{
+				"label": "Give them nothing",
+				"text": "The Senate gains 5 support. A third of the plebeians stay away and the city is restless for two years.",
+				"effects": {
+					"support": 5,
+					"manpower_percent": {
+						"plebeians": -30
+					},
+					"mood": {
+						"label": "The plebs are bitter",
+						"public_order": -2,
+						"turns": 8
+					}
+				}
+			}
+		]
+	},
+	"twelve_tables": {
+		"name": "The laws on bronze",
+		"text": "Only the patrician priests know the law, and they bend it. The people ask that it be written down and set up in the Forum for all to read.",
+		"once": true,
+		"chance": 25,
+		"when": {
+			"year_from": -451
+		},
+		"choices": [
+			{
+				"label": "Publish the laws",
+				"text": "20 culture, the people's party gains 5.",
+				"effects": {
+					"culture": 20,
+					"populares": 5
+				}
+			},
+			{
+				"label": "Keep to custom",
+				"text": "The Senate gains 5 support. The city is restless for two years.",
+				"effects": {
+					"support": 5,
+					"mood": {
+						"label": "Unwritten law",
+						"public_order": -1,
+						"turns": 8
+					}
+				}
+			}
+		]
+	},
+	"marriage_between_the_orders": {
+		"name": "Marriage between the orders",
+		"text": "A tribune proposes that patricians and plebeians may marry. The old families call it the end of the auspices.",
+		"once": true,
+		"chance": 25,
+		"when": {
+			"year_from": -445
+		},
+		"choices": [
+			{
+				"label": "Let the law pass",
+				"text": "The people's party gains 5, the Senate loses 3 support, and the city is calmer for two years.",
+				"effects": {
+					"populares": 5,
+					"support": -3,
+					"mood": {
+						"label": "The orders may marry",
+						"public_order": 1,
+						"turns": 8
+					}
+				}
+			},
+			{
+				"label": "Block it",
+				"text": "The Senate gains 3 support and the people's party gains 3 in anger.",
+				"effects": {
+					"support": 3,
+					"populares": 3
+				}
+			}
+		]
+	},
+	"gauls_beyond_the_apennines": {
+		"name": "Gauls beyond the Apennines",
+		"text": "A host of Gauls has crossed the mountains, and the Etruscan towns send word that no wall has stopped it. Their chief weighs gold with his sword on the scale.",
+		"once": true,
+		"chance": 25,
+		"when": {
+			"year_from": -390
+		},
+		"choices": [
+			{
+				"label": "Buy them off",
+				"text": "Costs 40 wealth. The Senate loses 10 support for the shame of it.",
+				"effects": {
+					"wealth": -40,
+					"support": -10
+				}
+			},
+			{
+				"label": "Not gold but iron",
+				"text": "Two units of hoplites are raised in the capital at once. A fifth of the plebeians are called from their fields.",
+				"effects": {
+					"units": [
+						"hoplites",
+						"hoplites"
+					],
+					"manpower_percent": {
+						"plebeians": -20
+					},
+					"support": 5
+				}
+			}
+		]
+	},
+	"plebeian_consul": {
+		"name": "A plebeian for consul",
+		"text": "For ten years the tribunes have blocked every election until one of the two consuls may be a plebeian. The city cannot go on like this.",
+		"once": true,
+		"chance": 25,
+		"when": {
+			"year_from": -367
+		},
+		"choices": [
+			{
+				"label": "Open the consulship",
+				"text": "The people's party gains 10, the Senate loses 5 support, and the city is calmer for three years.",
+				"effects": {
+					"populares": 10,
+					"support": -5,
+					"mood": {
+						"label": "Concord of the orders",
+						"public_order": 2,
+						"turns": 12
+					}
+				}
+			},
+			{
+				"label": "Hold the line",
+				"text": "The Senate gains 5 support. The city is restless for three years.",
+				"effects": {
+					"support": 5,
+					"mood": {
+						"label": "Elections blocked",
+						"public_order": -2,
+						"turns": 12
+					}
+				}
+			}
+		]
+	},
+	"grain_shortage": {
+		"name": "Grain runs short",
+		"text": "The winter stores are low and the price of bread is rising in the market.",
+		"once": false,
+		"cooldown": 24,
+		"chance": 8,
+		"when": {
+			"season": "winter"
+		},
+		"choices": [
+			{
+				"label": "Buy grain abroad",
+				"text": "Costs 15 wealth. The people are grateful for a year.",
+				"effects": {
+					"wealth": -15,
+					"mood": {
+						"label": "Grain dole",
+						"public_order": 1,
+						"turns": 4
+					}
+				}
+			},
+			{
+				"label": "Let the market decide",
+				"text": "The city is restless for a year and the people's party gains 3.",
+				"effects": {
+					"populares": 3,
+					"mood": {
+						"label": "Hunger",
+						"public_order": -2,
+						"turns": 4
+					}
+				}
+			}
+		]
+	},
+	"plague": {
+		"name": "A sickness in the city",
+		"text": "Fever spreads from the low quarters by the river. The priests look for the god who has been offended.",
+		"once": false,
+		"cooldown": 60,
+		"chance": 2,
+		"when": {
+			"year_from": -500
+		},
+		"choices": [
+			{
+				"label": "Vow a temple to the healer",
+				"text": "Costs 15 wealth. A tenth of every class is lost.",
+				"effects": {
+					"wealth": -15,
+					"manpower_percent": {
+						"patricians": -10,
+						"plebeians": -10,
+						"proletarii": -10
+					}
+				}
+			},
+			{
+				"label": "Wait for it to pass",
+				"text": "A quarter of every class is lost.",
+				"effects": {
+					"manpower_percent": {
+						"patricians": -25,
+						"plebeians": -25,
+						"proletarii": -25
+					}
+				}
+			}
+		]
+	},
+	"prodigies": {
+		"name": "Prodigies are reported",
+		"text": "It has rained stones on the Alban mount, and an ox has spoken in the cattle market. The Senate asks whether the sacred books should be opened.",
+		"once": false,
+		"cooldown": 30,
+		"chance": 4,
+		"when": {},
+		"choices": [
+			{
+				"label": "Consult the books",
+				"text": "Costs 10 wealth for the rites. 10 favor.",
+				"effects": {
+					"wealth": -10,
+					"favor": 10
+				}
+			},
+			{
+				"label": "Pay it no mind",
+				"text": "The people are uneasy for a year.",
+				"effects": {
+					"mood": {
+						"label": "Prodigies unanswered",
+						"public_order": -1,
+						"turns": 4
+					}
+				}
+			}
+		]
+	},
+	"land_for_the_plebs": {
+		"name": "Land for the plebs",
+		"text": "The wars have emptied the farms. The men who should fill the legions have sold up and drifted into the city, and a tribune proposes to share out the public land.",
+		"once": false,
+		"cooldown": 60,
+		"chance": 20,
+		"when": {
+			"plebeians_missing_from": 40,
+			"populares_from": 45
+		},
+		"choices": [
+			{
+				"label": "Share out the land",
+				"text": "Costs 30 wealth. A third of the plebeians return to the land. The Senate loses 10 support and the people's party cools by 10.",
+				"effects": {
+					"wealth": -30,
+					"manpower_percent": {
+						"plebeians": 30
+					},
+					"support": -10,
+					"populares": -10
+				}
+			},
+			{
+				"label": "Block the tribune",
+				"text": "The Senate gains 5 support, the people's party gains 10 and the city is restless for three years.",
+				"effects": {
+					"support": 5,
+					"populares": 10,
+					"mood": {
+						"label": "The land law blocked",
+						"public_order": -2,
+						"turns": 12
+					}
+				}
+			}
+		]
+	},
+	"allies_ask_for_citizenship": {
+		"name": "The allies ask for citizenship",
+		"text": "The towns that fight Rome's wars and share none of her votes have sent envoys. They ask to be Romans in law as they are in the battle line.",
+		"once": false,
+		"cooldown": 80,
+		"chance": 10,
+		"when": {
+			"subject_cities_min": 3,
+			"year_from": -340
+		},
+		"choices": [
+			{
+				"label": "Promise to hear them",
+				"text": "The Senate loses 5 support. The allies are quiet for three years.",
+				"effects": {
+					"support": -5,
+					"mood": {
+						"label": "Promises to the allies",
+						"public_order": 1,
+						"turns": 12
+					}
+				}
+			},
+			{
+				"label": "Send them home",
+				"text": "The Senate gains 3 support. Every city is restless for three years.",
+				"effects": {
+					"support": 3,
+					"mood": {
+						"label": "The allies are refused",
+						"public_order": -2,
+						"turns": 12
+					}
+				}
+			}
+		]
+	},
+	"war_weariness": {
+		"name": "The Senate tires of war",
+		"text": "The lists of the dead are read in the Forum each month, and the fathers ask what the war is for.",
+		"once": false,
+		"cooldown": 30,
+		"chance": 15,
+		"when": {
+			"at_war": true,
+			"support_below": 35
+		},
+		"choices": [
+			{
+				"label": "Games for the people",
+				"text": "Costs 20 wealth. The Senate gains 8 support.",
+				"effects": {
+					"wealth": -20,
+					"support": 8
+				}
+			},
+			{
+				"label": "Speak for the war",
+				"text": "The Senate gains 3 support and the people's party gains 5.",
+				"effects": {
+					"support": 3,
+					"populares": 5
+				}
+			}
+		]
+	}
+}

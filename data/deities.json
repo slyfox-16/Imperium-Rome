@@ -1,0 +1,189 @@
+{
+	"jupiter": {
+		"name": "Jupiter",
+		"domain": "Authority and public order",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"public_order": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"public_order": 2,
+					"culture": 1
+				}
+			}
+		]
+	},
+	"mars": {
+		"name": "Mars",
+		"domain": "Armies",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {},
+				"strength_percent": 5
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"production": 1
+				},
+				"strength_percent": 10
+			}
+		]
+	},
+	"juno": {
+		"name": "Juno",
+		"domain": "Growth and loyalty",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"food": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"food": 2,
+					"public_order": 1
+				}
+			}
+		]
+	},
+	"minerva": {
+		"name": "Minerva",
+		"domain": "Science and crafts",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"science": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"science": 2,
+					"production": 1
+				}
+			}
+		]
+	},
+	"ceres": {
+		"name": "Ceres",
+		"domain": "Food and harvests",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"food": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"food": 3
+				}
+			}
+		]
+	},
+	"mercury": {
+		"name": "Mercury",
+		"domain": "Trade and wealth",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"wealth": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"wealth": 3
+				}
+			}
+		]
+	},
+	"neptune": {
+		"name": "Neptune",
+		"domain": "The sea",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"wealth": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"wealth": 1,
+					"food": 1
+				}
+			}
+		]
+	},
+	"vesta": {
+		"name": "Vesta",
+		"domain": "The hearth of Rome",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"public_order": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"public_order": 1,
+					"food": 1
+				}
+			}
+		]
+	},
+	"venus": {
+		"name": "Venus",
+		"domain": "Culture and the Julian line",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"culture": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"culture": 2,
+					"public_order": 1
+				}
+			}
+		]
+	},
+	"apollo": {
+		"name": "Apollo",
+		"domain": "Culture and health",
+		"tiers": [
+			{
+				"favor": 25,
+				"yields": {
+					"culture": 1
+				}
+			},
+			{
+				"favor": 70,
+				"yields": {
+					"culture": 2,
+					"science": 1
+				}
+			}
+		]
+	}
+}

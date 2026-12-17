@@ -391,6 +391,8 @@ def nearest_corner(gx, gy):
 
 def build_regions(terrain, placed):
     taken = {}
+    kept = []
+    spacing = json.load(open(os.path.join(HERE, "..", "..", "data", "rules.json")))["city_spacing"]
     for entry in placed["settlements"]:
         gx, gy = latlon_to_grid(*entry["at"])
         gx, gy = float(gx), float(gy)
@@ -399,14 +401,30 @@ def build_regions(terrain, placed):
         options = []
         for row in range(start[1] - 3, start[1] + 4):
             for col in range(start[0] - 3, start[0] + 4):
-                if is_land(terrain, col, row) and (col, row) not in taken:
+                if in_map(col, row) and is_land(terrain, col, row) and (col, row) not in taken:
                     cx, cy = hex_centre(col, row)
                     options.append(((cx - gx) ** 2 + (cy - gy) ** 2, col, row))
+        # An optional settlement is left out when it has no land on the map
+        # or would crowd one placed before it.
+        if not options and entry.get("optional"):
+            print("left out %s: no land on the map" % entry["id"])
+            continue
         _, col, row = min(options)
+        q, r = offset_to_axial(col, row)
+        crowd = None
+        for other in kept:
+            oq, orow = offset_to_axial(*other["hex"])
+            if max(abs(q - oq), abs(r - orow), abs(q + r - oq - orow)) < spacing:
+                crowd = other
+                break
+        if crowd is not None and entry.get("optional"):
+            print("left out %s: too close to %s" % (entry["id"], crowd["id"]))
+            continue
         taken[(col, row)] = entry
         entry["hex"] = (col, row)
         entry["point"] = (gx, gy)
-    spacing = json.load(open(os.path.join(HERE, "..", "..", "data", "rules.json")))["city_spacing"]
+        kept.append(entry)
+    placed["settlements"] = kept
     placed_list = placed["settlements"]
     for index, a in enumerate(placed_list):
         for b in placed_list[index + 1:]:
@@ -444,6 +462,9 @@ def build_regions(terrain, placed):
             "owner": entry["owner"],
             "settlement_name": entry["settlement_name"],
             "settlement": list(offset_to_axial(*entry["hex"])),
+            "italy": entry.get("italy", True),
+            "people": entry["people"],
+            "population": entry.get("population", 2),
             "hexes": [list(offset_to_axial(col, row)) for col, row in sorted(hexes, key=lambda h: (h[1], h[0]))],
         })
     return regions

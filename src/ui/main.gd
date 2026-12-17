@@ -10,7 +10,16 @@ const Stacks := preload("res://src/sim/stacks.gd")
 const Cities := preload("res://src/sim/cities.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
+const Treaties := preload("res://src/sim/treaties.gd")
+const Tutorial := preload("res://src/sim/tutorial.gd")
 const Trees := preload("res://src/sim/trees.gd")
+const Economy := preload("res://src/sim/economy.gd")
+const Senate := preload("res://src/sim/senate.gd")
+const Religion := preload("res://src/sim/religion.gd")
+const GreatPeople := preload("res://src/sim/great_people.gd")
+const Incorporation := preload("res://src/sim/incorporation.gd")
+const Events := preload("res://src/sim/events.gd")
+const Government := preload("res://src/sim/government.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const SaveFile := preload("res://src/sim/save_file.gd")
 const MapView := preload("res://src/ui/map_view.gd")
@@ -38,6 +47,7 @@ func _ready() -> void:
 	_hud.units_chosen.connect(_on_units_chosen)
 	_hud.diplomacy_requested.connect(_on_diplomacy_requested)
 	_hud.research_requested.connect(_on_research_requested)
+	_hud.command_requested.connect(_on_command_requested)
 	_hud.save_pressed.connect(_save)
 	_hud.load_pressed.connect(_load)
 	_start(Campaign.new_campaign(randi()))
@@ -59,11 +69,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_load()
 		KEY_ESCAPE:
 			_placing = ""
-			_select(MapView.NO_HEX)
+			if not _hud.close_screens():
+				_select(MapView.NO_HEX)
 
 
 func _start(state: GameState) -> void:
 	_state = state
+	_hud.reset_reminders()
 	_selected = MapView.NO_HEX
 	_placing = ""
 	_map_view.setup(_state)
@@ -143,7 +155,14 @@ func _on_diplomacy_requested(action: String, faction: String) -> void:
 	var who := Diplomacy.name_of(faction)
 	match action:
 		"war":
-			Diplomacy.declare_war(_state, _state.player, faction)
+			var result := Senate.propose_war(_state, _state.player, faction)
+			if not result["ok"]:
+				_hud.show_message("No war: %s." % result["error"])
+		"client":
+			if Incorporation.accepts_client(_state, faction, _state.player):
+				Incorporation.make_client(_state, _state.player, faction)
+			else:
+				_hud.show_message("%s will not submit." % who)
 		"peace":
 			if Diplomacy.accepts_peace(_state, faction, _state.player):
 				Diplomacy.make_peace(_state, _state.player, faction)
@@ -156,6 +175,57 @@ func _on_diplomacy_requested(action: String, faction: String) -> void:
 				_hud.show_message("%s declines an alliance." % who)
 		"end_alliance":
 			Diplomacy.end_alliance(_state, _state.player, faction)
+		"trade":
+			_report(Treaties.agree_trade(_state, _state.player, faction), "No agreement")
+		"end_trade":
+			Treaties.end_trade(_state, _state.player, faction)
+		"guarantee":
+			_report(Treaties.guarantee(_state, _state.player, faction), "No guarantee")
+		"end_guarantee":
+			Treaties.end_guarantee(_state, _state.player, faction)
+		"demand":
+			var answer := Treaties.demand(_state, _state.player, faction)
+			if not answer["ok"]:
+				_hud.show_message("No demand: %s." % answer["error"])
+			elif int(answer["paid"]) == 0:
+				_hud.show_message("%s refuses to pay." % who)
+		"peace_indemnity", "peace_tribute", "peace_cede":
+			_report(Treaties.make_peace(_state, _state.player, faction, action.trim_prefix("peace_")), "No peace")
+	_refresh()
+
+
+func _report(result: Dictionary, prefix: String) -> void:
+	if not result["ok"]:
+		_hud.show_message("%s: %s." % [prefix, result["error"]])
+
+
+# The orders of the Republic screen, the city panel and the event window.
+func _on_command_requested(action: String, argument: Variant) -> void:
+	var me: String = _state.player
+	var result := {"ok": true, "error": ""}
+	match action:
+		"tax":
+			result = Economy.set_tax(_state, me, str(argument))
+		"patron":
+			result = Religion.set_patron(_state, me, str(argument[0]), bool(argument[1]))
+		"festival":
+			result = Religion.hold_festival(_state, me)
+		"dictator":
+			result = Senate.appoint_dictator(_state, me)
+		"triumph":
+			result = Senate.hold_triumph(_state, me)
+		"assign_general":
+			result = GreatPeople.assign(_state, str(argument), _my_stack_here())
+		"promote":
+			result = Incorporation.promote(_state, int(argument))
+		"event_choice":
+			result = Events.choose(_state, int(argument))
+		"advisor":
+			Tutorial.set_off(_state, not bool(argument))
+		"empire":
+			result = Government.proclaim_empire(_state, me)
+			_map_view.refresh()
+	_hud.show_message("" if result["ok"] else "Cannot do that: %s." % result["error"])
 	_refresh()
 
 
@@ -180,6 +250,9 @@ func _on_research_requested(tree: String, node: String) -> void:
 	var result := Trees.choose(_state, _state.player, tree, node)
 	if not result["ok"]:
 		_hud.show_message("Cannot work on that: %s." % result["error"])
+	else:
+		# The choice is made: close the window, and the other tree may ask next.
+		_hud.close_screens()
 	_refresh()
 
 

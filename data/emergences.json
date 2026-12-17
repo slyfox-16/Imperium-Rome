@@ -1,0 +1,295 @@
+{
+	"gauls_cross_the_alps": {
+		"year": -400,
+		"faction": "boii_cisalpine",
+		"regions": [
+			"felsina"
+		],
+		"units": [
+			"warband",
+			"warband",
+			"gaesatae",
+			"noble_cavalry"
+		],
+		"text": "Gauls have crossed the Alps and taken Felsina. The Boii now hold the valley of the Po."
+	},
+	"macedon_rises": {
+		"year": -359,
+		"faction": "macedon",
+		"rosters": [
+			"hellenistic"
+		],
+		"aggression": 250,
+		"regions": [
+			"thessaly"
+		],
+		"units": [
+			"phalangites",
+			"phalangites",
+			"phalangites",
+			"companion_cavalry",
+			"peltasts"
+		],
+		"text": "Philip has taken the throne of Macedon. He drills a new kind of phalanx and looks south."
+	},
+	"alexander": {
+		"year": -331,
+		"faction": "macedon",
+		"from": [
+			"persia"
+		],
+		"regions": [
+			"*"
+		],
+		"units": [
+			"phalangites",
+			"companion_cavalry",
+			"companion_cavalry"
+		],
+		"text": "Alexander of Macedon has broken the Great King. The empire of the Persians is his, from the Nile to Bactria."
+	},
+	"successors_egypt": {
+		"year": -323,
+		"faction": "ptolemies",
+		"from": [
+			"macedon"
+		],
+		"regions": [
+			"memphis",
+			"buto",
+			"pelusium",
+			"hermopolis",
+			"thebes_egypt",
+			"syene",
+			"hibis",
+			"yehud"
+		],
+		"units": [
+			"phalangites",
+			"phalangites",
+			"machimoi",
+			"companion_cavalry"
+		],
+		"text": "Alexander is dead in Babylon. Ptolemy has taken Egypt for himself."
+	},
+	"successors_asia": {
+		"year": -312,
+		"faction": "seleucids",
+		"from": [
+			"macedon"
+		],
+		"regions": [
+			"hamath",
+			"tadmor",
+			"carchemish",
+			"anat",
+			"nisibis",
+			"arbela",
+			"babylon",
+			"uruk",
+			"susa",
+			"ecbatana",
+			"persepolis",
+			"gabae",
+			"rhagae",
+			"zadracarta",
+			"taoce",
+			"harmozia",
+			"carmana",
+			"pura",
+			"zaranka",
+			"arachosia",
+			"aria",
+			"margiana",
+			"parthia",
+			"bactra",
+			"maracanda",
+			"chorasmia",
+			"cyropolis",
+			"kapisa",
+			"tarsus",
+			"melitene",
+			"celaenae",
+			"iconium",
+			"side",
+			"xanthos"
+		],
+		"units": [
+			"phalangites",
+			"phalangites",
+			"war_elephants",
+			"companion_cavalry"
+		],
+		"text": "Seleucus has entered Babylon. Asia from Syria to the Indus obeys him."
+	},
+	"armenia": {
+		"year": -321,
+		"faction": "armenia",
+		"from": [
+			"macedon",
+			"persia"
+		],
+		"regions": [
+			"tushpa",
+			"armavir"
+		],
+		"text": "The Orontids rule Armenia as kings and answer to no one."
+	},
+	"atropatene": {
+		"year": -321,
+		"faction": "atropatene",
+		"from": [
+			"macedon",
+			"persia"
+		],
+		"regions": [
+			"atropatene"
+		],
+		"text": "Atropates keeps northern Media as a kingdom of his own."
+	},
+	"cappadocia": {
+		"year": -301,
+		"faction": "cappadocia",
+		"from": [
+			"macedon",
+			"persia",
+			"seleucids"
+		],
+		"regions": [
+			"mazaca"
+		],
+		"text": "Ariarathes has made Cappadocia a kingdom."
+	},
+	"nabataea": {
+		"year": -312,
+		"faction": "nabataea",
+		"from": [
+			"edom"
+		],
+		"regions": [
+			"edom"
+		],
+		"text": "The Nabataeans of Petra grow rich on the incense road."
+	},
+	"pyrrhus": {
+		"year": -297,
+		"faction": "epirus",
+		"rosters": [
+			"hellenistic",
+			"elephants"
+		],
+		"aggression": 300,
+		"units": [
+			"phalangites",
+			"phalangites",
+			"war_elephants",
+			"companion_cavalry",
+			"thureophoroi"
+		],
+		"text": "Pyrrhus is king in Epirus, with a phalanx, elephants and a taste for other men's wars."
+	},
+	"pontus": {
+		"year": -281,
+		"faction": "pontus",
+		"from": [
+			"macedon",
+			"persia",
+			"seleucids"
+		],
+		"regions": [
+			"pteria"
+		],
+		"text": "Mithridates the Founder takes the title of king in Pontus."
+	},
+	"pergamon": {
+		"year": -281,
+		"faction": "pergamon",
+		"from": [
+			"macedon",
+			"seleucids"
+		],
+		"regions": [
+			"sardis",
+			"abydos"
+		],
+		"text": "Philetaerus holds the treasure of Pergamon and keeps it. A new kingdom rises in the west of Asia."
+	},
+	"galatians": {
+		"year": -278,
+		"faction": "galatians",
+		"from": [
+			"macedon",
+			"seleucids",
+			"pergamon"
+		],
+		"regions": [
+			"gordion"
+		],
+		"units": [
+			"warband",
+			"warband",
+			"gaesatae"
+		],
+		"text": "Three tribes of Gauls have crossed into Asia and settled in Phrygia. Their land is called Galatia."
+	},
+	"greco_bactria": {
+		"year": -250,
+		"faction": "greco_bactria",
+		"from": [
+			"seleucids",
+			"macedon"
+		],
+		"regions": [
+			"bactra",
+			"maracanda",
+			"cyropolis",
+			"kapisa"
+		],
+		"units": [
+			"phalangites",
+			"war_elephants"
+		],
+		"text": "Diodotus, governor of Bactria, has made himself king of the thousand cities."
+	},
+	"parthia": {
+		"year": -247,
+		"faction": "parthians",
+		"from": [
+			"seleucids",
+			"macedon"
+		],
+		"regions": [
+			"parthia",
+			"zadracarta",
+			"margiana"
+		],
+		"units": [
+			"horse_archers",
+			"horse_archers",
+			"cataphracts",
+			"cataphracts"
+		],
+		"text": "Arsaces and his horsemen have taken Parthia from the Seleucids."
+	},
+	"barcid_spain": {
+		"year": -237,
+		"faction": "carthage",
+		"regions": [
+			"mastia",
+			"bastetani",
+			"turdetani"
+		],
+		"rosters": [
+			"iberian",
+			"elephants"
+		],
+		"aggression": 120,
+		"units": [
+			"scutarii",
+			"scutarii",
+			"war_elephants",
+			"numidian_cavalry"
+		],
+		"text": "Hamilcar Barca has landed in Spain. The silver of the south now pays the armies of Carthage."
+	}
+}

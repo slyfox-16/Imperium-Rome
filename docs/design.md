@@ -109,8 +109,14 @@ geographic data. Run it again after changing its settings or
   is not in the data. Marsh is placed by hand at known sites such as the
   Pomptine marshes.
 - Each settlement in `settlements.json` gets its hex and the land hexes next
-  to it. The rest of its territory grows in play. Only Italy and Sicily have
-  settlements so far, so most of the map has no region yet.
+  to it. The rest of its territory grows in play. The file lists about 200
+  settlements from Britain to Bactria, each with the people who live there
+  and the size of its city.
+- A settlement marked optional is left out, with a note from the builder,
+  when it would crowd one listed before it or has no land on the map. So
+  the order of the list is the order of importance. At this spacing Greece
+  keeps Athens, Sparta, Macedon, Epirus and Thessaly but not Corinth or
+  Thebes, Sicily keeps two cities, and Ionia is held by Sardis alone.
 - **Spacing.** Settlements are at least 7 hexes apart, which leaves 6 free
   hexes between two cities *(tune, `city_spacing`)*. At 20 km a hex the towns
   of Latium and southern Etruria would sit on top of each other, so the
@@ -159,7 +165,8 @@ All numbers are *(tune)* and live in `data/rules.json`, `data/terrain.json`,
   1 culture and 6 public order. Each citizen gives 1 wealth and 1 science and
   costs 1 public order. Buildings add their own yields.
 - **Growth.** Each citizen eats 2 food. The surplus is stored, and at
-  10 + 5 per citizen stored the city gains a citizen. A city that cannot feed
+  10 + 5 per citizen + the square of the citizens stored the city gains a
+  citizen, so large cities grow slowly. A city that cannot feed
   itself loses one.
 - **Stockpiles.** Wealth, science, culture and favor from all of a faction's
   cities pile up each turn. Public order is a level, not an income; its
@@ -196,6 +203,34 @@ losses are replaced from the same class in the unit's home region.
 - Conquered people arrive as foreigners and romanize slowly, faster with
   higher incorporation status.
 
+### Population rules
+
+The first version of the classes, as built. All values are *(tune)* and live
+in `data/rules.json`; a unit's class and headcount are in `data/units.json`.
+
+- **Classes.** Each citizen of a city stands for 1,000 people: 5% patricians,
+  15% plebeians and 80% proletarii, less the share who are foreigners. Each
+  class has a pool of manpower that fills toward that capacity by 5% of it a
+  turn.
+- **Raising units.** A unit takes its headcount from its class when it is
+  finished: hoplites 150 plebeians, leves 150 and funditores 100 proletarii,
+  equites 50 patricians, a baggage train 50 proletarii. A unit cannot be
+  queued, and waits in the queue, while its class lacks the men.
+- **Replacing losses.** A unit's recovered health is men from the same class
+  in its home city, the city that raised it, or its faction's oldest city if
+  that one is lost. With the pool empty the unit does not recover.
+- **Income.** A class with men missing does its work worse, in proportion:
+  patricians up to half of science and culture, plebeians up to half of
+  wealth and a quarter of production, proletarii up to a quarter of food.
+- **Foreigners.** A conquered city is 100% foreign: no citizen classes to
+  recruit from, and 1 public order lost for every 25% foreign. The share
+  falls by 2 points a turn. Incorporation status will change that speed, and
+  auxiliaries will be raised from foreigners, when those rules arrive.
+- Not built yet: growth of classes from taxes, public order and war damage.
+
+- **Rungs.** See "Incorporation rules" in section 11 for how a conquered
+  city's rung changes its manpower and romanization.
+
 ### Supply and seasons
 
 - Each army carries supplies for a number of turns *(tune: 4)*.
@@ -222,6 +257,9 @@ live in `data/rules.json`.
   each point of food the terrain gives (plains 4, hills and forest 2,
   mountains and desert none), and half that in winter. A stack larger than
   that eats one turn of supplies.
+- **Baggage train.** A support unit that takes one place in the stack and
+  carries 8 turns of supplies for all of it. The train is eaten first. It
+  is loaded again at home.
 - **Starving.** A unit with no supplies loses 10 health a turn and does not
   recover until it is fed again. Computer armies with no supplies go home.
 - Not built yet: supply lines that can be cut, foraging that strips a region
@@ -232,6 +270,25 @@ live in `data/rules.json`.
 Wealth comes from taxes, trade routes, tribute and plunder. Spending goes on
 army upkeep, buildings, games and festivals, and bribes. Tax level trades
 income against growth and public order.
+
+### Money rules
+
+The first version, as built. Values are *(tune)* and live in `data/rules.json`.
+
+- **Taxes.** A faction's tax level is low, normal or high. Low halves a
+  city's wealth and adds 1 food and 1 public order; high adds half again to
+  wealth and costs 1 food and 2 public order.
+- **Trade routes.** A city trades with the nearest cities within 12 hexes
+  whose owners are not at war with its owner: one route, one more with a
+  forum, one more with a market. A route pays 1 wealth, 2 with a foreign
+  city. War cuts the routes.
+- **Upkeep.** Four units for each city serve at their own cost, as the
+  citizen levy did. Each unit beyond that costs 1 wealth a turn. A faction
+  that cannot pay is left with nothing, and its units lose 5 health a turn
+  and do not recover.
+- **Plunder.** Taking a city pays 10 wealth for each of its citizens.
+- **Unrest.** A city with public order below 0 builds at half speed.
+- Not built yet: upkeep for buildings, trade agreements, tribute demands.
 
 ## 6. Tech and culture
 
@@ -261,14 +318,56 @@ Both trees include boosts: a concrete deed that halves a node's cost, such as
 - Each faction learns for itself. Computer factions work on the cheapest
   node open to them.
 
-First tech branches: sling drill (slingers) then iron working (armory);
-horse breeding (cavalry); weights and measures (market) then, with iron
-working, coinage (mint); grain storage (granary) then two-field farming
-(+1 food in every city).
+- A node may also carry a `bonus` that other rules ask for through
+  `Trees.bonus`: `moves_at_home` (movement for an army that starts its turn
+  in its owner's land), `sea_moves`, `siege_attrition` (extra health a
+  besieged garrison loses), `heal` and `upkeep_percent`.
+- Deeds that count toward boosts: districts and buildings built, battles
+  won, settlements taken, the largest city's population, alliances formed,
+  trade agreements made and triumphs held.
+- Every node gives something concrete, and no node costs less than a node
+  it builds on. Both are tested.
 
-First culture branches: sacred law (temple) then public games (+1 culture
-and +1 public order in every city); senate procedure (curia) then census
-(+2 wealth in every city); triumphal rites (+1 favor in every city).
+The trees run from the early Republic to the high Empire: 30 technologies
+(about 61,000 science in all) and 26 culture nodes (about 60,000 culture).
+Costs rise steeply by era so that the late nodes need an empire's worth of
+cities. They are first guesses *(tune)*.
+
+**Technology**, by line:
+
+- *War*: sling drill (slingers), archery drill (sagittarii), iron working
+  (armory), siegecraft and torsion artillery and the engineering corps
+  (harder sieges), field medicine (healing), arms workshops (fabrica),
+  military logistics (upkeep -15%), heavy cavalry (equites cataphractarii),
+  frontier works (public order).
+- *Building*: masonry (production), road building (+1 movement at home),
+  aqueducts (the aqueduct district), concrete (public baths), sewer building
+  (sewers), water mills (production).
+- *Farming*: grain storage (granary), two-field farming, olive and vine,
+  great estates (food and wealth).
+- *Trade and the sea*: weights and measures (market), coinage (mint),
+  banking (basilica), state post, shipbuilding, harbor works and great
+  harbors (+2 movement at sea each), glassblowing (wealth).
+
+**Culture**, by line:
+
+- *Religion*: sacred law (temple), triumphal rites, pontifical college
+  (favor), imperial cult (temple of the imperial cult).
+- *Shows*: public games, drama (the theatre quarter and the theatre),
+  gladiatorial games (amphitheatre), chariot racing (circus).
+- *Law and rule*: senate procedure (curia), census, civil law, latin
+  rights, provincial administration, jurisprudence (wealth and order),
+  praetorian guard (praetorian cohorts), Roman peace (upkeep -10%).
+- *Letters*: Greek learning (library), rhetoric, historiography, golden age
+  poetry, love of Greece (culture and science).
+- *People*: patrons and clients, colonies, grain dole, citizenship for the
+  provinces, child support (food and public order).
+
+New with the full trees: districts **aqueduct** (public baths, sewers) and
+**theatre quarter** (theatre, amphitheatre, circus); buildings basilica and
+library in the forum, fabrica in the military camp, temple of the imperial
+cult in the temple precinct; units sagittarii, praetorian cohort and equites
+cataphractarii.
 
 ## 7. Armies and combat
 
@@ -341,6 +440,26 @@ All numbers are *(tune)* and live in `data/rules.json`.
 - **Reports.** Every battle leaves a report with both powers, the modifiers
   and each unit's health before and after. The game keeps the last 20.
 
+### Sea crossing rules
+
+Implemented in `src/sim/stacks.gd`, tested in `tests/test_sea.gd`. An army
+needs no separate fleet: ships are assumed wherever it meets the shore.
+
+- **Embarking.** An army on land moves onto a water hex next to it. This uses
+  all the movement it has left. No army embarks in winter.
+- **Sailing.** Afloat, every unit has `sea_moves` (8) each turn and every
+  water hex costs 1. The route is found over water only
+  (`Pathfinder.find_sea_path`). The winter penalty does not apply at sea.
+- **Landing.** An army afloat moves onto a land hex next to it. This uses all
+  the movement it has left. To reach a place inland the army first sails to
+  the water beside the shore, lands, and marches on the next turn.
+- **Afloat.** An army aboard ship cannot attack or be attacked, does not
+  besiege, does not heal, and cannot forage, so it eats its carried supplies
+  (a baggage train extends the voyage).
+- **Not built yet.** Computer players never sail. There are no warships, sea
+  battles, blockades or sea supply lines.
+
+
 ### Army reforms
 
 Reforms change who can be recruited. They fire from pressure in the game, not
@@ -358,6 +477,37 @@ from a turn counter.
 Each region offers its own auxiliary unit types, recruited from foreigners:
 Balearic slingers, Numidian cavalry, Cretan archers, and so on.
 
+### Roster rules
+
+- Every unit belongs to a **roster**, the people who fight that way:
+  Italic, Roman, Greek, Punic, African, Celtic, Germanic, Iberian, Balkan,
+  steppe, Persian, eastern, Egyptian or Arab. The baggage train belongs to
+  none and anyone can build it.
+- Every faction lists the rosters it raises as its own. Rome has the Italic
+  and the Roman roster, Carthage the Punic and the African, Persia the
+  Persian and the eastern.
+- Every region names the people who live there. A unit marked as an
+  **auxiliary** can also be raised by a foreign owner in a city of its own
+  people: Numidian cavalry in Numidia, Cretan archers among Greeks, Celtic
+  noble cavalry in Gaul. Auxiliaries are drawn from the city's foreigners,
+  whatever class they come from at home.
+- The city panel lists only the units a city can raise.
+
+### Reform rules
+
+Reforms are in `data/reforms.json` and happen only to Rome, in order.
+
+- **Manipular.** After 3 lost battles. Hoplites and leves can no longer be
+  raised; hastati, principes, triarii and velites can.
+- **Polybian.** After 80 turns at war. Heavy infantry fights 10% better; a
+  stack gets the average over its units.
+- **Marian.** After 8 turns with the plebeians of Rome's oldest city at a
+  quarter of their number or less. The maniples are replaced by legionaries
+  raised from the proletarii.
+- **Auxiliaries.** Auxiliary infantry, cavalry and slingers are raised from
+  the foreigners of a city. Regional types come with step 4.
+- Not built yet: the Imperial reform, which waits for the Empire.
+
 ## 8. Politics and government
 
 ### The Republic
@@ -372,6 +522,58 @@ Balearic slingers, Numidian cavalry, Cretan archers, and so on.
 - Crises arrive from the state of the game: land reform when proletarii swell
   and plebeians shrink, the Social War when allies are denied citizenship.
 
+### Senate rules
+
+What is built so far. The cursus honorum, laws and the two parties' own
+votes are not built yet; `populares` is tracked for the later crises.
+
+- Rome has a Senate from the start. Its **support** runs from 0 to 100 and
+  starts at 60.
+- Support changes with events: a battle won +3, a battle lost -5, a city
+  taken +8, a city lost -15. Once a year: -1 while at war, +2 at peace
+  while below 60, -1 under high taxes, +1 under low taxes. High taxes also
+  add 1 to the populares each year and low taxes remove 1.
+- **War needs the Senate.** Rome can declare war only with support of 40 or
+  more, unless a dictator is in office.
+- **Eight leading senators** are tracked, each with an age, a skill of 1 to
+  5 and an ambition of 1 to 5. Each year they age; past 60 each has a 1 in 5
+  chance to die, and new men fill the gaps.
+- **Two consuls** are chosen at the end of each winter: the most ambitious
+  senators aged 42 or more, never the same men two years running. They take
+  command of Rome's two largest armies, except armies led by someone who is
+  no senator, such as a great general. An army led by a consul fights 2%
+  better for each point of his skill.
+- **A dictator** can be named when an enemy army stands within 3 hexes of a
+  Roman city. For 2 turns (six months) every Roman army fights 15% better
+  and war needs no vote. Twenty turns must pass before the next one.
+- **A triumph** can be held for each city taken. It costs 20 wealth and
+  gives 15 culture, 5 favor and 10 support.
+
+### Events
+
+Events put a moment of Roman history before the player as a choice. They
+are content in `data/events.json`.
+
+- Only the player gets events. At most one waits for an answer at a time.
+- An event has conditions, a chance per turn once they hold, and two or
+  three choices. **Dated events** come once, from a given year: the plebs
+  walk out (494 BC), the laws on bronze (451 BC), marriage between the
+  orders (445 BC), Gauls beyond the Apennines (390 BC), a plebeian for
+  consul (367 BC). **Recurring events** come back after a cooldown: grain
+  shortage, sickness, prodigies. **Crises** follow the state of the game:
+  land for the plebs when 40% of the capital's plebeians are missing and the
+  populares stand at 45 or more, the allies asking for citizenship when
+  three cities are below full citizenship, war weariness when the Senate's
+  support is under 35 in a war.
+- A choice can change wealth, science, culture, favor, the Senate's support,
+  the populares, the class pools of every city, raise units in the capital,
+  and leave a **mood**: a public order change in every city for a number of
+  turns. A choice that costs more than the treasury holds cannot be taken.
+- If the player ends the turn without answering, the first choice he can
+  afford is taken.
+- When several events are due in one turn, the earliest dated one comes
+  first.
+
 ### Transition to Empire
 
 The player may move to an Empire once a general or statesman is powerful
@@ -379,6 +581,32 @@ enough. Opposition from the Senate and from rival generals is measured; if it
 is high, the attempt triggers a civil war in which part of the army and some
 provinces side against the player. An Empire has stronger central control and
 a standing army, and carries succession risk and no Senate check on mistakes.
+
+### Empire rules
+
+- **Conditions.** Rome can become an Empire when it holds 8 cities, the
+  Marian reform has passed (the legions follow their generals), and there
+  is a strong man: a living great general, or a senator with skill and
+  ambition of 4 or more.
+- **Opposition** runs from 0 to 100: half the Senate's support, plus 10 for
+  each other senator with ambition of 4 or more, less half the populares,
+  less 15 while a dictator is in office.
+- With opposition under 25 the change passes in peace. At 25 or more it is
+  **civil war**: each city but the capital, and each army outside the
+  capital, goes over to the Senate's party with a chance equal to the
+  opposition. A city takes the army inside it along. The army of a great
+  general never leaves him. The Senate's party is a faction of its own, at
+  war with Rome.
+- **An Empire** has no Senate: war needs no vote, and there are no consuls,
+  dictators or triumphs. Every city gets +1 public order. The **Imperial
+  reform** passes at once: heavy infantry fights a further 10% better.
+- **Succession.** The emperor ages each winter. Each year he has a 2% chance
+  to die, 17% from the age of 60. His heir owes the legions a donative of
+  30 wealth; if the treasury cannot pay it, every city has -2 public order
+  for 8 turns. One succession in four a usurper rises: each city but the
+  capital and each army outside it follows him with a 20% chance.
+
+All values are *(tune)* and live in `data/rules.json`.
 
 ## 9. Great people
 
@@ -394,6 +622,19 @@ abilities.
 | Writers | Ennius, Virgil, Horace, Livy | Culture bursts, romanization, legacy bonuses |
 
 Great people age and die. Ambitious ones can become threats.
+
+### Great people rules
+
+The first 17 figures are in `data/great_people.json`.
+
+- A figure may appear in any turn of the years he was active, with a 15%
+  chance a turn *(tune)*, and dies when those years are over.
+- Statesmen, engineers and writers add their yields to every city of the
+  faction. Writers also bring culture at once when they appear.
+- A great general is put at the head of one stack and adds his strength to
+  it; some add more when the stack is attacked. When he dies the stack has
+  no general.
+- Not built yet: figures as units on the map, ambition and threats.
 
 ## 10. Religion
 
@@ -419,6 +660,20 @@ Great people age and die. Ambitious ones can become threats.
 
 Foreign cults such as Cybele or Isis can be adopted through events.
 
+### Religion rules
+
+The gods and their gifts are in `data/deities.json`.
+
+- A faction has up to 3 patron gods. The favor its cities yield each turn is
+  shared equally among them, up to 100 each.
+- Each god has two tiers of gifts, at 25 and 70 favor, given to every city
+  of the faction. Mars adds 5% and 10% to strength in battle.
+- A festival costs 30 wealth and adds 10 favor with every patron.
+- A god who is no longer a patron loses 2 favor a turn. When that costs him
+  his first tier, ill omens lower public order by 1 for 8 turns.
+- Not built yet: deeds a god approves of, foreign cults, computer factions
+  choosing patrons.
+
 ## 11. Diplomacy and incorporation
 
 ### Rival powers
@@ -428,11 +683,52 @@ Gauls, plus independent city-states around the Mediterranean. Because history
 is strict, powers appear when they did: in 509 BC the neighbors are Etruscans
 (Clusium, Pisae, Felsina), Samnites, Picentes, Ligurians and the Greek
 colonies of the south (Elea, Taras, Syracuse, Akragas).
+
+The campaign of 509 BC founds a city with a garrison on every settlement of
+the map: about 190 cities of about 135 peoples. Persia is one empire of
+more than forty cities from the Nile to Bactria, Egypt included, as it was.
+Carthage holds North Africa, Sardinia and Ibiza. Most other peoples hold
+one city: Greek cities, Celtic, Germanic, Iberian and Balkan tribes, steppe
+peoples, Numidians, Arabs.
 Epirus as a power, Ptolemaic Egypt and the successor kingdoms emerge around
 300 BC through scripted events.
 
 Diplomatic actions: trade agreements, tribute, alliances, guarantees,
 non-aggression, demands, war and peace terms.
+
+### Later powers
+
+`data/emergences.json` is a schedule of moments at which the map changes
+without the player's doing. Each has a year and can hand regions to a
+faction, give it units, new rosters and a new appetite for war.
+
+| Year | What happens |
+| --- | --- |
+| 400 BC | Gauls take Felsina: the Boii of the Po, very warlike |
+| 359 BC | Macedon gains the Hellenistic roster (phalangites, Companions), Thessaly and an army |
+| 331 BC | Alexander: every Persian region goes to Macedon |
+| 323 BC | Ptolemy takes Egypt and Judea from Macedon |
+| 321 BC | Armenia and Atropatene become kingdoms |
+| 312 BC | Seleucus takes Asia from Syria to Bactria; the Nabataeans replace Edom |
+| 301 BC | Cappadocia becomes a kingdom |
+| 297 BC | Pyrrhus: Epirus gains a phalanx, elephants and a great appetite for war |
+| 281 BC | Pontus and Pergamon |
+| 278 BC | Galatians settle in Phrygia |
+| 250 BC | Greco-Bactria |
+| 247 BC | Parthia, with horse archers and cataphracts |
+| 237 BC | The Barcids take southern Spain for Carthage |
+
+- Nothing is ever taken from the player. A region the player holds is
+  skipped.
+- A successor takes a region only from its historical forerunner. If the
+  player or another power has changed history, for example by conquering
+  Egypt first, the moment passes with less effect or none.
+- A region changes hands with its city and the armies standing in it.
+- The player reads of each moment in the log.
+- Each faction has an **aggression** percent that scales its chance to look
+  for a war: tribes 100 to 120, steppe peoples 150, Greek cities 70,
+  Persia 10. A moment can change it.
+- The schedule runs only in the campaign of the whole map.
 
 ### First diplomacy rules
 
@@ -444,26 +740,70 @@ non-aggression, demands, war and peace terms.
   when the two share an enemy, or when the one asking is the stronger.
   All *(tune)*.
 
+### Treaty rules
+
+Implemented in `src/sim/treaties.gd` and `src/sim/diplomacy.gd`, tested in
+`tests/test_treaties.gd`. All numbers *(tune)*. Only the player makes these
+offers so far; computer players keep truces and weigh guarantees.
+
+- **Reach.** Trade, guarantees and demands need a city of each side within
+  `diplomacy_reach` (40) hexes of each other.
+- **Trade agreement.** Between two peoples not at war. Each earns
+  `trade_agreement_income` (3) wealth a turn for each city of the smaller
+  partner, up to `trade_agreement_max_cities` (4). Either side may end it by
+  notice.
+- **Guarantee.** The guarantor goes to war with whoever attacks the protected
+  people. A computer player adds the guarantors' strength to its prey's
+  before it attacks. Keeping the promise gives +5 reputation. It may be
+  withdrawn by notice.
+- **Demand.** A people at peace pays `demand_per_city` (40) wealth for each
+  of its cities, as far as its treasury goes, if the one demanding has at
+  least twice its strength. Each demand costs 3 reputation, paid or not, and
+  the same people cannot be pressed again for 20 turns.
+- **Truce.** Peace is followed by a truce of `truce_turns` (20).
+- **Peace terms.** Every city captured in a war is counted. The advantage of
+  one side is 2 for each city taken (less those lost), +1 for one and a half
+  times the other's strength or +3 for three times (the same against it when
+  weaker), and +1 once the war has lasted `long_war_turns` (12). Peace with
+  nothing owed follows the first diplomacy rules. With an advantage of 2 the
+  loser pays an indemnity (`indemnity_per_city`, 60, for each of its cities);
+  with 3 it pays tribute (`tribute_per_city` for each city, for 20 turns);
+  with 4 it cedes the city nearest to the winner, never its last.
+- **Reputation.** From -100 to 50, starting at 0. Declaring war during a
+  truce costs 25, on a trade partner 15, on a people one has guaranteed 20.
+  Below -20 nobody agrees to trade or to an alliance. It moves one step back
+  toward 0 at the end of each winter.
+
+
 ### Computer players
 
 Every faction but Rome is run by the computer, through the same commands
 the player uses. Each turn a computer faction:
 
-- **Decides on war.** When it is at peace with everyone, it may declare war
-  on a neighbor (a faction with a settlement within 14 hexes of one of its
-  own) it is at least as strong as: a 4% chance a turn *(tune)*,
-  and never on the player in the first 12 turns. It makes peace with another
-  computer faction after 8 turns of war if it is the weaker.
-- **Builds.** It keeps 3 units at peace and 6 at war, and otherwise adds
-  districts and buildings.
+- **Decides on war.** When it is at peace with everyone, it has a 1% chance
+  a turn *(tune)* to look for a war, scaled by its people's aggression
+  (Persia 10%, Carthage 50%, others 100% of that chance). It then declares
+  war on the weakest neighbor it is at least as strong as. A neighbor is a
+  faction with a settlement within 14 hexes of one of its own that can be
+  reached over land: there are no fleets yet, so nobody goes to war across
+  the sea. It never attacks the player in the first 12 turns. It makes peace
+  with another computer faction after 8 turns of war if it is the weaker.
+- **Builds.** It keeps 3 units at peace and 6 at war, plus 1 and 2 more for
+  each city after its first, raised from its own rosters, and otherwise
+  adds districts and buildings.
 - **Moves.** A stack attacks an enemy near one of its settlements if the
   odds favor it. Its largest stack also goes after enemies farther away and
   marches on the nearest enemy settlement: it storms a garrison it can beat
   and camps next to one it cannot, to besiege it. No stack marches abroad
   while an enemy it cannot beat stands near home. Other stacks go home.
+  Armies ignore targets more than 30 hexes away or across the sea, and give
+  up on a route after looking at 2,500 hexes, which keeps a turn of the
+  whole world at about a sixth of a second.
 
 Whole games run without a window: the computer can play Rome as well, and
-the same seed always gives the same game.
+the same seed always gives the same game. The scenario
+`data/scenarios/509bc_italy.json` sets up Italy and Sicily alone, for tests
+and quick games.
 
 ### The incorporation ladder
 
@@ -482,11 +822,60 @@ rung trades their autonomy for taxes, manpower and loyalty.
 Rungs are reached by treaty, by pressure or by conquest. Holding peoples at a
 low rung for too long while leaning on their troops raises unrest.
 
+### Incorporation rules
+
+The rungs are in `data/incorporation.json`. A city its owner founded has no
+rung. All numbers are *(tune)*.
+
+| Rung | Taxes | Citizen manpower | Romanizes | Public order | Next rung costs |
+| --- | --- | --- | --- | --- | --- |
+| Ally | None | Half | 2 a turn | 0 | 20 culture, at most 75% foreign |
+| Latin rights | None | Three quarters | 3 a turn | 0 | 40 culture, at most 50% foreign |
+| Citizenship without the vote | Full | Three quarters | 3 a turn | -1 | 80 culture, at most 25% foreign |
+| Full citizenship | Full | Full | 4 a turn | +1 | |
+| Province | Full | None | 2 a turn | -1, and -2 more with no garrison | 120 culture, at most 10% foreign |
+
+- A conquered city in Italy starts as an ally; outside Italy, which for now
+  means Sicily, as a province. A province can be raised straight to full
+  citizenship.
+- An ally or a city with Latin rights held on that rung for more than 40
+  turns loses 1 public order, and 1 more every 20 turns, up to 4.
+- **Client kingdoms.** A faction at war whose home is outside Italy, with
+  half its enemy's strength or less, agrees to become a client: the war ends
+  in an alliance and it pays 2 wealth a turn for each of its cities.
+
 ## 12. Milestones in place of victory
 
 Examples: master of Latium, master of Italy, first province, destruction or
 subjugation of Carthage, Mare Nostrum, the empire at its historical height.
 Each records the date reached, for comparison with history.
+
+### Milestone rules
+
+`data/milestones.json` lists the milestones with the year Rome reached each
+in history. The game checks them for the player at the end of every turn,
+records the date of each once, and says in the log how it compares: "Master
+of Italy, 301 BC: 29 years ahead of history."
+
+| Milestone | Reached when | History |
+| --- | --- | --- |
+| First conquest | 2 cities | 396 BC |
+| A power in Italy | 5 cities | 338 BC |
+| Master of Italy | every region of Italy | 272 BC |
+| First province | a city outside Italy | 241 BC |
+| Carthage humbled | Carthage | 146 BC |
+| Master of Greece | Athens, Sparta, Macedon | 146 BC |
+| Heir of Alexander | Syria and Cilicia | 63 BC |
+| Conquest of Gaul | Arverni, Aedui, Carnutes, Remi | 50 BC |
+| The granary of the Nile | Memphis, the Delta, Thebes | 30 BC |
+| Mare Nostrum | fourteen great ports from Gades to Tyre | 30 BC |
+| The Principate | Rome is an Empire | 27 BC |
+| Beyond the Ocean | a city in Britain | AD 43 |
+| Dacia | the Dacian kingdom | AD 106 |
+| The empire at its height | 100 cities | AD 117 |
+
+A region held by a client kingdom of Rome counts as held. The Chronicle
+screen shows the list with both dates.
 
 ## 13. Technical design
 
@@ -508,6 +897,26 @@ Each records the date reached, for comparison with history.
   seen and not the size of the map.
 - **Everything in `src/sim/` is tested** headless, and the AI can play whole
   games without a window for balance checks.
+- **Research reminder.** The tree window opens by itself when a tree has
+  nothing in hand and something to pick: on the first turn and whenever a
+  node has just been completed. It asks once a turn for each tree, waits
+  for battle reports and events to be read, and closes when a node is
+  picked.
+- **The advisor.** `src/sim/tutorial.gd` with the steps in
+  `data/tutorial.json`: ten first steps (choose research, use the build
+  queue, end the turn, build a district, choose a patron god, raise an army
+  of six, make an agreement with a neighbor, go to war, take a city, read
+  the Chronicle). Each step has a condition on the state; the advisor shows
+  the first step whose condition does not hold yet, and steps already taken
+  are remembered at the end of each turn so they do not come back. The
+  player can hide the advisor and bring it back from the Encyclopedia.
+- **The Encyclopedia** (`src/ui/encyclopedia_panel.gd`) lists every unit,
+  building, district, god, great person and kind of terrain straight from
+  the data files, with what unlocks each.
+- **Balance games.** `tools/balance/run_games.gd` plays whole games with
+  every power run by the computer and prints a report: turn time, wars,
+  powers left, city sizes, treasuries, nodes known and which powers
+  collapsed. See `tools/balance/README.md`.
 
 ## 14. Build order
 

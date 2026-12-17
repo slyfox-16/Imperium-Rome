@@ -13,6 +13,13 @@ const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Trees := preload("res://src/sim/trees.gd")
+const Population := preload("res://src/sim/population.gd")
+const Economy := preload("res://src/sim/economy.gd")
+const Incorporation := preload("res://src/sim/incorporation.gd")
+const Religion := preload("res://src/sim/religion.gd")
+const Reforms := preload("res://src/sim/reforms.gd")
+const GreatPeople := preload("res://src/sim/great_people.gd")
+const Senate := preload("res://src/sim/senate.gd")
 
 const MAX_REPORTS := 20
 
@@ -24,7 +31,7 @@ const MAX_REPORTS := 20
 ##
 ## Returns {ok, error, fought, report}. `fought` is false when the stack
 ## moved closer but could not reach the enemy this turn.
-static func attack(state: RefCounted, stack_id: int, target: Vector2i, unit_indices: Array = []) -> Dictionary:
+static func attack(state: RefCounted, stack_id: int, target: Vector2i, unit_indices: Array = [], search_limit: int = 0) -> Dictionary:
 	if not state.stacks.has(stack_id):
 		return _fail("no such stack")
 	var stack: Dictionary = state.stacks[stack_id]
@@ -36,15 +43,17 @@ static func attack(state: RefCounted, stack_id: int, target: Vector2i, unit_indi
 		return _fail("not at war with %s" % Diplomacy.name_of(defender["owner"]))
 
 	var origin: Vector2i = stack["hex"]
+	if not state.map.is_land(origin) or not state.map.is_land(target):
+		return _fail("armies aboard ship cannot fight")
 	if Hex.distance(origin, target) > 1:
 		var blocked := {}
 		for id in state.stacks:
 			if state.stacks[id]["owner"] != stack["owner"] and id != defender_id:
 				blocked[state.stacks[id]["hex"]] = true
-		var path: Array[Vector2i] = Pathfinder.find_path(state.map, origin, target, blocked)["path"]
+		var path: Array[Vector2i] = Pathfinder.find_path(state.map, origin, target, blocked, search_limit)["path"]
 		if path.is_empty():
 			return _fail("no route")
-		var moved := Stacks.move(state, stack_id, path[-2], unit_indices)
+		var moved := Stacks.move(state, stack_id, path[-2], unit_indices, true, search_limit)
 		if not moved["ok"]:
 			return _fail(moved["error"])
 		stack_id = moved["stack_id"]
@@ -67,6 +76,18 @@ static func modifiers(state: RefCounted, attacker: Dictionary, defender: Diction
 	var place: Vector2i = defender["hex"]
 	for pair in [["attacker", attacker, defender], ["defender", defender, attacker]]:
 		var own: Dictionary = pair[1]
+		if Religion.strength_percent(state, own["owner"]) != 0:
+			list.append({"side": pair[0], "label": "Favor of the gods", "percent": Religion.strength_percent(state, own["owner"])})
+		var leader := GreatPeople.general_of(state, own)
+		if leader != "":
+			var person: Dictionary = GreatPeople.people()[leader]
+			var bonus := int(person.get("strength_percent", 0)) + (int(person.get("defence_percent", 0)) if pair[0] == "defender" else 0)
+			list.append({"side": pair[0], "label": "Led by %s" % person["name"], "percent": bonus})
+		var office := Senate.stack_bonus(state, own)
+		if not office.is_empty():
+			list.append({"side": pair[0], "label": office["label"], "percent": office["percent"]})
+		if Reforms.stack_percent(state, own) != 0:
+			list.append({"side": pair[0], "label": "Reformed legions", "percent": Reforms.stack_percent(state, own)})
 		if Stacks.strength_modifier(own) != 0:
 			list.append({"side": pair[0], "label": "No general", "percent": Stacks.strength_modifier(own)})
 		if _count(own, "missile") > 0 and _count(pair[2], "missile") == 0:
@@ -152,17 +173,21 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 	if loser["units"].is_empty():
 		report["outcome"] = "destroyed"
 		state.stacks.erase(loser["id"])
+		state.stack_index_ok = false
 	elif attacker_won:
 		report["outcome"] = "rout" if routed else "retreat"
 		if not _retreat(state, defender, from):
 			report["outcome"] = "destroyed"
 			state.stacks.erase(defender_id)
+			state.stack_index_ok = false
 	else:
 		report["outcome"] = "rout" if routed else "repulsed"
 	if winner["units"].is_empty():
 		state.stacks.erase(winner["id"])
+		state.stack_index_ok = false
 	if attacker_won and state.stacks.has(attacker_id) and Stacks.at(state, place) == -1:
 		attacker["hex"] = place
+		state.stack_index_ok = false
 		report["advanced"] = true
 
 	state.battles.append(report)
@@ -172,6 +197,9 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 	var beaten: String = Diplomacy.name_of(report["defender" if attacker_won else "attacker"])
 	state.add_log("%s defeated %s %s." % [victor, beaten, report["place"]])
 	Trees.record(state, report[report["winner"]], "battle_won")
+	Reforms.record(state, report["defender" if attacker_won else "attacker"], "battles_lost")
+	Senate.record(state, report[report["winner"]], "battle_won")
+	Senate.record(state, report["defender" if attacker_won else "attacker"], "battle_lost")
 	for faction in state.fog:
 		Fog.update(state, faction)
 	return report
@@ -209,14 +237,15 @@ static func advance_sieges(state: RefCounted) -> void:
 		if holder != -1:
 			var garrison: Dictionary = state.stacks[holder]
 			for unit in garrison["units"]:
-				var worn := int(unit["health"]) - Content.rule("siege_attrition")
+				var worn := int(unit["health"]) - Content.rule("siege_attrition") - Trees.bonus(state, besieger, "siege_attrition")
 				unit["health"] = mini(int(unit["health"]), maxi(worn, Content.rule("siege_health_floor")))
 		# The camp suffers too: hunger and disease in the siege lines.
-		for id in state.stacks:
-			var stack: Dictionary = state.stacks[id]
-			if stack["owner"] == besieger and Hex.distance(stack["hex"], place) == 1:
-				for unit in stack["units"]:
-					unit["health"] = maxi(1, int(unit["health"]) - Content.rule("siege_besieger_attrition"))
+		for hex in Hex.neighbors(place):
+			var id := Stacks.at(state, hex)
+			if id == -1 or state.stacks[id]["owner"] != besieger or not state.map.is_land(hex):
+				continue
+			for unit in state.stacks[id]["units"]:
+				unit["health"] = maxi(1, int(unit["health"]) - Content.rule("siege_besieger_attrition"))
 
 
 ## The faction laying siege to a region's settlement, or "": the enemy of the
@@ -228,9 +257,13 @@ static func besieger_of(state: RefCounted, region_id: String) -> String:
 	var holder := Stacks.at(state, place)
 	var garrison: int = 0 if holder == -1 else state.stacks[holder]["units"].size()
 	var around := {}
-	for id in state.stacks:
+	for hex in Hex.neighbors(place):
+		var id := Stacks.at(state, hex)
+		# An army aboard ship besieges nobody.
+		if id == -1 or not state.map.is_land(hex):
+			continue
 		var stack: Dictionary = state.stacks[id]
-		if Hex.distance(stack["hex"], place) == 1 and Diplomacy.at_war(state, stack["owner"], region["owner"]):
+		if Diplomacy.at_war(state, stack["owner"], region["owner"]):
 			around[stack["owner"]] = int(around.get(stack["owner"], 0)) + stack["units"].size()
 	var factions: Array = around.keys()
 	factions.sort()
@@ -244,6 +277,9 @@ static func besieger_of(state: RefCounted, region_id: String) -> String:
 static func _capture(state: RefCounted, region_id: String, by: String) -> void:
 	var region: Dictionary = state.map.regions[region_id]
 	state.add_log("%s took %s from %s." % [Diplomacy.name_of(by), region["settlement_name"], Diplomacy.name_of(region["owner"])])
+	Senate.record(state, by, "city_taken")
+	Senate.record(state, region["owner"], "city_lost")
+	Diplomacy.record_capture(state, by, str(region["owner"]))
 	region["owner"] = by
 	state.sieges.erase(region_id)
 	Trees.record(state, by, "settlement_captured")
@@ -251,10 +287,14 @@ static func _capture(state: RefCounted, region_id: String, by: String) -> void:
 		var city: Dictionary = state.cities[id]
 		if city["hex"] == region["settlement"]:
 			city["owner"] = by
-			city["queue"].clear()
-			city["production_stored"] = 0
 			if not state.stockpiles.has(by):
 				state.stockpiles[by] = {"wealth": 0, "science": 0, "culture": 0, "favor": 0}
+			var loot := Economy.plunder(state, city, by)
+			state.add_log("%s plundered %d wealth from %s." % [Diplomacy.name_of(by), loot, city["name"]])
+			Incorporation.conquer(state, city)
+			Population.conquer(city)
+			city["queue"].clear()
+			city["production_stored"] = 0
 	for faction in state.fog:
 		Fog.update(state, faction)
 
@@ -302,12 +342,14 @@ static func _retreat(state: RefCounted, stack: Dictionary, away_from: Vector2i) 
 	var other := Stacks.at(state, to)
 	if other == -1:
 		stack["hex"] = to
+		state.stack_index_ok = false
 	else:
 		var friend: Dictionary = state.stacks[other]
 		friend["units"].append_array(stack["units"])
 		if stack["general"] != "":
 			friend["general"] = stack["general"]
 		state.stacks.erase(stack["id"])
+		state.stack_index_ok = false
 	return true
 
 

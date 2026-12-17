@@ -8,6 +8,7 @@ extends RefCounted
 const GameState := preload("res://src/sim/game_state.gd")
 const Campaign := preload("res://src/sim/campaign.gd")
 const Content := preload("res://src/sim/content.gd")
+const Population := preload("res://src/sim/population.gd")
 
 ## Version a save is at -> name of the function that lifts it one version.
 const MIGRATIONS := {
@@ -16,6 +17,8 @@ const MIGRATIONS := {
 	3: "_from_3",
 	4: "_from_4",
 	5: "_from_5",
+	6: "_from_6",
+	7: "_from_7",
 }
 
 
@@ -98,4 +101,21 @@ static func _from_5(data: Dictionary) -> Dictionary:
 	for stack in data.get("stacks", []):
 		for unit in stack.get("units", []):
 			unit["supplies"] = Content.rule("supply_turns")
+	return data
+
+
+# Version 7 added population classes. Every city gets full manpower for its
+# size and no foreigners; units find a home city when they first need one.
+static func _from_6(data: Dictionary) -> Dictionary:
+	for city in data.get("cities", []):
+		city["population"] = int(city["population"])
+		Population.settle(city)
+	return data
+
+
+# Version 8 added realm and world data (taxes and later the gods, the Senate
+# and events), which start empty.
+static func _from_7(data: Dictionary) -> Dictionary:
+	data["realm"] = data.get("realm", {})
+	data["world"] = data.get("world", {})
 	return data
