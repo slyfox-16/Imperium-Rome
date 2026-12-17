@@ -75,10 +75,10 @@ func test_modifiers_cover_general_terrain_river_settlement_and_missiles() -> voi
 	var besieger := Stacks.create(state, "rome", _hex(5), ["hoplites"], "Brutus")
 	var garrison := Stacks.create(state, "clusium", _hex(6), ["hoplites"], "King")
 	list = Combat.modifiers(state, state.stacks[besieger], state.stacks[garrison])
-	expect_eq(_percent(list, "defender"), 25, "defending its settlement")
-	expect_eq(Combat.power(state.stacks[garrison], "defender", list), 37, "30 strength plus a quarter")
+	expect_eq(_percent(list, "defender"), 50, "defending its settlement")
+	expect_eq(Combat.power(state.stacks[garrison], "defender", list), 45, "30 strength plus half")
 	state.stacks[garrison]["units"][0]["health"] = 50
-	expect_eq(Combat.power(state.stacks[garrison], "defender", list), 18, "half health halves it")
+	expect_eq(Combat.power(state.stacks[garrison], "defender", list), 22, "half health halves it")
 
 
 func test_a_much_stronger_attacker_wins_routs_and_advances() -> void:
@@ -199,13 +199,15 @@ func test_a_siege_wears_the_garrison_down() -> void:
 	for i in 3:
 		state.end_turn()
 	expect_eq(state.sieges["etruria"]["turns"], 3, "three turns of siege")
-	expect_eq(state.stacks[garrison]["units"][0]["health"], 70, "the garrison loses 10 health a turn and does not heal")
-	expect_eq(state.stacks[garrison]["units"].size(), 2, "a besieged city raises no troops")
-	expect_eq(state.cities[city]["production_stored"], 5, "and stores nothing after the first turn")
-	for i in 7:
+	expect_eq(state.stacks[garrison]["units"][0]["health"], 85, "the garrison loses 5 health a turn and does not heal")
+	expect_eq(state.stacks[rome]["units"][0]["health"], 94, "the besiegers lose 2 a turn and do not heal either")
+	expect_eq(state.cities[city]["production_stored"], 9, "a besieged city builds at half speed")
+	for i in 4:
+		state.stacks[rome]["units"].append(Stacks.new_unit("hoplites"))
+	for i in 12:
 		state.end_turn()
-	expect_true(not state.stacks.has(garrison), "after ten turns the garrison has starved")
-	expect_true(_logged(state, "The garrison of Veii starved."), "logged")
+	expect_eq(state.stacks[garrison]["units"][0]["health"], 50, "hunger stops at half health: the town must be stormed")
+	expect_eq(state.map.regions["etruria"]["owner"], "clusium", "a siege alone takes nothing")
 
 
 func test_a_siege_ends_when_the_besieger_leaves_or_peace_is_made() -> void:

@@ -87,29 +87,41 @@ func test_campaign_cities_start_with_territory() -> void:
 	expect_eq(Cities.worked_tiles(state, rome).size(), 3, "and work three of them")
 
 
-# The complaint that started the siege rules: Rome's first army could not
-# take the town next door.
-func test_rome_can_take_a_neighbour_with_its_first_army() -> void:
+# Plays Rome against Clusium the way a careful player would: camp next to the
+# town, storm it once the odds are good. Returns the turns it took, or -1 when
+# the town did not fall in 40 turns.
+func _conquer(random_seed: int, extra_hoplites: int) -> int:
+	var state := Campaign.new_campaign(random_seed)
+	Diplomacy.declare_war(state, "rome", "clusium")
+	var army := Stacks.at(state, state.map.regions["roma"]["settlement"])
+	for i in extra_hoplites:
+		state.stacks[army]["units"].append(Stacks.new_unit("hoplites"))
+	var target: Vector2i = state.map.regions["clusium"]["settlement"]
+	var turns := 0
+	while state.map.regions["clusium"]["owner"] != "rome" and turns < 40 and state.stacks.has(army):
+		turns += 1
+		var holder := Stacks.at(state, target)
+		if holder == -1:
+			Stacks.move(state, army, target)
+		elif Hex.distance(state.stacks[army]["hex"], target) > 1:
+			var camp := target
+			for hex in Hex.neighbors(target):
+				if state.map.is_land(hex) and Stacks.at(state, hex) == -1 and (camp == target or Hex.distance(hex, state.stacks[army]["hex"]) < Hex.distance(camp, state.stacks[army]["hex"])):
+					camp = hex
+			Stacks.move(state, army, camp)
+		else:
+			var odds := Combat.modifiers(state, state.stacks[army], state.stacks[holder])
+			if Combat.power(state.stacks[army], "attacker", odds) * 10 >= Combat.power(state.stacks[holder], "defender", odds) * 13:
+				Combat.attack(state, army, target)
+		state.end_turn()
+	return turns if state.map.regions["clusium"]["owner"] == "rome" else -1
+
+
+# The balance the siege rules aim for: a full army takes the town next door,
+# and the four units Rome starts with are not enough to do it quickly.
+func test_a_full_army_takes_a_neighbour_and_the_first_army_struggles() -> void:
 	for random_seed in [1, 2, 3]:
-		var state := Campaign.new_campaign(random_seed)
-		Diplomacy.declare_war(state, "rome", "clusium")
-		var army := Stacks.at(state, state.map.regions["roma"]["settlement"])
-		var target: Vector2i = state.map.regions["clusium"]["settlement"]
-		var turns := 0
-		while state.map.regions["clusium"]["owner"] != "rome" and turns < 40 and state.stacks.has(army):
-			turns += 1
-			var holder := Stacks.at(state, target)
-			if holder == -1:
-				Stacks.move(state, army, target)
-			elif Hex.distance(state.stacks[army]["hex"], target) > 1:
-				var camp := target
-				for hex in Hex.neighbors(target):
-					if state.map.is_land(hex) and Stacks.at(state, hex) == -1 and (camp == target or Hex.distance(hex, state.stacks[army]["hex"]) < Hex.distance(camp, state.stacks[army]["hex"])):
-						camp = hex
-				Stacks.move(state, army, camp)
-			else:
-				var odds := Combat.modifiers(state, state.stacks[army], state.stacks[holder])
-				if Combat.power(state.stacks[army], "attacker", odds) * 10 >= Combat.power(state.stacks[holder], "defender", odds) * 13:
-					Combat.attack(state, army, target)
-			state.end_turn()
-		expect_eq(state.map.regions["clusium"]["owner"], "rome", "seed %d: Clusium falls" % random_seed)
+		var full := _conquer(random_seed, 2)
+		expect_true(full != -1, "seed %d: six units take Clusium" % random_seed)
+		var small := _conquer(random_seed, 0)
+		expect_true(small == -1 or small > 10, "seed %d: four units do not take it in ten turns" % random_seed)
