@@ -63,11 +63,16 @@ static func strength_modifier(stack: Dictionary) -> int:
 	return 0 if stack["general"] != "" else Content.rule("no_general_strength_percent")
 
 
-## Gives every unit its full movement again. Called at the start of a turn.
+## Start of a turn: every unit gets its full movement back and recovers some
+## health, more on land its faction owns than anywhere else.
 static func refresh_moves(state: RefCounted) -> void:
 	for id in state.stacks:
-		for unit in state.stacks[id]["units"]:
+		var stack: Dictionary = state.stacks[id]
+		var at_home: bool = state.map.owner_at(stack["hex"]) == stack["owner"]
+		var heal := Content.rule("heal_at_home") if at_home else Content.rule("heal_abroad")
+		for unit in stack["units"]:
 			unit["moves_left"] = int(Content.units()[unit["type"]]["moves"])
+			unit["health"] = mini(100, int(unit["health"]) + heal)
 
 
 ## Moves a stack, or part of it, toward `destination` along the cheapest

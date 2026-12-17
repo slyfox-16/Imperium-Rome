@@ -46,5 +46,7 @@
 	"ai_field_army_min_units": 3,
 	"ai_threat_range": 3,
 	"peace_min_war_turns": 4,
-	"ai_player_grace_turns": 12
+	"ai_player_grace_turns": 12,
+	"heal_at_home": 15,
+	"heal_abroad": 5
 }

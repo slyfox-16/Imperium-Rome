@@ -117,7 +117,6 @@ static func _move_armies(state: RefCounted, faction: String) -> void:
 # and otherwise back to the nearest settlement of its own.
 static func _target_for(state: RefCounted, stack: Dictionary, is_field_army: bool, homes: Array[Vector2i], enemies: Array[String]) -> Vector2i:
 	var here: Vector2i = stack["hex"]
-	var own_power := Combat.power(stack, "", [])
 	var best := here
 	var best_distance := 1 << 30
 	for id in state.stacks:
@@ -129,7 +128,8 @@ static func _target_for(state: RefCounted, stack: Dictionary, is_field_army: boo
 			near_home = near_home or Hex.distance(home, other["hex"]) <= Content.rule("ai_threat_range")
 		if not near_home and not is_field_army:
 			continue
-		if own_power < Combat.power(other, "", []):
+		var odds := Combat.modifiers(state, stack, other)
+		if Combat.power(stack, "attacker", odds) < Combat.power(other, "defender", odds):
 			continue
 		var distance := Hex.distance(here, other["hex"])
 		if distance < best_distance:

@@ -165,3 +165,22 @@ func test_new_campaign_starts_at_rome() -> void:
 	expect_eq(state.stacks[id]["general"], "Lucius Junius Brutus", "general")
 	expect_eq(Fog.at(state, "rome", rome), Fog.VISIBLE, "Rome is visible")
 	expect_eq(Fog.at(state, "rome", state.map.regions["campania"]["settlement"]), Fog.UNEXPLORED, "Capua is not")
+
+
+func test_units_recover_health_faster_at_home() -> void:
+	var state := GameState.new()
+	state.map = MapLoader.from_authored({
+		"terrain_rows": ["pppp"],
+		"region_rows": ["AA.."],
+		"regions": {"A": {"id": "home", "owner": "rome", "settlement": [0, 0]}},
+	})
+	var home := Stacks.create(state, "rome", _hex(1), ["hoplites"])
+	var abroad := Stacks.create(state, "rome", _hex(3), ["hoplites"])
+	state.stacks[home]["units"][0]["health"] = 50
+	state.stacks[abroad]["units"][0]["health"] = 50
+	state.end_turn()
+	expect_eq(state.stacks[home]["units"][0]["health"], 65, "15 a turn on its own land")
+	expect_eq(state.stacks[abroad]["units"][0]["health"], 55, "5 a turn elsewhere")
+	for i in 5:
+		state.end_turn()
+	expect_eq(state.stacks[home]["units"][0]["health"], 100, "never above full health")

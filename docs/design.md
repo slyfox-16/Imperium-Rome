@@ -212,6 +212,44 @@ Both trees include boosts: a concrete deed that halves a node's cost, such as
 - Sieges take turns, and consume the besieger's supplies as well as the
   defender's.
 
+### Battle rules
+
+All numbers are *(tune)* and live in `data/rules.json`.
+
+- **Attacking.** A stack attacks an enemy stack on a neighboring tile, and
+  only a faction it is at war with. It needs at least 1 movement point left
+  and the attack uses up the rest. Everything on the attacking tile fights.
+- **Power.** Each unit counts its strength scaled by its health. The total
+  is changed by the modifiers below and by a die roll of plus or minus 15%
+  for each side. The higher power wins; the defender wins a tie.
+
+| Modifier | Effect |
+| --- | --- |
+| No general | -25% |
+| Missile troops against a stack with none | +10% |
+| Defender's terrain | As in the map rules |
+| Attacked across a river | Defender +25% |
+| Defending its own settlement | Defender +50% |
+
+- **Losses.** Each side's units lose health: 25% times the enemy's power
+  over its own, between 5% and 90%, give or take 5 points a unit. A unit at
+  no health is destroyed.
+- **Pursuit and rout.** The loser takes 5% more for each cavalry unit of the
+  winner. A side beaten by twice its power or more is routed and takes 20%
+  more.
+- **After the battle.** A beaten defender falls back one tile, away from
+  the attacker and onto its own land if it can; with nowhere to go it is
+  destroyed. The attacker then takes the tile. A beaten attacker stays
+  where it stood.
+- **Recovery.** Units regain 15 health a turn on their own faction's land
+  and 5 elsewhere.
+- **Sieges.** A stack standing on the settlement of a region it is at war
+  with besieges it. After 3 turns in a row the region and any city on the
+  settlement change hands, and the city's build queue is lost. Leaving the
+  tile or making peace lifts the siege.
+- **Reports.** Every battle leaves a report with both powers, the modifiers
+  and each unit's health before and after. The game keeps the last 20.
+
 ### Army reforms
 
 Reforms change who can be recruited. They fire from pressure in the game, not
@@ -303,6 +341,34 @@ Epirus as a power, Ptolemaic Egypt and the successor kingdoms emerge around
 
 Diplomatic actions: trade agreements, tribute, alliances, guarantees,
 non-aggression, demands, war and peace terms.
+
+### First diplomacy rules
+
+- Two factions are at peace, at war or allied. Everyone starts at peace.
+- Declaring war on a faction brings its allies into the war against the
+  attacker. An alliance has to be ended before war can be declared.
+- A computer faction accepts peace once the war has lasted 4 turns, unless
+  it is more than 20% stronger than the one asking. It accepts an alliance
+  when the two share an enemy, or when the one asking is the stronger.
+  All *(tune)*.
+
+### Computer players
+
+Every faction but Rome is run by the computer, through the same commands
+the player uses. Each turn a computer faction:
+
+- **Decides on war.** When it is at peace with everyone, it may declare war
+  on a neighbor it is at least as strong as: a 4% chance a turn *(tune)*,
+  and never on the player in the first 12 turns. It makes peace with another
+  computer faction after 8 turns of war if it is the weaker.
+- **Builds.** It keeps 3 units at peace and 6 at war, and otherwise adds
+  districts and buildings.
+- **Moves.** A stack attacks an enemy near one of its settlements if the
+  odds favor it. Its largest stack also goes after enemies farther away and
+  besieges the nearest enemy settlement. Other stacks go home.
+
+Whole games run without a window: the computer can play Rome as well, and
+the same seed always gives the same game.
 
 ### The incorporation ladder
 
