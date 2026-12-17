@@ -206,6 +206,27 @@ losses are replaced from the same class in the unit's home region.
 - Winter cuts foraging and movement; campaigning in winter is a real cost.
 - Fleets extend supply lines along coasts.
 
+### Supply and season rules
+
+The first version of the rules above, as built. All values are *(tune)* and
+live in `data/rules.json`.
+
+- **Seasons.** One turn is one season. Food from the city centre and from
+  worked tiles is 100% in spring, 110% in summer, 140% in autumn and 50% in
+  winter. In winter every unit has 1 movement point fewer. The map is tinted
+  by season.
+- **Supplies.** Every unit carries supplies for 4 turns.
+- **Fed from home.** A stack within 2 hexes of land its faction holds is
+  supplied from there and its units refill.
+- **Foraging.** Elsewhere a stack lives off its hex, which feeds 2 units for
+  each point of food the terrain gives (plains 4, hills and forest 2,
+  mountains and desert none), and half that in winter. A stack larger than
+  that eats one turn of supplies.
+- **Starving.** A unit with no supplies loses 10 health a turn and does not
+  recover until it is fed again. Computer armies with no supplies go home.
+- Not built yet: supply lines that can be cut, foraging that strips a region
+  and angers its people, granaries and harbors, and fleets.
+
 ### Money and trade
 
 Wealth comes from taxes, trade routes, tribute and plunder. Spending goes on

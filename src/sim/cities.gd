@@ -81,13 +81,18 @@ static func yield_sources(state: RefCounted, city: Dictionary) -> Array:
 	var minimum: Dictionary = Content.rules()["city_centre_min_yields"]
 	for key in minimum:
 		centre[key] = maxi(centre[key], int(minimum[key]))
+	var season_percent := int(Content.rules()["season_food_percent"][state.season()])
+	@warning_ignore("integer_division")
+	centre["food"] = centre["food"] * season_percent / 100
 	sources.append({"label": "City centre", "yields": centre})
 
 	var tiles := worked_tiles(state, city)
 	var land := _zero(YIELDS)
 	for hex in tiles:
 		_add(land, _terrain_yields(state, hex))
-	sources.append({"label": "Worked tiles (%d)" % tiles.size(), "yields": land})
+	@warning_ignore("integer_division")
+	land["food"] = land["food"] * season_percent / 100
+	sources.append({"label": "Worked tiles (%d), %s harvest %d%%" % [tiles.size(), state.season(), season_percent], "yields": land})
 
 	sources.append({"label": "The city itself", "yields": _filled(Content.rules()["city_base_yields"], 1)})
 	sources.append({

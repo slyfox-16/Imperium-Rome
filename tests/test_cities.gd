@@ -92,10 +92,11 @@ func test_city_grows_from_food_and_shrinks_when_starving() -> void:
 	for i in 4:
 		state.end_turn()
 	expect_eq(city["population"], 2, "not yet")
-	expect_eq(city["food_stored"], 16, "food stored")
+	expect_eq(city["food_stored"], 14, "a year's surplus: 4 in spring and summer, 5 at harvest, 1 in winter")
+	state.end_turn()
 	state.end_turn()
 	expect_eq(city["population"], 3, "grew")
-	expect_eq(city["food_stored"], 0, "store spent")
+	expect_eq(city["food_stored"], 2, "store spent")
 
 	for hex in state.map.all_hexes():
 		if state.map.is_land(hex):

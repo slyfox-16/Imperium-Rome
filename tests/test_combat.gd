@@ -202,7 +202,7 @@ func test_a_siege_wears_the_garrison_down() -> void:
 	expect_eq(state.stacks[garrison]["units"][0]["health"], 85, "the garrison loses 5 health a turn and does not heal")
 	expect_eq(state.stacks[rome]["units"][0]["health"], 94, "the besiegers lose 2 a turn and do not heal either")
 	expect_eq(state.cities[city]["production_stored"], 9, "a besieged city builds at half speed")
-	for i in 4:
+	for i in 2:
 		state.stacks[rome]["units"].append(Stacks.new_unit("hoplites"))
 	for i in 12:
 		state.end_turn()

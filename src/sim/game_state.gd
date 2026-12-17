@@ -12,9 +12,11 @@ const Cities := preload("res://src/sim/cities.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const AI := preload("res://src/sim/ai.gd")
 const Trees := preload("res://src/sim/trees.gd")
+const Supply := preload("res://src/sim/supply.gd")
+const Content := preload("res://src/sim/content.gd")
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const MAX_LOG := 60
 
 ## Years are negative for BC, so -509 is 509 BC. There is no year 0.
@@ -86,6 +88,7 @@ func end_turn() -> void:
 	Cities.end_turn(self)
 	Trees.end_turn(self)
 	Combat.advance_sieges(self)
+	Supply.end_turn(self)
 	turn += 1
 	season_index += 1
 	if season_index >= SEASONS.size():
@@ -172,6 +175,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 				"type": str(unit["type"]),
 				"health": int(unit["health"]),
 				"moves_left": int(unit["moves_left"]),
+				"supplies": int(unit.get("supplies", Content.rule("supply_turns"))),
 			})
 		var id := int(entry["id"])
 		state.stacks[id] = {

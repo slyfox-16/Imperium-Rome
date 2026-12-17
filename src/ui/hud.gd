@@ -20,6 +20,7 @@ const Stacks := preload("res://src/sim/stacks.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Trees := preload("res://src/sim/trees.gd")
+const Supply := preload("res://src/sim/supply.gd")
 
 const TREE_TITLES := {"tech": "Technology", "culture": "Culture"}
 
@@ -184,6 +185,8 @@ func show_battles(reports: Array) -> void:
 func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_id: int, city_id: int, chosen_units: Array, placing: String) -> void:
 	_state = state
 	_date.text = "Turn %d   %s" % [state.turn, state.date_label()]
+	_date.tooltip_text = "Food from the land this season: %d%%.%s" % [int(Content.rules()["season_food_percent"][state.season()]), "\nWinter: armies march %d slower and forage half as much." % Content.rule("winter_move_penalty") if state.season() == "winter" else ""]
+	_date.mouse_filter = Control.MOUSE_FILTER_STOP
 	_fill_tree_buttons(state)
 	_fill_tree(state)
 	var news := PackedStringArray()
@@ -375,6 +378,19 @@ func _fill_stack(state: RefCounted, stack: Dictionary, chosen_units: Array) -> v
 		var warning := _line("No general: %d%% strength" % Stacks.strength_modifier(stack))
 		warning.add_theme_color_override("font_color", Color("ffb38a"))
 		_selection.add_child(warning)
+	if mine:
+		var words := {
+			"home": "Supplied from Roman land",
+			"forage": "Living off the land",
+			"supplies": "Eating its supplies: %d of %d turns left" % [Supply.supplies_of(stack), Content.rule("supply_turns")],
+		}
+		var fed: String = Supply.source(state, stack)
+		var supply := _line(words[fed] if fed != "supplies" or Supply.supplies_of(stack) > 0 else "Starving: units lose %d health a turn" % Content.rule("supply_attrition"))
+		supply.tooltip_text = "An army within %d hexes of your land is fed from home. Elsewhere this tile feeds %d units this season; a larger army eats its supplies, and starves when they run out." % [Content.rule("supply_range"), Supply.forage_capacity(state, stack["hex"])]
+		supply.mouse_filter = Control.MOUSE_FILTER_STOP
+		if fed == "supplies":
+			supply.add_theme_color_override("font_color", Color("ffb38a"))
+		_selection.add_child(supply)
 	for index in stack["units"].size():
 		var unit: Dictionary = stack["units"][index]
 		var def: Dictionary = Content.units()[unit["type"]]
