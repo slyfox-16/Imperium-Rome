@@ -52,8 +52,8 @@ once the core loop is playable; two turns a year halves it.
 
 ## 3. The map
 
-- Pointy-top hexes on axial coordinates. One hex is about 20 km *(tune)*, which
-  puts the full extent near 300 by 180 hexes.
+- Pointy-top hexes on axial coordinates. One hex is 20 km across, which makes
+  the full extent 351 by 278 hexes.
 - Built from real geography: coastlines, mountains, rivers, climate.
 - Terrain types: plains, hills, mountains, forest, marsh, desert, coast, sea,
   with rivers on hex edges. Terrain sets movement cost, defence, food and
@@ -79,15 +79,46 @@ All values are *(tune)* and live in `data/terrain.json` and `data/rules.json`.
 - Coast is shallow water: any sea hex that touches land.
 - Crossing a river costs 1 extra movement point, and gives the defender +25%.
 - A region has a name, an owner and one settlement hex. A hex belongs to at
-  most one region.
+  most one region. A region is the territory of the city on its settlement;
+  see "City rules" for how it grows.
 - Sight is 2 hexes from a stack and 2 from the settlement of a region the
   faction owns. A hex that drops out of sight stays explored: its terrain is
   known, the stacks on it are not.
 - The map is stored as a rectangle in odd-r offset rows; the rules use axial
-  coordinates. Map files in `data/maps/` are written by hand as one string
-  per row.
-- Until the geography pipeline exists, the game uses a hand-drawn 14 by 12
-  map of central Italy with the Tiber as its only river and no lakes.
+  coordinates.
+
+### How the map is made
+
+`tools/geography/build_map.py` writes `data/maps/mediterranean.json` from open
+geographic data. Run it again after changing its settings or
+`tools/geography/settlements.json`. The game only reads the finished file.
+
+- The map is a rectangle on a Lambert conformal conic projection (central
+  meridian 30.5 E, standard parallels 28 N and 48 N), so shapes and distances
+  stay close to true from Britain to Bactria.
+- Sea is land below sea level that connects to the map edge, plus the large
+  lakes and the Caspian. Coastlines are today's, not those of 509 BC.
+- Mountains and hills come from measured height and from how much the height
+  varies inside a hex. The thresholds are *(tune)*.
+- Desert comes from named desert areas, with a hand-set box for Arabia.
+  Desert hexes along a river become plains, which gives Egypt its Nile valley.
+- Rivers are real courses snapped to hex edges. A short list of historically
+  important small rivers, such as the Tiber, is added by name.
+- Forest is a guess: a fixed scatter, thicker in the north (half the open land
+  above 45 N, a fifth above 37 N, little further south). Ancient forest cover
+  is not in the data. Marsh is placed by hand at known sites such as the
+  Pomptine marshes.
+- Each settlement in `settlements.json` gets its hex and the land hexes next
+  to it. The rest of its territory grows in play. Only Italy and Sicily have
+  settlements so far, so most of the map has no region yet.
+- **Spacing.** Settlements are at least 7 hexes apart, which leaves 6 free
+  hexes between two cities *(tune, `city_spacing`)*. At 20 km a hex the towns
+  of Latium and southern Etruria would sit on top of each other, so the
+  closest neighbors of history (Veii, the Latin towns, the Sabines, Capua)
+  are left out, and each people is shown by one city: Clusium for the
+  Etruscans near Rome, Bovianum for the Samnites. The builder stops if two
+  settlements are closer than the spacing, and a new city cannot be founded
+  closer than that to another.
 
 ## 4. Cities and districts
 
@@ -112,9 +143,15 @@ City yields: food, production, wealth, science, culture, favor, public order.
 All numbers are *(tune)* and live in `data/rules.json`, `data/terrain.json`,
 `data/districts.json` and `data/buildings.json`.
 
-- **Reach.** A city works tiles within 2 hexes of its centre: one tile per
-  citizen, the best first. It can use tiles of its owner's regions and tiles
-  in no region, but not another people's land.
+- **Territory.** A city controls the hexes of its region. A new city holds
+  its own hex and the six around it. Each citizen after the first adds 2
+  hexes *(tune)*, taken one at a time: the hex must touch the territory, lie
+  within 3 hexes of the centre, belong to no one and not be deep sea; the
+  nearest goes first, then the richest. Territory is never given back. The
+  map shows it with a border in the owner's color. A captured city keeps its
+  territory under the new owner.
+- **Worked tiles.** A city works tiles of its territory: one tile per
+  citizen, the best first.
 - **Tile yields.** Plains 2 food 1 production; hills and forest 1 food
   2 production; mountains 1 production; marsh 1 food; coast 1 food 1 wealth;
   sea 1 food. The centre tile gives at least 2 food and 1 production.
@@ -131,8 +168,8 @@ All numbers are *(tune)* and live in `data/rules.json`, `data/terrain.json`,
   unit, a district or a building. A finished unit joins the stack on the
   city, and waits if that stack is full. A city with an empty queue turns
   half of its production into wealth.
-- **Districts.** One of each kind per city, on a land tile of its own within
-  reach. A district tile is no longer worked. A building needs its district
+- **Districts.** One of each kind per city, on a land tile of its own
+  territory. A district tile is no longer worked. A building needs its district
   built or ahead of it in the queue.
 - **Sight.** A city sees 3 hexes.
 
@@ -253,7 +290,7 @@ All numbers are *(tune)* and live in `data/rules.json`.
 | Missile troops against a stack with none | +10% |
 | Defender's terrain | As in the map rules |
 | Attacked across a river | Defender +25% |
-| Defending its own settlement | Defender +50% |
+| Defending its own settlement | Defender +25% |
 
 - **Losses.** Each side's units lose health: 25% times the enemy's power
   over its own, between 5% and 90%, give or take 5 points a unit. A unit at
@@ -267,10 +304,15 @@ All numbers are *(tune)* and live in `data/rules.json`.
   where it stood.
 - **Recovery.** Units regain 15 health a turn on their own faction's land
   and 5 elsewhere.
-- **Sieges.** A stack standing on the settlement of a region it is at war
-  with besieges it. After 3 turns in a row the region and any city on the
-  settlement change hands, and the city's build queue is lost. Leaving the
-  tile or making peace lifts the siege.
+- **Sieges.** Enemy stacks next to a settlement besiege it when they have at
+  least as many units as the garrison. Each turn of siege the garrison loses
+  10 health *(tune)* and does not recover, and the city builds nothing. A
+  garrison that reaches no health is gone. Moving away, being outnumbered or
+  making peace lifts the siege. So a town that is too strong to storm is
+  worn down first and stormed later.
+- **Taking a settlement.** A stack that ends the turn on an enemy settlement
+  takes it: the region and any city there change hands, and the city's build
+  queue is lost.
 - **Reports.** Every battle leaves a report with both powers, the modifiers
   and each unit's health before and after. The game keeps the last 20.
 
@@ -358,8 +400,9 @@ Foreign cults such as Cybele or Isis can be adopted through events.
 
 Carthage, Egypt, the Greek city-states, Epirus, the eastern kingdoms and the
 Gauls, plus independent city-states around the Mediterranean. Because history
-is strict, powers appear when they did: in 509 BC the neighbors are Latins,
-Etruscans, Sabines, Volsci, Samnites and the Greek colonies of the south.
+is strict, powers appear when they did: in 509 BC the neighbors are Etruscans
+(Clusium, Pisae, Felsina), Samnites, Picentes, Ligurians and the Greek
+colonies of the south (Elea, Taras, Syracuse, Akragas).
 Epirus as a power, Ptolemaic Egypt and the successor kingdoms emerge around
 300 BC through scripted events.
 
@@ -382,14 +425,17 @@ Every faction but Rome is run by the computer, through the same commands
 the player uses. Each turn a computer faction:
 
 - **Decides on war.** When it is at peace with everyone, it may declare war
-  on a neighbor it is at least as strong as: a 4% chance a turn *(tune)*,
+  on a neighbor (a faction with a settlement within 14 hexes of one of its
+  own) it is at least as strong as: a 4% chance a turn *(tune)*,
   and never on the player in the first 12 turns. It makes peace with another
   computer faction after 8 turns of war if it is the weaker.
 - **Builds.** It keeps 3 units at peace and 6 at war, and otherwise adds
   districts and buildings.
 - **Moves.** A stack attacks an enemy near one of its settlements if the
   odds favor it. Its largest stack also goes after enemies farther away and
-  besieges the nearest enemy settlement. Other stacks go home.
+  marches on the nearest enemy settlement: it storms a garrison it can beat
+  and camps next to one it cannot, to besiege it. No stack marches abroad
+  while an enemy it cannot beat stands near home. Other stacks go home.
 
 Whole games run without a window: the computer can play Rome as well, and
 the same seed always gives the same game.
@@ -432,7 +478,9 @@ Each records the date reached, for comparison with history.
 - **The map view is built in code.** Terrain, towns, districts and armies
   are low-poly meshes generated from the game state, drawn under a tilted
   camera that pans, zooms and rotates. Unexplored land is blank; explored
-  land out of sight is dimmed.
+  land out of sight is dimmed. Terrain is drawn in blocks of 16 by 16 hexes
+  and only explored blocks exist, so the cost follows what the player has
+  seen and not the size of the map.
 - **Everything in `src/sim/` is tested** headless, and the AI can play whole
   games without a window for balance checks.
 

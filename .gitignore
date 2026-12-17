@@ -3,3 +3,7 @@
 *.translation
 /build/
 .DS_Store
+
+# Map builder downloads
+tools/geography/.cache/
+__pycache__/

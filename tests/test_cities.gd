@@ -28,7 +28,7 @@ func _state(population: int = 2) -> GameState:
 			".....BB",
 			".....BB",
 		],
-		"regions": {"B": {"id": "east", "owner": "veii", "settlement": [6, 2]}},
+		"regions": {"B": {"id": "east", "owner": "clusium", "settlement": [6, 2]}},
 	})
 	Cities.found(state, "rome", "Roma", _hex(3, 2), population)
 	return state
@@ -56,9 +56,10 @@ func test_citizens_work_the_best_tiles_in_reach() -> void:
 		expect_true(Hex.distance(hex, city["hex"]) <= 2, "within reach")
 		expect_true(hex != city["hex"], "not the centre")
 	city["population"] = 30
+	expect_eq(Cities.worked_tiles(state, city).size(), 8, "no more tiles than the territory has")
+	Cities.Territory.grow(state, city)
 	for hex in Cities.worked_tiles(state, city):
-		expect_true(state.map.owner_at(hex) != "veii", "never a foreign tile")
-	expect_eq(Cities.worked_tiles(state, city).size(), 17, "18 tiles in reach less the foreign one")
+		expect_true(state.map.owner_at(hex) == "rome", "never a foreign tile")
 
 
 func test_yields_add_up_from_their_sources() -> void:
@@ -155,9 +156,9 @@ func test_districts_go_on_their_own_tile_within_reach() -> void:
 	var state := _state(2)
 	var city: Dictionary = state.cities[1]
 	var forum := {"kind": "district", "id": "forum", "hex": _hex(2, 2)}
-	expect_eq(Cities.enqueue(state, 1, {"kind": "district", "id": "forum", "hex": _hex(3, 2)})["error"], "not within the city's reach", "the centre")
-	expect_eq(Cities.enqueue(state, 1, {"kind": "district", "id": "forum", "hex": _hex(6, 4)})["error"], "not within the city's reach", "too far")
-	expect_eq(Cities.enqueue(state, 1, {"kind": "district", "id": "forum", "hex": _hex(5, 2)})["error"], "tile cannot take a district", "foreign tile")
+	expect_eq(Cities.enqueue(state, 1, {"kind": "district", "id": "forum", "hex": _hex(3, 2)})["error"], "not in the city's territory", "the centre")
+	expect_eq(Cities.enqueue(state, 1, {"kind": "district", "id": "forum", "hex": _hex(6, 4)})["error"], "not in the city's territory", "too far")
+	expect_eq(Cities.enqueue(state, 1, {"kind": "district", "id": "forum", "hex": _hex(5, 2)})["error"], "not in the city's territory", "foreign tile")
 	expect_eq(Cities.enqueue(state, 1, {"kind": "district", "id": "forum", "hex": _hex(0, 2)}).get("ok"), false, "water")
 	expect_true(Cities.enqueue(state, 1, forum)["ok"], "a good tile")
 	expect_eq(Cities.enqueue(state, 1, forum)["error"], "already has this district", "only one forum")
@@ -182,7 +183,7 @@ func test_buildings_need_their_district() -> void:
 	expect_true(city["buildings"].has("barracks"), "55 production builds camp and barracks")
 	expect_true(city["queue"].is_empty(), "queue done")
 
-	Cities.enqueue(state, 1, {"kind": "district", "id": "temple_precinct", "hex": _hex(4, 3)})
+	Cities.enqueue(state, 1, {"kind": "district", "id": "temple_precinct", "hex": _hex(3, 3)})
 	Cities.enqueue(state, 1, {"kind": "building", "id": "altar"})
 	expect_true(Cities.dequeue(state, 1, 0), "cancel the precinct")
 	expect_true(city["queue"].is_empty(), "the altar that needed it goes too")
@@ -196,7 +197,7 @@ func test_cities_see_and_survive_saving() -> void:
 	expect_eq(rome["population"], 3, "starting citizens")
 	expect_eq(Fog.at(state, "rome", rome["hex"] + Vector2i(3, 0)), Fog.VISIBLE, "cities see three hexes")
 	expect_true(Cities.food_surplus(state, rome) > 0, "Rome can grow")
-	Cities.enqueue(state, rome["id"], {"kind": "district", "id": "forum", "hex": state.map.regions["roma"]["settlement"] + Vector2i(-1, 1)})
+	Cities.enqueue(state, rome["id"], {"kind": "district", "id": "forum", "hex": _district_site(state, rome["id"], "forum")})
 	Cities.enqueue(state, rome["id"], {"kind": "building", "id": "market"})
 	Cities.enqueue(state, rome["id"], {"kind": "unit", "id": "leves"})
 	for i in 9:
@@ -204,3 +205,11 @@ func test_cities_see_and_survive_saving() -> void:
 	var copy = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	expect_eq(copy.to_dict(), state.to_dict(), "round trip with a district, a queue and stockpiles")
 	expect_true(not rome["districts"].is_empty(), "the forum was built before saving")
+
+
+# The first tile around a city that can take the district.
+func _district_site(state: GameState, city_id: int, district: String) -> Vector2i:
+	for hex in Cities.Territory.hexes(state, state.cities[city_id]):
+		if Cities.queue_error(state, state.cities[city_id], {"kind": "district", "id": district, "hex": hex}) == "":
+			return hex
+	return state.cities[city_id]["hex"]

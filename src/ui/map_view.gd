@@ -16,7 +16,12 @@ const NO_HEX := Vector2i(-9999, -9999)
 const BASE_Y := -0.5
 const PITCH := deg_to_rad(52.0)
 const MIN_DISTANCE := 5.0
-const MAX_DISTANCE := 60.0
+const MAX_DISTANCE := 90.0
+## The terrain is drawn in square blocks of this many hexes a side, so that
+## only the blocks whose fog changed are rebuilt.
+const CHUNK := 16
+## Height of the blank ground that stands for unexplored land.
+const GROUND_Y := -0.22
 
 ## How each terrain looks: colour of the top and height of the tile.
 const LOOK := {
@@ -25,15 +30,19 @@ const LOOK := {
 	"mountains": {"color": Color("a39686"), "height": 0.40},
 	"forest": {"color": Color("6fae52"), "height": 0.12},
 	"marsh": {"color": Color("6fa88a"), "height": 0.04},
-	"desert": {"color": Color("e6d291"), "height": 0.10},
+	"desert": {"color": Color("ecd98f"), "height": 0.10},
 	"coast": {"color": Color("58bfe0"), "height": -0.10},
 	"sea": {"color": Color("2f86c8"), "height": -0.16},
 }
-const UNEXPLORED_COLOR := Color("cdbf9c")
+const UNEXPLORED_COLOR := Color("b9ad92")
 const RIVER_COLOR := Color("3f9fe0")
 
 var _state: RefCounted
-var _terrain := MeshInstance3D.new()
+var _terrain := Node3D.new()
+var _ground := MeshInstance3D.new()
+var _terrain_material := MeshKit.vertex_color_material()
+var _chunks: Dictionary = {}  # Vector2i chunk -> MeshInstance3D
+var _chunk_rivers: Dictionary = {}  # Vector2i chunk -> Array of river edges
 var _objects := Node3D.new()
 var _highlights := Node3D.new()
 var _camera := Camera3D.new()
@@ -43,6 +52,7 @@ var _distance := 22.0
 var _dragging := false
 var _hovered := NO_HEX
 var _fog_drawn := PackedByteArray()
+var _borders_drawn: Dictionary = {}  # region id -> [owner, number of hexes]
 
 
 func _ready() -> void:
@@ -59,7 +69,12 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
-	_terrain.material_override = MeshKit.vertex_color_material()
+	var ground_material := StandardMaterial3D.new()
+	ground_material.albedo_color = UNEXPLORED_COLOR
+	ground_material.roughness = 1.0
+	_ground.material_override = ground_material
+	_ground.mesh = PlaneMesh.new()
+	add_child(_ground)
 	add_child(_terrain)
 	add_child(_objects)
 	add_child(_highlights)
@@ -71,16 +86,54 @@ func _ready() -> void:
 ## Shows a campaign. Call again after loading a different one.
 func setup(state: RefCounted) -> void:
 	_state = state
+	for key in _chunks:
+		_chunks[key].queue_free()
+	_chunks.clear()
+	_chunk_rivers.clear()
+	for edge in _state.map.river_edges():
+		var key := _chunk_of(Vector2i(edge.x, edge.y))
+		if not _chunk_rivers.has(key):
+			_chunk_rivers[key] = []
+		_chunk_rivers[key].append(edge)
+	var far := Hex.to_world(Hex.offset_to_axial(_state.map.width - 1, _state.map.height - 1), HEX_SIZE)
+	_ground.mesh.size = Vector2(far.x + 80.0, far.y + 80.0)
+	_ground.position = Vector3(far.x * 0.5, GROUND_Y, far.y * 0.5)
 	_fog_drawn = PackedByteArray()
+	_borders_drawn.clear()
 	refresh()
 
 
 ## Redraws everything that can change during play.
 func refresh() -> void:
+	var map: RefCounted = _state.map
 	var fog: PackedByteArray = _state.fog.get(_state.player, PackedByteArray())
+	var dirty := {}
+	# Borders are part of the terrain blocks, so a region that grew or changed
+	# hands has its blocks drawn again.
+	for id in map.regions:
+		var mark := [map.regions[id]["owner"], map.hexes_of_region(id).size()]
+		if _borders_drawn.get(id, []) != mark:
+			_borders_drawn[id] = mark
+			for hex in map.hexes_of_region(id):
+				dirty[_chunk_of(hex)] = true
 	if fog != _fog_drawn:
+		@warning_ignore("integer_division")
+		var chunk_columns: int = (map.width + CHUNK - 1) / CHUNK
+		var redraw_all := fog.size() != _fog_drawn.size()
+		for row in map.height:
+			for chunk_column in chunk_columns:
+				@warning_ignore("integer_division")
+				var key := Vector2i(chunk_column, row / CHUNK)
+				if dirty.has(key):
+					continue
+				var from: int = row * map.width + chunk_column * CHUNK
+				var to: int = mini(from + CHUNK, (row + 1) * map.width)
+				if redraw_all or fog.slice(from, to) != _fog_drawn.slice(from, to):
+					dirty[key] = true
 		_fog_drawn = fog.duplicate()
-		_build_terrain()
+	if not _fog_drawn.is_empty():
+		for key in dirty:
+			_build_chunk(key)
 	_build_objects()
 
 
@@ -210,45 +263,80 @@ func _fog_at(hex: Vector2i) -> int:
 
 func _height(hex: Vector2i) -> float:
 	if _state == null or not _state.map.has(hex) or _fog_at(hex) == Fog.UNEXPLORED:
-		return 0.1
+		return GROUND_Y
 	return LOOK[_state.map.terrain_at(hex)]["height"]
 
 
-func _build_terrain() -> void:
+func _chunk_of(hex: Vector2i) -> Vector2i:
+	var offset := Hex.axial_to_offset(hex)
+	@warning_ignore("integer_division")
+	return Vector2i(offset.x / CHUNK, offset.y / CHUNK)
+
+
+# Builds the mesh of one block of terrain: the explored hexes in it and the
+# rivers that start in it.
+func _build_chunk(key: Vector2i) -> void:
 	var map: RefCounted = _state.map
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	for hex in map.all_hexes():
-		var flat := Hex.to_world(hex, HEX_SIZE)
-		var centre := Vector3(flat.x, 0.0, flat.y)
-		var fog := _fog_at(hex)
-		var seed_value := hash(hex)
-		var jitter := 0.94 + 0.08 * float(seed_value % 100) / 100.0
-		if fog == Fog.UNEXPLORED:
-			var blank := UNEXPLORED_COLOR * jitter
-			MeshKit.add_hex_prism(st, centre, HEX_SIZE, 0.1, BASE_Y, blank, blank.darkened(0.15))
+	var drawn := false
+	for row in range(key.y * CHUNK, mini((key.y + 1) * CHUNK, map.height)):
+		for col in range(key.x * CHUNK, mini((key.x + 1) * CHUNK, map.width)):
+			var fog: int = _fog_drawn[row * map.width + col]
+			if fog == Fog.UNEXPLORED:
+				continue
+			drawn = true
+			var hex := Hex.offset_to_axial(col, row)
+			var flat := Hex.to_world(hex, HEX_SIZE)
+			var centre := Vector3(flat.x, 0.0, flat.y)
+			var seed_value := hash(hex)
+			var jitter := 0.94 + 0.08 * float(seed_value % 100) / 100.0
+			var terrain: String = map.terrain_at(hex)
+			var dim := 1.0 if fog == Fog.VISIBLE else 0.62
+			var color: Color = LOOK[terrain]["color"] * jitter * dim
+			color.a = 1.0
+			var top: float = LOOK[terrain]["height"]
+			MeshKit.add_hex_prism(st, centre, HEX_SIZE, top, BASE_Y, color, color.darkened(0.25))
+			_decorate(st, terrain, centre + Vector3(0.0, top, 0.0), seed_value, dim)
+			var owner: String = map.owner_at(hex)
+			if owner == "":
+				continue
+			# A band in the owner's colour along every edge where the
+			# territory ends.
+			var band := _faction_color(owner).lerp(Color.WHITE, 0.15) * dim
+			band.a = 1.0
+			for direction in 6:
+				var next: Vector2i = hex + Hex.DIRECTIONS[direction]
+				if map.region_at(next) == map.region_at(hex):
+					continue
+				var toward := Hex.to_world(next, HEX_SIZE) - flat
+				var middle := flat + toward * 0.44
+				var along := toward.orthogonal().normalized() * HEX_SIZE * 0.5
+				MeshKit.add_strip(st, Vector3(middle.x - along.x, top + 0.03, middle.y - along.y), Vector3(middle.x + along.x, top + 0.03, middle.y + along.y), 0.14, band)
+	for edge in _chunk_rivers.get(key, []):
+		var a := Vector2i(edge.x, edge.y)
+		var b: Vector2i = a + Hex.DIRECTIONS[edge.z]
+		if _fog_at(a) == Fog.UNEXPLORED or _fog_at(b) == Fog.UNEXPLORED:
 			continue
-		var terrain: String = map.terrain_at(hex)
-		var dim := 1.0 if fog == Fog.VISIBLE else 0.62
-		var color: Color = LOOK[terrain]["color"] * jitter * dim
-		color.a = 1.0
-		var top: float = LOOK[terrain]["height"]
-		MeshKit.add_hex_prism(st, centre, HEX_SIZE, top, BASE_Y, color, color.darkened(0.25))
-		_decorate(st, terrain, centre + Vector3(0.0, top, 0.0), seed_value, dim)
-	for edge in map.to_dict()["rivers"]:
-		var a := Vector2i(edge[0], edge[1])
-		var b: Vector2i = a + Hex.DIRECTIONS[edge[2]]
-		if _fog_at(a) == Fog.UNEXPLORED and _fog_at(b) == Fog.UNEXPLORED:
-			continue
+		drawn = true
 		var from := Hex.to_world(a, HEX_SIZE)
 		var to := Hex.to_world(b, HEX_SIZE)
 		var middle := (from + to) * 0.5
 		var along := (to - from).orthogonal().normalized() * HEX_SIZE * 0.5
 		var y := maxf(_height(a), _height(b)) + 0.02
 		MeshKit.add_strip(st, Vector3(middle.x - along.x, y, middle.y - along.y), Vector3(middle.x + along.x, y, middle.y + along.y), 0.2, RIVER_COLOR)
+	if _chunks.has(key):
+		_chunks[key].queue_free()
+		_chunks.erase(key)
+	if not drawn:
+		return
 	st.generate_normals()
-	_terrain.mesh = st.commit()
+	var block := MeshInstance3D.new()
+	block.mesh = st.commit()
+	block.material_override = _terrain_material
+	_terrain.add_child(block)
+	_chunks[key] = block
 
 
 # Trees, hilltops and peaks, placed the same way every time for a hex.

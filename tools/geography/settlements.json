@@ -1,0 +1,29 @@
+{
+	"note": "Settlements of 509 BC with their real coordinates [latitude, longitude]. The map builder puts each on the nearest free land hex and gives it that hex and the land hexes next to it. The rest of a city's territory grows in play. Settlements must be at least city_spacing hexes apart (data/rules.json); the builder stops if two are closer.",
+	"region_radius": 1,
+	"settlements": [
+		{"id": "roma", "name": "Roma", "owner": "rome", "settlement_name": "Roma", "at": [ 41.89, 12.48 ]},
+		{"id": "clusium", "name": "Etruria", "owner": "clusium", "settlement_name": "Clusium", "at": [ 43.02, 11.95 ]},
+		{"id": "samnites", "name": "Samnium", "owner": "samnites", "settlement_name": "Bovianum", "at": [ 41.49, 14.47 ]},
+		{"id": "picentes", "name": "Picenum", "owner": "picentes", "settlement_name": "Asculum", "at": [ 42.85, 13.58 ]},
+		{"id": "pisae", "name": "Pisae", "owner": "pisae", "settlement_name": "Pisae", "at": [ 43.72, 10.4 ]},
+		{"id": "felsina", "name": "Felsina", "owner": "felsina", "settlement_name": "Felsina", "at": [ 44.49, 11.34 ]},
+		{"id": "ligures", "name": "Liguria", "owner": "ligures", "settlement_name": "Genua", "at": [ 44.41, 8.93 ]},
+		{"id": "elea", "name": "Elea", "owner": "elea", "settlement_name": "Elea", "at": [ 40.16, 15.15 ]},
+		{"id": "taras", "name": "Taras", "owner": "taras", "settlement_name": "Taras", "at": [ 40.47, 17.23 ]},
+		{"id": "syracuse", "name": "Syracuse", "owner": "syracuse", "settlement_name": "Syracuse", "at": [ 37.07, 15.29 ]},
+		{"id": "akragas", "name": "Akragas", "owner": "akragas", "settlement_name": "Akragas", "at": [ 37.31, 13.58 ]}
+	],
+	"marshes": [
+		{"name": "Pontine Marshes", "at": [ 41.42, 13.0 ]},
+		{"name": "Maremma", "at": [ 42.75, 11.08 ]},
+		{"name": "Po delta", "at": [ 44.9, 12.25 ]},
+		{"name": "Camargue", "at": [ 43.5, 4.55 ]},
+		{"name": "Rhine delta", "at": [ 51.9, 4.6 ]},
+		{"name": "The Fens", "at": [ 52.6, 0.1 ]},
+		{"name": "Danube delta", "at": [ 45.2, 29.3 ]},
+		{"name": "Pripet Marshes", "at": [ 52.0, 27.0 ]},
+		{"name": "Nile delta", "at": [ 31.35, 31.1 ]},
+		{"name": "Mesopotamian Marshes", "at": [ 31.0, 47.2 ]}
+	]
+}

@@ -12,7 +12,7 @@ const PATH := "user://test_save.json"
 # numbers, the same way every time for the same state.
 func _play(state: GameState, turns: int) -> Array:
 	var rolls: Array = []
-	var targets := ["latium", "veii", "sabina", "roma", "caere"]
+	var targets := ["samnites", "clusium", "picentes", "roma", "felsina"]
 	for i in turns:
 		var ids := state.stacks.keys()
 		ids.sort()

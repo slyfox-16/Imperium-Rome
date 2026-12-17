@@ -3,56 +3,44 @@
 		"name": "Rome",
 		"color": "#b3261e"
 	},
-	"latins": {
-		"name": "Latin League",
-		"color": "#d9a441"
-	},
-	"volsci": {
-		"name": "Volsci",
-		"color": "#3f7d4e"
-	},
-	"hernici": {
-		"name": "Hernici",
-		"color": "#8a6d3b"
-	},
-	"aequi": {
-		"name": "Aequi",
-		"color": "#6b7a8f"
-	},
-	"sabines": {
-		"name": "Sabines",
-		"color": "#c97b3a"
-	},
-	"veii": {
-		"name": "Veii",
+	"clusium": {
+		"name": "Clusium",
 		"color": "#5b3f8c"
 	},
-	"falisci": {
-		"name": "Falisci",
-		"color": "#8c5b7a"
+	"samnites": {
+		"name": "Samnites",
+		"color": "#3f7d4e"
 	},
-	"caere": {
-		"name": "Caere",
-		"color": "#2f7f86"
+	"picentes": {
+		"name": "Picentes",
+		"color": "#c97b3a"
 	},
-	"tarquinii": {
-		"name": "Tarquinii",
+	"pisae": {
+		"name": "Pisae",
 		"color": "#34558b"
 	},
-	"volsinii": {
-		"name": "Volsinii",
-		"color": "#7a8c3a"
+	"felsina": {
+		"name": "Felsina",
+		"color": "#8c5b7a"
 	},
-	"umbri": {
-		"name": "Umbri",
-		"color": "#a05a4a"
+	"ligures": {
+		"name": "Ligures",
+		"color": "#6b7a8f"
 	},
-	"aurunci": {
-		"name": "Aurunci",
-		"color": "#5a8c7a"
+	"elea": {
+		"name": "Elea",
+		"color": "#2f7f86"
 	},
-	"campani": {
-		"name": "Campani",
+	"taras": {
+		"name": "Taras",
+		"color": "#d9a441"
+	},
+	"syracuse": {
+		"name": "Syracuse",
 		"color": "#b0559a"
+	},
+	"akragas": {
+		"name": "Akragas",
+		"color": "#7a8c3a"
 	}
 }

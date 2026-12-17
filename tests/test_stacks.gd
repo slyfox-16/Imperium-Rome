@@ -119,7 +119,7 @@ func test_units_pass_through_friends_but_not_enemies() -> void:
 	var mover := Stacks.create(state, "rome", _hex(0, 1), ["equites"])
 	var friend := Stacks.create(state, "rome", _hex(1, 1), ["hoplites", "hoplites", "hoplites", "hoplites", "hoplites", "hoplites"])
 	expect_true(Stacks.move(state, mover, _hex(2, 1))["ok"], "passes through a full friendly stack")
-	Stacks.create(state, "veii", _hex(3, 1), ["hoplites"])
+	Stacks.create(state, "clusium", _hex(3, 1), ["hoplites"])
 	expect_eq(Stacks.move(state, mover, _hex(3, 1))["error"], "enemy stack in the way", "cannot enter an enemy hex")
 	expect_eq(Stacks.move(state, mover, _hex(4, 1))["error"], "no route", "cannot pass an enemy")
 	expect_true(state.stacks.has(friend), "friend untouched")
@@ -151,7 +151,7 @@ func test_fog_follows_stacks_and_settlements() -> void:
 	expect_eq(Fog.at(state, "rome", _hex(11)), Fog.VISIBLE, "sight moved with the stack")
 	expect_eq(Fog.at(state, "rome", _hex(4)), Fog.EXPLORED, "left behind but remembered")
 	expect_eq(Fog.at(state, "rome", _hex(0)), Fog.VISIBLE, "settlement still watches")
-	expect_eq(Fog.at(state, "veii", _hex(0)), Fog.UNEXPLORED, "other factions are not tracked")
+	expect_eq(Fog.at(state, "clusium", _hex(0)), Fog.UNEXPLORED, "other factions are not tracked")
 	expect_eq(Fog.at(state, "rome", _hex(40)), Fog.UNEXPLORED, "off the map")
 
 
@@ -164,7 +164,7 @@ func test_new_campaign_starts_at_rome() -> void:
 	expect_eq(state.stacks[id]["owner"], "rome", "owner")
 	expect_eq(state.stacks[id]["general"], "Lucius Junius Brutus", "general")
 	expect_eq(Fog.at(state, "rome", rome), Fog.VISIBLE, "Rome is visible")
-	expect_eq(Fog.at(state, "rome", state.map.regions["campania"]["settlement"]), Fog.UNEXPLORED, "Capua is not")
+	expect_eq(Fog.at(state, "rome", state.map.regions["syracuse"]["settlement"]), Fog.UNEXPLORED, "Syracuse is not")
 
 
 func test_units_recover_health_faster_at_home() -> void:

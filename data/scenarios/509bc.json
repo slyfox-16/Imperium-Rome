@@ -1,7 +1,7 @@
 {
 	"name": "The young Republic",
 	"year": -509,
-	"map": "res://data/maps/central_italy.json",
+	"map": "res://data/maps/mediterranean.json",
 	"player": "rome",
 	"stacks": [
 		{
@@ -16,57 +16,9 @@
 			]
 		},
 		{
-			"owner": "latins",
-			"settlement_of": "latium",
-			"general": "Latin dictator",
-			"units": [
-				"hoplites",
-				"hoplites",
-				"leves"
-			]
-		},
-		{
-			"owner": "volsci",
-			"settlement_of": "volsci",
-			"general": "Volscian war chief",
-			"units": [
-				"hoplites",
-				"leves",
-				"leves"
-			]
-		},
-		{
-			"owner": "hernici",
-			"settlement_of": "hernici",
-			"general": "Hernican war chief",
-			"units": [
-				"hoplites",
-				"leves"
-			]
-		},
-		{
-			"owner": "aequi",
-			"settlement_of": "aequi",
-			"general": "Aequian war chief",
-			"units": [
-				"hoplites",
-				"leves"
-			]
-		},
-		{
-			"owner": "sabines",
-			"settlement_of": "sabina",
-			"general": "Sabine war chief",
-			"units": [
-				"hoplites",
-				"leves",
-				"equites"
-			]
-		},
-		{
-			"owner": "veii",
-			"settlement_of": "veii",
-			"general": "King of Veii",
+			"owner": "clusium",
+			"settlement_of": "clusium",
+			"general": "Lars Porsenna",
 			"units": [
 				"hoplites",
 				"hoplites",
@@ -74,66 +26,90 @@
 			]
 		},
 		{
-			"owner": "falisci",
-			"settlement_of": "falisci",
-			"general": "Faliscan war chief",
+			"owner": "samnites",
+			"settlement_of": "samnites",
+			"general": "Samnite meddix",
+			"units": [
+				"hoplites",
+				"leves",
+				"leves"
+			]
+		},
+		{
+			"owner": "picentes",
+			"settlement_of": "picentes",
+			"general": "Picene war chief",
 			"units": [
 				"hoplites",
 				"leves"
 			]
 		},
 		{
-			"owner": "caere",
-			"settlement_of": "caere",
-			"general": "Zilath of Caere",
+			"owner": "pisae",
+			"settlement_of": "pisae",
+			"general": "Zilath of Pisae",
 			"units": [
 				"hoplites",
 				"leves"
 			]
 		},
 		{
-			"owner": "tarquinii",
-			"settlement_of": "tarquinii",
-			"general": "Zilath of Tarquinii",
+			"owner": "felsina",
+			"settlement_of": "felsina",
+			"general": "Zilath of Felsina",
+			"units": [
+				"hoplites",
+				"leves",
+				"equites"
+			]
+		},
+		{
+			"owner": "ligures",
+			"settlement_of": "ligures",
+			"general": "Ligurian war chief",
+			"units": [
+				"leves",
+				"leves",
+				"funditores"
+			]
+		},
+		{
+			"owner": "elea",
+			"settlement_of": "elea",
+			"general": "Strategos of Elea",
 			"units": [
 				"hoplites",
 				"leves"
 			]
 		},
 		{
-			"owner": "volsinii",
-			"settlement_of": "volsinii",
-			"general": "Zilath of Volsinii",
+			"owner": "taras",
+			"settlement_of": "taras",
+			"general": "Strategos of Taras",
 			"units": [
 				"hoplites",
-				"leves"
+				"hoplites",
+				"equites"
 			]
 		},
 		{
-			"owner": "umbri",
-			"settlement_of": "umbria",
-			"general": "Umbrian war chief",
+			"owner": "syracuse",
+			"settlement_of": "syracuse",
+			"general": "Strategos of Syracuse",
 			"units": [
 				"hoplites",
-				"leves"
+				"hoplites",
+				"equites"
 			]
 		},
 		{
-			"owner": "aurunci",
-			"settlement_of": "aurunci",
-			"general": "Auruncan war chief",
+			"owner": "akragas",
+			"settlement_of": "akragas",
+			"general": "Strategos of Akragas",
 			"units": [
 				"hoplites",
-				"leves"
-			]
-		},
-		{
-			"owner": "campani",
-			"settlement_of": "campania",
-			"general": "Meddix of Capua",
-			"units": [
-				"hoplites",
-				"leves"
+				"leves",
+				"funditores"
 			]
 		}
 	],
@@ -145,81 +121,63 @@
 			"population": 3
 		},
 		{
-			"owner": "latins",
-			"name": "Tusculum",
-			"settlement_of": "latium",
+			"owner": "clusium",
+			"name": "Clusium",
+			"settlement_of": "clusium",
+			"population": 3
+		},
+		{
+			"owner": "samnites",
+			"name": "Bovianum",
+			"settlement_of": "samnites",
 			"population": 2
 		},
 		{
-			"owner": "volsci",
-			"name": "Antium",
-			"settlement_of": "volsci",
+			"owner": "picentes",
+			"name": "Asculum",
+			"settlement_of": "picentes",
 			"population": 2
 		},
 		{
-			"owner": "hernici",
-			"name": "Anagnia",
-			"settlement_of": "hernici",
+			"owner": "pisae",
+			"name": "Pisae",
+			"settlement_of": "pisae",
 			"population": 2
 		},
 		{
-			"owner": "aequi",
-			"name": "Carsioli",
-			"settlement_of": "aequi",
+			"owner": "felsina",
+			"name": "Felsina",
+			"settlement_of": "felsina",
 			"population": 2
 		},
 		{
-			"owner": "sabines",
-			"name": "Cures",
-			"settlement_of": "sabina",
+			"owner": "ligures",
+			"name": "Genua",
+			"settlement_of": "ligures",
 			"population": 2
 		},
 		{
-			"owner": "veii",
-			"name": "Veii",
-			"settlement_of": "veii",
+			"owner": "elea",
+			"name": "Elea",
+			"settlement_of": "elea",
 			"population": 2
 		},
 		{
-			"owner": "falisci",
-			"name": "Falerii",
-			"settlement_of": "falisci",
-			"population": 2
+			"owner": "taras",
+			"name": "Taras",
+			"settlement_of": "taras",
+			"population": 3
 		},
 		{
-			"owner": "caere",
-			"name": "Caere",
-			"settlement_of": "caere",
-			"population": 2
+			"owner": "syracuse",
+			"name": "Syracuse",
+			"settlement_of": "syracuse",
+			"population": 3
 		},
 		{
-			"owner": "tarquinii",
-			"name": "Tarquinii",
-			"settlement_of": "tarquinii",
-			"population": 2
-		},
-		{
-			"owner": "volsinii",
-			"name": "Volsinii",
-			"settlement_of": "volsinii",
-			"population": 2
-		},
-		{
-			"owner": "umbri",
-			"name": "Tuder",
-			"settlement_of": "umbria",
-			"population": 2
-		},
-		{
-			"owner": "aurunci",
-			"name": "Suessa",
-			"settlement_of": "aurunci",
-			"population": 2
-		},
-		{
-			"owner": "campani",
-			"name": "Capua",
-			"settlement_of": "campania",
+			"owner": "akragas",
+			"name": "Akragas",
+			"settlement_of": "akragas",
 			"population": 2
 		}
 	]

@@ -79,7 +79,7 @@ func test_nodes_unlock_units_and_buildings() -> void:
 	Trees.progress(state, "rome", "tech")["done"].append("horse_breeding")
 	expect_true(Trees.is_unlocked(state, "rome", "unit", "equites"), "unlocked")
 	expect_true(Cities.enqueue(state, 1, {"kind": "unit", "id": "equites"})["ok"], "cavalry can be raised")
-	expect_true(not Trees.is_unlocked(state, "veii", "unit", "equites"), "each faction learns for itself")
+	expect_true(not Trees.is_unlocked(state, "clusium", "unit", "equites"), "each faction learns for itself")
 
 
 func test_nodes_can_add_yields_to_every_city() -> void:
@@ -98,7 +98,7 @@ func test_a_boost_halves_the_cost() -> void:
 	expect_eq(Trees.cost(state, "rome", "tech", "horse_breeding"), 25, "full price")
 	Trees.record(state, "rome", "battle_won")
 	expect_eq(Trees.cost(state, "rome", "tech", "horse_breeding"), 12, "half price after a won battle")
-	expect_eq(Trees.cost(state, "veii", "tech", "horse_breeding"), 25, "only for the faction that earned it")
+	expect_eq(Trees.cost(state, "clusium", "tech", "horse_breeding"), 25, "only for the faction that earned it")
 	expect_eq(state.log[-1]["text"], "Horse breeding now costs half: win a battle.", "the player is told")
 	expect_eq(Trees.cost(state, "rome", "tech", "grain_storage"), 30, "population 2 is not enough")
 	Trees.record_level(state, "rome", "population", 4)
@@ -109,17 +109,16 @@ func test_a_boost_halves_the_cost() -> void:
 
 func test_deeds_in_play_earn_boosts() -> void:
 	var state := Campaign.new_campaign(2)
-	var rome: Vector2i = state.map.regions["roma"]["settlement"]
-	Cities.enqueue(state, 1, {"kind": "district", "id": "military_camp", "hex": rome + Vector2i(-1, 1)})
+	Cities.enqueue(state, 1, {"kind": "district", "id": "military_camp", "hex": _district_site(state, 1, "military_camp")})
 	for i in 8:
 		state.end_turn()
 	expect_true(Trees.progress(state, "rome", "tech")["boosted"].has("sling_drill"), "building a military camp")
-	Diplomacy.form_alliance(state, "rome", "latins")
+	Diplomacy.form_alliance(state, "rome", "samnites")
 	expect_true(Trees.progress(state, "rome", "culture")["boosted"].has("senate_procedure"), "forming an alliance")
-	expect_true(Trees.progress(state, "latins", "culture")["boosted"].has("senate_procedure"), "for both allies")
-	Diplomacy.declare_war(state, "rome", "hernici")
-	var legion := Stacks.create(state, "rome", state.map.regions["hernici"]["settlement"] + Vector2i(1, 0), ["hoplites", "hoplites", "hoplites", "hoplites", "hoplites", "hoplites"], "Collatinus")
-	var report: Dictionary = Combat.attack(state, legion, state.map.regions["hernici"]["settlement"])["report"]
+	expect_true(Trees.progress(state, "samnites", "culture")["boosted"].has("senate_procedure"), "for both allies")
+	Diplomacy.declare_war(state, "rome", "elea")
+	var legion := Stacks.create(state, "rome", state.map.regions["elea"]["settlement"] + Vector2i(1, 0), ["hoplites", "hoplites", "hoplites", "hoplites", "hoplites", "hoplites"], "Collatinus")
+	var report: Dictionary = Combat.attack(state, legion, state.map.regions["elea"]["settlement"])["report"]
 	expect_eq(report["winner"], "attacker", "six hoplites beat the Hernici")
 	expect_true(Trees.progress(state, "rome", "tech")["boosted"].has("horse_breeding"), "winning a battle")
 
@@ -129,8 +128,16 @@ func test_computer_players_research_and_progress_survives_saving() -> void:
 	for i in 40:
 		AI.run_faction(state, "rome")
 		state.end_turn()
-	expect_true(not Trees.progress(state, "veii", "tech")["done"].is_empty(), "Veii has learned a technology in 40 turns")
+	expect_true(not Trees.progress(state, "clusium", "tech")["done"].is_empty(), "Veii has learned a technology in 40 turns")
 	expect_true(not Trees.progress(state, "rome", "tech")["done"].is_empty(), "so has a computer-run Rome")
 	var copy = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	expect_eq(copy.to_dict(), state.to_dict(), "round trip")
-	expect_eq(Trees.progress(copy, "veii", "tech")["done"], Trees.progress(state, "veii", "tech")["done"], "progress kept")
+	expect_eq(Trees.progress(copy, "clusium", "tech")["done"], Trees.progress(state, "clusium", "tech")["done"], "progress kept")
+
+
+# The first tile around a city that can take the district.
+func _district_site(state: GameState, city_id: int, district: String) -> Vector2i:
+	for hex in Hex.in_range(state.cities[city_id]["hex"], 2):
+		if Cities.queue_error(state, state.cities[city_id], {"kind": "district", "id": district, "hex": hex}) == "":
+			return hex
+	return state.cities[city_id]["hex"]
