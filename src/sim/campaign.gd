@@ -11,6 +11,7 @@ const Senate := preload("res://src/sim/senate.gd")
 const Events := preload("res://src/sim/events.gd")
 const Rosters := preload("res://src/sim/rosters.gd")
 const Emergence := preload("res://src/sim/emergence.gd")
+const Milestones := preload("res://src/sim/milestones.gd")
 
 const DEFAULT_SCENARIO := "res://data/scenarios/509bc.json"
 
@@ -43,6 +44,7 @@ static func new_campaign(random_seed: int = 0, scenario_path: String = DEFAULT_S
 			if Cities.at(state, state.map.regions[id]["settlement"]) == -1:
 				state.map.regions[id]["owner"] = ""
 	state.world["great_people"] = {}
+	Milestones.start(state)
 	Senate.found(state, state.player)
 	Events.start(state)
 	Fog.track(state, state.player)

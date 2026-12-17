@@ -1353,5 +1353,25 @@
 		],
 		"leader": "King",
 		"aggression": 40
+	},
+	"optimates": {
+		"name": "Senate's party",
+		"color": "#6d1f1a",
+		"rosters": [
+			"italic",
+			"roman"
+		],
+		"leader": "Proconsul",
+		"aggression": 100
+	},
+	"usurper": {
+		"name": "Usurper",
+		"color": "#4a1942",
+		"rosters": [
+			"italic",
+			"roman"
+		],
+		"leader": "Legate",
+		"aggression": 100
 	}
 }

@@ -11,7 +11,8 @@ signal units_chosen(indices: Array)
 signal diplomacy_requested(action: String, faction: String)
 signal research_requested(tree: String, node: String)
 ## Everything else the player can order: "tax", "patron", "festival",
-## "dictator", "triumph", "assign_general", "promote", "event_choice".
+## "dictator", "triumph", "assign_general", "promote", "event_choice",
+## "empire".
 signal command_requested(action: String, argument: Variant)
 signal save_pressed
 signal load_pressed
@@ -30,6 +31,8 @@ const Senate := preload("res://src/sim/senate.gd")
 const Reforms := preload("res://src/sim/reforms.gd")
 const Rosters := preload("res://src/sim/rosters.gd")
 const Events := preload("res://src/sim/events.gd")
+const Milestones := preload("res://src/sim/milestones.gd")
+const Government := preload("res://src/sim/government.gd")
 const RepublicPanel := preload("res://src/ui/republic_panel.gd")
 
 const TREE_TITLES := {"tech": "Technology", "culture": "Culture"}
@@ -57,6 +60,8 @@ var _battle := VBoxContainer.new()
 var _battle_panel := PanelContainer.new()
 var _republic := RepublicPanel.new()
 var _republic_button: Button
+var _chronicle := VBoxContainer.new()
+var _chronicle_panel := PanelContainer.new()
 var _event := VBoxContainer.new()
 var _event_panel := PanelContainer.new()
 
@@ -87,6 +92,9 @@ func _ready() -> void:
 	_republic_button = _button("Republic", _toggle_republic)
 	_republic_button.tooltip_text = "Taxes, the Senate, the gods, great people and reforms."
 	bar.add_child(_republic_button)
+	var chronicle_button := _button("Chronicle", _toggle_chronicle)
+	chronicle_button.tooltip_text = "The deeds of the Roman people, and when Rome did them in history."
+	bar.add_child(chronicle_button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -146,6 +154,14 @@ func _ready() -> void:
 	_republic.command.connect(func(action: String, argument: Variant) -> void: command_requested.emit(action, argument))
 	add_child(_republic)
 
+	_chronicle_panel.theme = screen_theme
+	_chronicle_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_chronicle_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_chronicle_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_chronicle_panel.add_child(_chronicle)
+	_chronicle_panel.visible = false
+	add_child(_chronicle_panel)
+
 	_event_panel.theme = screen_theme
 	_event_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_event_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -166,6 +182,7 @@ func _ready() -> void:
 	# The windows that open over everything else are drawn last.
 	move_child(_tree_panel, -1)
 	move_child(_republic, -1)
+	move_child(_chronicle_panel, -1)
 	move_child(_event_panel, -1)
 	move_child(_battle_panel, -1)
 
@@ -233,6 +250,8 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 	_date.mouse_filter = Control.MOUSE_FILTER_STOP
 	_fill_tree_buttons(state)
 	_fill_tree(state)
+	_republic_button.text = "Empire" if Government.is_empire(state, state.player) else "Republic"
+	_fill_chronicle(state)
 	_republic.fill(state, stack_id if stack_id != -1 and state.stacks[stack_id]["owner"] == state.player else -1)
 	_fill_event(state)
 	var news := PackedStringArray()
@@ -258,17 +277,62 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 
 ## Closes the tree and Republic screens. Returns whether one was open.
 func close_screens() -> bool:
-	var was_open := _open_tree != "" or _republic.visible
+	var was_open := _open_tree != "" or _republic.visible or _chronicle_panel.visible
 	_open_tree = ""
 	_republic.visible = false
+	_chronicle_panel.visible = false
 	_tree_panel.visible = false
 	return was_open
 
 
 func _toggle_republic() -> void:
 	_republic.visible = not _republic.visible
+	_chronicle_panel.visible = false
 	_open_tree = ""
 	_tree_panel.visible = false
+
+
+func _toggle_chronicle() -> void:
+	_chronicle_panel.visible = not _chronicle_panel.visible
+	_republic.visible = false
+	_open_tree = ""
+	_tree_panel.visible = false
+
+
+# The chronicle: every milestone with the year Rome reached it in history,
+# and the player's own date once it is reached.
+func _fill_chronicle(state: RefCounted) -> void:
+	_clear(_chronicle)
+	_chronicle.add_child(_heading("Chronicle of the Roman people"))
+	_chronicle.add_child(_line("There is no victory to win. These are the deeds history remembers, and when Rome did them."))
+	var reached: Dictionary = Milestones.reached(state)
+	var all: Dictionary = Milestones.all()
+	var order: Array = []
+	for id in all:
+		order.append([int(all[id]["year"]), id])
+	order.sort()
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 28)
+	for entry in order:
+		var id: String = entry[1]
+		var done: bool = reached.has(id)
+		var cells := [
+			str(all[id]["name"]),
+			"history: %s" % Milestones.year_label(int(all[id]["year"])),
+			"%s, %s" % [Milestones.year_label(int(reached[id]["year"])), Milestones.compared(id, int(reached[id]["year"]))] if done else "not yet",
+		]
+		for text in cells:
+			var cell := _line(text)
+			cell.tooltip_text = str(all[id]["note"])
+			cell.mouse_filter = Control.MOUSE_FILTER_STOP
+			if not done:
+				cell.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+			grid.add_child(cell)
+	_chronicle.add_child(grid)
+	var close := _button("Close (Esc)", func() -> void: _chronicle_panel.visible = false)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_chronicle.add_child(close)
 
 
 # The event waiting for an answer, with a button for each choice.
@@ -304,6 +368,7 @@ func _fill_event(state: RefCounted) -> void:
 func _toggle_tree(tree: String) -> void:
 	_open_tree = "" if _open_tree == tree else tree
 	_republic.visible = false
+	_chronicle_panel.visible = false
 	if _state != null:
 		_fill_tree(_state)
 

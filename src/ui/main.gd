@@ -17,6 +17,7 @@ const Religion := preload("res://src/sim/religion.gd")
 const GreatPeople := preload("res://src/sim/great_people.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
 const Events := preload("res://src/sim/events.gd")
+const Government := preload("res://src/sim/government.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const SaveFile := preload("res://src/sim/save_file.gd")
 const MapView := preload("res://src/ui/map_view.gd")
@@ -195,6 +196,9 @@ func _on_command_requested(action: String, argument: Variant) -> void:
 			result = Incorporation.promote(_state, int(argument))
 		"event_choice":
 			result = Events.choose(_state, int(argument))
+		"empire":
+			result = Government.proclaim_empire(_state, me)
+			_map_view.refresh()
 	_hud.show_message("" if result["ok"] else "Cannot do that: %s." % result["error"])
 	_refresh()
 

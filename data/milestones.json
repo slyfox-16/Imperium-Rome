@@ -1,0 +1,151 @@
+{
+	"first_conquest": {
+		"name": "First conquest",
+		"year": -396,
+		"note": "A second city under Roman rule, as Veii was after its long siege.",
+		"when": {
+			"cities_min": 2
+		}
+	},
+	"power_in_italy": {
+		"name": "A power in Italy",
+		"year": -338,
+		"note": "Five cities, as when the Latin League was dissolved.",
+		"when": {
+			"cities_min": 5
+		}
+	},
+	"master_of_italy": {
+		"name": "Master of Italy",
+		"year": -272,
+		"note": "Every people of Italy under Rome or bound to her, as after the fall of Tarentum.",
+		"when": {
+			"italy": true
+		}
+	},
+	"first_province": {
+		"name": "First province",
+		"year": -241,
+		"note": "A city beyond Italy, as Sicily was after the first war with Carthage.",
+		"when": {
+			"province": true
+		}
+	},
+	"fall_of_carthage": {
+		"name": "Carthage humbled",
+		"year": -146,
+		"note": "Carthage taken or made a client.",
+		"when": {
+			"regions": [
+				"carthage"
+			]
+		}
+	},
+	"master_of_greece": {
+		"name": "Master of Greece",
+		"year": -146,
+		"note": "Athens, Sparta and Macedon under Rome.",
+		"when": {
+			"regions": [
+				"athens",
+				"sparta",
+				"macedon"
+			]
+		}
+	},
+	"heir_of_alexander": {
+		"name": "Heir of Alexander",
+		"year": -63,
+		"note": "Syria under Rome, as when Pompey ended the Seleucid kingdom.",
+		"when": {
+			"regions": [
+				"hamath",
+				"tarsus"
+			]
+		}
+	},
+	"conquest_of_gaul": {
+		"name": "Conquest of Gaul",
+		"year": -50,
+		"note": "The Arverni, the Aedui and the Belgae under Rome.",
+		"when": {
+			"regions": [
+				"arverni",
+				"aedui",
+				"remi",
+				"carnutes"
+			]
+		}
+	},
+	"egypt": {
+		"name": "The granary of the Nile",
+		"year": -30,
+		"note": "Egypt under Rome.",
+		"when": {
+			"regions": [
+				"memphis",
+				"buto",
+				"thebes_egypt"
+			]
+		}
+	},
+	"mare_nostrum": {
+		"name": "Mare Nostrum",
+		"year": -30,
+		"note": "The great ports of the inner sea all answer to Rome.",
+		"when": {
+			"regions": [
+				"carthage",
+				"massalia",
+				"gades",
+				"mastia",
+				"syracuse",
+				"athens",
+				"byzantion",
+				"rhodes",
+				"knossos",
+				"salamis",
+				"tyre",
+				"buto",
+				"cyrene",
+				"leptis"
+			]
+		}
+	},
+	"empire": {
+		"name": "The Principate",
+		"year": -27,
+		"note": "Rome ruled by one man.",
+		"when": {
+			"empire": true
+		}
+	},
+	"britain": {
+		"name": "Beyond the Ocean",
+		"year": 43,
+		"note": "A foothold in Britain.",
+		"when": {
+			"regions": [
+				"catuvellauni"
+			]
+		}
+	},
+	"dacia": {
+		"name": "Dacia",
+		"year": 106,
+		"note": "The Dacian kingdom taken.",
+		"when": {
+			"regions": [
+				"dacians"
+			]
+		}
+	},
+	"height_of_empire": {
+		"name": "The empire at its height",
+		"year": 117,
+		"note": "A hundred cities under Rome, as under Trajan.",
+		"when": {
+			"cities_min": 100
+		}
+	}
+}

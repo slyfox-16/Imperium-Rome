@@ -519,6 +519,32 @@ is high, the attempt triggers a civil war in which part of the army and some
 provinces side against the player. An Empire has stronger central control and
 a standing army, and carries succession risk and no Senate check on mistakes.
 
+### Empire rules
+
+- **Conditions.** Rome can become an Empire when it holds 8 cities, the
+  Marian reform has passed (the legions follow their generals), and there
+  is a strong man: a living great general, or a senator with skill and
+  ambition of 4 or more.
+- **Opposition** runs from 0 to 100: half the Senate's support, plus 10 for
+  each other senator with ambition of 4 or more, less half the populares,
+  less 15 while a dictator is in office.
+- With opposition under 25 the change passes in peace. At 25 or more it is
+  **civil war**: each city but the capital, and each army outside the
+  capital, goes over to the Senate's party with a chance equal to the
+  opposition. A city takes the army inside it along. The army of a great
+  general never leaves him. The Senate's party is a faction of its own, at
+  war with Rome.
+- **An Empire** has no Senate: war needs no vote, and there are no consuls,
+  dictators or triumphs. Every city gets +1 public order. The **Imperial
+  reform** passes at once: heavy infantry fights a further 10% better.
+- **Succession.** The emperor ages each winter. Each year he has a 2% chance
+  to die, 17% from the age of 60. His heir owes the legions a donative of
+  30 wealth; if the treasury cannot pay it, every city has -2 public order
+  for 8 turns. One succession in four a usurper rises: each city but the
+  capital and each army outside it follows him with a 20% chance.
+
+All values are *(tune)* and live in `data/rules.json`.
+
 ## 9. Great people
 
 Named historical figures appear when their era and the conditions fit. They
@@ -725,6 +751,33 @@ rung. All numbers are *(tune)*.
 Examples: master of Latium, master of Italy, first province, destruction or
 subjugation of Carthage, Mare Nostrum, the empire at its historical height.
 Each records the date reached, for comparison with history.
+
+### Milestone rules
+
+`data/milestones.json` lists the milestones with the year Rome reached each
+in history. The game checks them for the player at the end of every turn,
+records the date of each once, and says in the log how it compares: "Master
+of Italy, 301 BC: 29 years ahead of history."
+
+| Milestone | Reached when | History |
+| --- | --- | --- |
+| First conquest | 2 cities | 396 BC |
+| A power in Italy | 5 cities | 338 BC |
+| Master of Italy | every region of Italy | 272 BC |
+| First province | a city outside Italy | 241 BC |
+| Carthage humbled | Carthage | 146 BC |
+| Master of Greece | Athens, Sparta, Macedon | 146 BC |
+| Heir of Alexander | Syria and Cilicia | 63 BC |
+| Conquest of Gaul | Arverni, Aedui, Carnutes, Remi | 50 BC |
+| The granary of the Nile | Memphis, the Delta, Thebes | 30 BC |
+| Mare Nostrum | fourteen great ports from Gades to Tyre | 30 BC |
+| The Principate | Rome is an Empire | 27 BC |
+| Beyond the Ocean | a city in Britain | AD 43 |
+| Dacia | the Dacian kingdom | AD 106 |
+| The empire at its height | 100 cities | AD 117 |
+
+A region held by a client kingdom of Rome counts as held. The Chronicle
+screen shows the list with both dates.
 
 ## 13. Technical design
 

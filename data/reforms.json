@@ -22,5 +22,14 @@
 		"needed": 8,
 		"after": "polybian",
 		"strength_percent": 0
+	},
+	"imperial": {
+		"name": "Imperial reform",
+		"note": "The emperor keeps a standing army on fixed pay and long service: heavy infantry fights a further 10% better.",
+		"trigger": "empire",
+		"needed": 1,
+		"after": "marian",
+		"strength_percent": 10,
+		"line": "heavy_infantry"
 	}
 }

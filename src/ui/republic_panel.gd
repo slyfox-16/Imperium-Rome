@@ -14,6 +14,7 @@ const Religion := preload("res://src/sim/religion.gd")
 const GreatPeople := preload("res://src/sim/great_people.gd")
 const Reforms := preload("res://src/sim/reforms.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
+const Government := preload("res://src/sim/government.gd")
 
 const TAX_NAMES := {"low": "Low", "normal": "Normal", "high": "High"}
 const KIND_NAMES := {"general": "General", "statesman": "Statesman", "engineer": "Engineer", "poet": "Poet", "philosopher": "Philosopher", "historian": "Historian"}
@@ -83,6 +84,15 @@ func _fill_treasury(state: RefCounted, box: VBoxContainer) -> void:
 
 func _fill_senate(state: RefCounted, box: VBoxContainer) -> void:
 	var me: String = state.player
+	if Government.is_empire(state, me):
+		var emperor: Dictionary = state.realm[me]["emperor"]
+		box.add_child(_heading("Emperor"))
+		box.add_child(_line("%s, %d" % [emperor["name"], emperor["age"]]))
+		var rule := _line("Rules alone since turn %d. War needs no vote." % int(emperor["since"]))
+		rule.tooltip_text = "Imperial peace: %s public order in every city.\nWhen an emperor dies his heir owes the legions %d wealth. Unpaid, they are restless for %d turns. One succession in four a general rises as a usurper." % [_signed(Content.rule("empire_public_order")), Content.rule("emperor_donative"), Content.rule("emperor_unpaid_turns")]
+		rule.mouse_filter = Control.MOUSE_FILTER_STOP
+		box.add_child(rule)
+		return
 	box.add_child(_heading("Senate"))
 	if not Senate.has_senate(state, me):
 		box.add_child(_line("There is no Senate."))
@@ -117,6 +127,13 @@ func _fill_senate(state: RefCounted, box: VBoxContainer) -> void:
 	box.add_child(row)
 	if Senate.is_dictator_in_office(state, me):
 		box.add_child(_warning("A dictator is in office for %d more turns." % (int(realm["dictator_until"]) - state.turn)))
+	var blocked: String = Government.empire_error(state, me)
+	var against: int = Government.opposition(state, me)
+	var seize := _button("Seize sole power", func() -> void: command.emit("empire", null))
+	seize.disabled = blocked != ""
+	var risk := "Opposition stands at %d. At %d or more it means civil war: about that share of your cities and armies would side with the Senate." % [against, Content.rule("empire_civil_war_from")]
+	seize.tooltip_text = "Ends the Republic. An emperor needs no vote for war, keeps order better, and reforms the army; but every succession is a risk.\n%s\nA weak Senate, a strong people's party and a dictator in office lower the opposition.%s" % [risk, "" if blocked == "" else "\nNot yet: %s." % blocked]
+	box.add_child(seize)
 
 
 func _fill_reforms(state: RefCounted, box: VBoxContainer) -> void:
@@ -199,7 +216,7 @@ func _fill_people(state: RefCounted, box: VBoxContainer, stack_id: int) -> void:
 			button.tooltip_text = "Leads this army now." if leads == stack_id and stack_id != -1 else ("Select one of your armies on the map first." if stack_id == -1 else "He takes over the selected army and leaves the one he led.")
 			box.add_child(button)
 	box.add_child(HSeparator.new())
-	box.add_child(_heading("Cities of the Republic"))
+	box.add_child(_heading("Cities"))
 	var ids: Array = state.cities.keys()
 	ids.sort()
 	for id in ids:
