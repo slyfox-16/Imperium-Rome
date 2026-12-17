@@ -10,6 +10,9 @@ signal units_chosen(indices: Array)
 ## `action` is "war", "peace", "alliance" or "end_alliance".
 signal diplomacy_requested(action: String, faction: String)
 signal research_requested(tree: String, node: String)
+## Everything else the player can order: "tax", "patron", "festival",
+## "dictator", "triumph", "assign_general", "promote", "event_choice".
+signal command_requested(action: String, argument: Variant)
 signal save_pressed
 signal load_pressed
 
@@ -22,6 +25,11 @@ const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Supply := preload("res://src/sim/supply.gd")
 const Population := preload("res://src/sim/population.gd")
+const Incorporation := preload("res://src/sim/incorporation.gd")
+const Senate := preload("res://src/sim/senate.gd")
+const Reforms := preload("res://src/sim/reforms.gd")
+const Events := preload("res://src/sim/events.gd")
+const RepublicPanel := preload("res://src/ui/republic_panel.gd")
 
 const TREE_TITLES := {"tech": "Technology", "culture": "Culture"}
 
@@ -46,6 +54,10 @@ var _open_tree := ""
 var _state: RefCounted
 var _battle := VBoxContainer.new()
 var _battle_panel := PanelContainer.new()
+var _republic := RepublicPanel.new()
+var _republic_button: Button
+var _event := VBoxContainer.new()
+var _event_panel := PanelContainer.new()
 
 
 func _ready() -> void:
@@ -71,6 +83,9 @@ func _ready() -> void:
 		var button := _button("", func() -> void: _toggle_tree(tree))
 		_tree_buttons[tree] = button
 		bar.add_child(button)
+	_republic_button = _button("Republic", _toggle_republic)
+	_republic_button.tooltip_text = "Taxes, the Senate, the gods, great people and reforms."
+	bar.add_child(_republic_button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -107,12 +122,37 @@ func _ready() -> void:
 	add_child(_battle_panel)
 
 	_tree_panel.theme = theme
+	_tree_panel.add_theme_stylebox_override("panel", box.duplicate())
+	_tree_panel.get_theme_stylebox("panel").bg_color = Color(0.11, 0.1, 0.12, 0.98)
 	_tree_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_tree_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_tree_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_tree_panel.add_child(_tree)
 	_tree_panel.visible = false
 	add_child(_tree_panel)
+
+	# Screens that open over the map and the side panels are not see-through.
+	var solid := box.duplicate()
+	solid.bg_color = Color(0.11, 0.1, 0.12, 0.98)
+	solid.set_content_margin_all(16)
+	var screen_theme := Theme.new()
+	screen_theme.set_stylebox("panel", "PanelContainer", solid)
+	_republic.theme = screen_theme
+	_republic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_republic.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_republic.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_republic.visible = false
+	_republic.command.connect(func(action: String, argument: Variant) -> void: command_requested.emit(action, argument))
+	add_child(_republic)
+
+	_event_panel.theme = screen_theme
+	_event_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_event_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_event_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_event_panel.custom_minimum_size = Vector2(560, 0)
+	_event_panel.add_child(_event)
+	_event_panel.visible = false
+	add_child(_event_panel)
 
 	var end_turn := _button("End turn (Enter)", func() -> void: end_turn_pressed.emit())
 	end_turn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -124,6 +164,8 @@ func _ready() -> void:
 
 	# The windows that open over everything else are drawn last.
 	move_child(_tree_panel, -1)
+	move_child(_republic, -1)
+	move_child(_event_panel, -1)
 	move_child(_battle_panel, -1)
 
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -190,6 +232,8 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 	_date.mouse_filter = Control.MOUSE_FILTER_STOP
 	_fill_tree_buttons(state)
 	_fill_tree(state)
+	_republic.fill(state, stack_id if stack_id != -1 and state.stacks[stack_id]["owner"] == state.player else -1)
+	_fill_event(state)
 	var news := PackedStringArray()
 	for entry in state.log:
 		if entry["turn"] >= state.turn - 1:
@@ -211,8 +255,54 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 		_fill_city(state, state.cities[city_id], placing)
 
 
+## Closes the tree and Republic screens. Returns whether one was open.
+func close_screens() -> bool:
+	var was_open := _open_tree != "" or _republic.visible
+	_open_tree = ""
+	_republic.visible = false
+	_tree_panel.visible = false
+	return was_open
+
+
+func _toggle_republic() -> void:
+	_republic.visible = not _republic.visible
+	_open_tree = ""
+	_tree_panel.visible = false
+
+
+# The event waiting for an answer, with a button for each choice.
+func _fill_event(state: RefCounted) -> void:
+	_clear(_event)
+	var id: String = Events.pending(state)
+	_event_panel.visible = id != ""
+	if id == "":
+		return
+	var event: Dictionary = Events.events()[id]
+	_event.add_child(_heading(event["name"]))
+	var text := _line(event["text"])
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(540, 0)
+	_event.add_child(text)
+	for index in event["choices"].size():
+		var choice: Dictionary = event["choices"][index]
+		_event.add_child(HSeparator.new())
+		var button := _button(choice["label"], func() -> void: command_requested.emit("event_choice", index))
+		var why: String = Events.choice_error(state, index)
+		button.disabled = why != ""
+		_event.add_child(button)
+		var note := _line(choice["text"] if why == "" else "%s (%s)" % [choice["text"], why])
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size = Vector2(540, 0)
+		note.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
+		_event.add_child(note)
+	var hint := _line("If you end the turn without choosing, the first choice you can afford is taken.")
+	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
+	_event.add_child(hint)
+
+
 func _toggle_tree(tree: String) -> void:
 	_open_tree = "" if _open_tree == tree else tree
+	_republic.visible = false
 	if _state != null:
 		_fill_tree(_state)
 
@@ -419,10 +509,16 @@ func _fill_diplomacy(state: RefCounted, faction: String) -> void:
 	var row := HBoxContainer.new()
 	match status:
 		"peace":
-			row.add_child(_diplomacy_button("Declare war", "war", faction, "Their allies will join them. Right-click their armies to attack. Keep an army next to their town to besiege it: the garrison weakens by %d health a turn, but your camp suffers too. Beat the garrison and end a turn on the town to take it. Bring a full army." % Content.rule("siege_attrition")))
+			var war := _diplomacy_button("Declare war", "war", faction, "Their allies will join them. Right-click their armies to attack. Keep an army next to their town to besiege it: the garrison weakens by %d health a turn, but your camp suffers too. Beat the garrison and end a turn on the town to take it. Bring a full army." % Content.rule("siege_attrition"))
+			var refused: String = Senate.war_error(state, state.player)
+			if refused != "":
+				war.disabled = true
+				war.tooltip_text = "Not now: %s. Victories, triumphs, peace and low taxes raise its support." % refused
+			row.add_child(war)
 			row.add_child(_diplomacy_button("Offer alliance", "alliance", faction, "They accept if you share an enemy or you are the stronger. Allies join when the other is attacked."))
 		"war":
 			row.add_child(_diplomacy_button("Offer peace", "peace", faction, "They accept after %d turns of war, unless they are clearly the stronger." % Content.rule("peace_min_war_turns")))
+			row.add_child(_diplomacy_button("Demand submission", "client", faction, "They become a client kingdom: an ally that pays %d wealth a turn for each of its cities. Only a people outside Italy with half your strength or less will accept." % Content.rule("tribute_per_city")))
 		"alliance":
 			row.add_child(_diplomacy_button("End alliance", "end_alliance", faction, "Returns to plain peace."))
 	_selection.add_child(row)
@@ -480,6 +576,19 @@ func _fill_city(state: RefCounted, city: Dictionary, placing: String) -> void:
 	classes.tooltip_text = "Men available in each class. Units are raised and healed from their class, and each pool refills by %d%% a turn. A class with men missing does its work worse. Foreigners become Roman by %d%% a turn." % [Content.rule("manpower_growth_percent"), Content.rule("romanize_percent_per_turn")]
 	classes.mouse_filter = Control.MOUSE_FILTER_STOP
 	_city.add_child(classes)
+	var rung: Dictionary = Incorporation.rung_of(city)
+	if not rung.is_empty():
+		var standing := _line("Standing: %s   (taxes %d%%, levy %d%%)" % [rung["name"], Incorporation.tax_percent(city), Incorporation.manpower_percent(city)])
+		standing.tooltip_text = "Conquered cities climb a ladder toward full citizenship. Held on a low rung for more than %d turns they grow restless." % Content.rule("incorporation_patience")
+		standing.mouse_filter = Control.MOUSE_FILTER_STOP
+		_city.add_child(standing)
+		if city["owner"] == state.player and str(rung["next"]) != "":
+			var city_id: int = Cities.at(state, city["hex"])
+			var promote := _button("Raise to %s (%d culture)" % [str(Incorporation.rungs()[rung["next"]]["name"]).to_lower(), int(rung["cost"])], func() -> void: command_requested.emit("promote", city_id))
+			var why: String = Incorporation.promote_error(state, city)
+			promote.disabled = why != ""
+			promote.tooltip_text = "" if why == "" else "Not yet: %s." % why
+			_city.add_child(promote)
 	if city["owner"] != state.player:
 		return
 
@@ -517,13 +626,18 @@ func _fill_city(state: RefCounted, city: Dictionary, placing: String) -> void:
 				blocked = "already has this district" if city["districts"].has(id) or _is_queued(city, kind, id) else ""
 			else:
 				blocked = Cities.queue_error(state, city, item)
-			if blocked.begins_with("already"):
+			if blocked.begins_with("already") or (kind == "unit" and Reforms.unit_error(state, city["owner"], id) != ""):
 				continue
 			var button := _button("%s (%d)" % [table[id]["name"], table[id]["cost"]], func() -> void: build_requested.emit(item))
 			button.disabled = blocked != ""
 			button.tooltip_text = _item_tooltip(kind, table[id], blocked)
 			choices.add_child(button)
-	_city.add_child(choices)
+	# The list can be long: it scrolls instead of running off the screen.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, minf(choices.get_child_count() / 2.0 * 36.0 + 8.0, 250.0))
+	scroll.add_child(choices)
+	_city.add_child(scroll)
 
 
 func _is_queued(city: Dictionary, kind: String, id: String) -> bool:
