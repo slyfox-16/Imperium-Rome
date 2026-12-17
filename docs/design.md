@@ -464,6 +464,31 @@ votes are not built yet; `populares` is tracked for the later crises.
 - **A triumph** can be held for each city taken. It costs 20 wealth and
   gives 15 culture, 5 favor and 10 support.
 
+### Events
+
+Events put a moment of Roman history before the player as a choice. They
+are content in `data/events.json`.
+
+- Only the player gets events. At most one waits for an answer at a time.
+- An event has conditions, a chance per turn once they hold, and two or
+  three choices. **Dated events** come once, from a given year: the plebs
+  walk out (494 BC), the laws on bronze (451 BC), marriage between the
+  orders (445 BC), Gauls beyond the Apennines (390 BC), a plebeian for
+  consul (367 BC). **Recurring events** come back after a cooldown: grain
+  shortage, sickness, prodigies. **Crises** follow the state of the game:
+  land for the plebs when 40% of the capital's plebeians are missing and the
+  populares stand at 45 or more, the allies asking for citizenship when
+  three cities are below full citizenship, war weariness when the Senate's
+  support is under 35 in a war.
+- A choice can change wealth, science, culture, favor, the Senate's support,
+  the populares, the class pools of every city, raise units in the capital,
+  and leave a **mood**: a public order change in every city for a number of
+  turns. A choice that costs more than the treasury holds cannot be taken.
+- If the player ends the turn without answering, the first choice he can
+  afford is taken.
+- When several events are due in one turn, the earliest dated one comes
+  first.
+
 ### Transition to Empire
 
 The player may move to an Empire once a general or statesman is powerful

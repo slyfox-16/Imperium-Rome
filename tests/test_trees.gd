@@ -109,6 +109,13 @@ func test_a_boost_halves_the_cost() -> void:
 
 func test_deeds_in_play_earn_boosts() -> void:
 	var state := Campaign.new_campaign(2)
+	Diplomacy.declare_war(state, "rome", "elea")
+	var legion := Stacks.create(state, "rome", state.map.regions["elea"]["settlement"] + Vector2i(1, 0), ["hoplites", "hoplites", "hoplites", "hoplites", "hoplites", "hoplites"], "Collatinus")
+	var report: Dictionary = Combat.attack(state, legion, state.map.regions["elea"]["settlement"])["report"]
+	expect_eq(report["winner"], "attacker", "six hoplites beat the garrison of Elea")
+	expect_true(Trees.progress(state, "rome", "tech")["boosted"].has("horse_breeding"), "winning a battle")
+	state.stacks.erase(legion)
+	Diplomacy.make_peace(state, "rome", "elea")
 	Cities.enqueue(state, 1, {"kind": "district", "id": "military_camp", "hex": _district_site(state, 1, "military_camp")})
 	for i in 8:
 		state.end_turn()
@@ -116,11 +123,6 @@ func test_deeds_in_play_earn_boosts() -> void:
 	Diplomacy.form_alliance(state, "rome", "samnites")
 	expect_true(Trees.progress(state, "rome", "culture")["boosted"].has("senate_procedure"), "forming an alliance")
 	expect_true(Trees.progress(state, "samnites", "culture")["boosted"].has("senate_procedure"), "for both allies")
-	Diplomacy.declare_war(state, "rome", "elea")
-	var legion := Stacks.create(state, "rome", state.map.regions["elea"]["settlement"] + Vector2i(1, 0), ["hoplites", "hoplites", "hoplites", "hoplites", "hoplites", "hoplites"], "Collatinus")
-	var report: Dictionary = Combat.attack(state, legion, state.map.regions["elea"]["settlement"])["report"]
-	expect_eq(report["winner"], "attacker", "six hoplites beat the Hernici")
-	expect_true(Trees.progress(state, "rome", "tech")["boosted"].has("horse_breeding"), "winning a battle")
 
 
 func test_computer_players_research_and_progress_survives_saving() -> void:

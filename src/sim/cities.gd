@@ -18,6 +18,7 @@ const Population := preload("res://src/sim/population.gd")
 const Economy := preload("res://src/sim/economy.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
 const Religion := preload("res://src/sim/religion.gd")
+const Events := preload("res://src/sim/events.gd")
 const Reforms := preload("res://src/sim/reforms.gd")
 const GreatPeople := preload("res://src/sim/great_people.gd")
 
@@ -115,6 +116,8 @@ static func yield_sources(state: RefCounted, city: Dictionary) -> Array:
 	for bonus in GreatPeople.city_bonuses(state, city["owner"]):
 		sources.append({"label": bonus["label"], "yields": _filled(bonus["yields"], 1)})
 	for bonus in Religion.city_bonuses(state, city["owner"]):
+		sources.append({"label": bonus["label"], "yields": _filled(bonus["yields"], 1)})
+	for bonus in Events.city_bonuses(state, city["owner"]):
 		sources.append({"label": bonus["label"], "yields": _filled(bonus["yields"], 1)})
 	var routes := Economy.trade_routes(state, city)
 	if not routes.is_empty():
