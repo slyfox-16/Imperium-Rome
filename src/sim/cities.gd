@@ -19,6 +19,7 @@ const Economy := preload("res://src/sim/economy.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
 const Religion := preload("res://src/sim/religion.gd")
 const Events := preload("res://src/sim/events.gd")
+const Rosters := preload("res://src/sim/rosters.gd")
 const Reforms := preload("res://src/sim/reforms.gd")
 const GreatPeople := preload("res://src/sim/great_people.gd")
 
@@ -227,15 +228,19 @@ static func queue_error(state: RefCounted, city: Dictionary, item: Dictionary) -
 					return "tile cannot take a district"
 		"unit":
 			var def: Dictionary = Content.units()[id]
+			var roster_error := Rosters.unit_error(state, city, id)
+			if roster_error != "":
+				return roster_error
 			var reform_error := Reforms.unit_error(state, city["owner"], id)
 			if reform_error != "":
 				return reform_error
+			var drawn_from := Rosters.class_of(city["owner"], id)
 			var needed := int(def.get("headcount", 0))
 			for queued in city["queue"]:
-				if queued["kind"] == "unit" and Content.units()[queued["id"]].get("class", "") == def.get("class", ""):
+				if queued["kind"] == "unit" and Rosters.class_of(city["owner"], queued["id"]) == drawn_from:
 					needed += int(Content.units()[queued["id"]].get("headcount", 0))
-			if needed > int(city["manpower"].get(def.get("class", ""), 0)):
-				return "not enough %s" % def["class"]
+			if needed > int(city["manpower"].get(drawn_from, 0)):
+				return "not enough %s" % drawn_from
 		"building":
 			if city["buildings"].has(id) or _queued(city, "building", id):
 				return "already has this building"
@@ -353,7 +358,7 @@ static func _complete(state: RefCounted, city: Dictionary, item: Dictionary) -> 
 				if holder["owner"] != city["owner"] or holder["units"].size() >= Content.rule("stack_cap"):
 					return false
 			# The men come from the unit's class; it waits while they are lacking.
-			if not Population.draw(city, str(def.get("class", "")), int(def.get("headcount", 0))):
+			if not Population.draw(city, Rosters.class_of(city["owner"], str(item["id"])), int(def.get("headcount", 0))):
 				return false
 			var unit := Stacks.new_unit(item["id"])
 			unit["home"] = int(city["id"])

@@ -32,6 +32,7 @@ static func create(state: RefCounted, owner: String, hex: Vector2i, unit_types: 
 	var id: int = state.next_stack_id
 	state.next_stack_id += 1
 	state.stacks[id] = {"id": id, "owner": owner, "hex": hex, "general": general, "units": units}
+	state.stack_index_ok = false
 	Fog.update(state, owner)
 	return id
 
@@ -43,10 +44,20 @@ static func new_unit(type: String) -> Dictionary:
 
 ## Id of the stack on a hex, or -1.
 static func at(state: RefCounted, hex: Vector2i) -> int:
+	if not state.stack_index_ok or state.stack_index.size() != state.stacks.size():
+		_index(state)
+	var id: int = state.stack_index.get(hex, -1)
+	if id != -1 and (not state.stacks.has(id) or state.stacks[id]["hex"] != hex):
+		_index(state)
+		id = state.stack_index.get(hex, -1)
+	return id
+
+
+static func _index(state: RefCounted) -> void:
+	state.stack_index.clear()
 	for id in state.stacks:
-		if state.stacks[id]["hex"] == hex:
-			return id
-	return -1
+		state.stack_index[state.stacks[id]["hex"]] = id
+	state.stack_index_ok = true
 
 
 ## Movement points the listed units can still spend together: the lowest
@@ -107,7 +118,10 @@ static func refresh_moves(state: RefCounted) -> void:
 ##
 ## Returns {ok, error, stack_id, hex, arrived}: the id and hex of the stack
 ## the units are in afterwards, and whether they reached the destination.
-static func move(state: RefCounted, stack_id: int, destination: Vector2i, unit_indices: Array = [], take_general: bool = true) -> Dictionary:
+##
+## `search_limit` caps how many hexes the route search may look at; the
+## computer players use it so that a hopeless march costs little time.
+static func move(state: RefCounted, stack_id: int, destination: Vector2i, unit_indices: Array = [], take_general: bool = true, search_limit: int = 0) -> Dictionary:
 	if not state.stacks.has(stack_id):
 		return _fail("no such stack")
 	var stack: Dictionary = state.stacks[stack_id]
@@ -138,7 +152,7 @@ static func move(state: RefCounted, stack_id: int, destination: Vector2i, unit_i
 			blocked[state.stacks[id]["hex"]] = true
 	if blocked.has(destination):
 		return _fail("enemy stack in the way")
-	var path: Array[Vector2i] = Pathfinder.find_path(state.map, origin, destination, blocked)["path"]
+	var path: Array[Vector2i] = Pathfinder.find_path(state.map, origin, destination, blocked, search_limit)["path"]
 	if path.is_empty():
 		return _fail("no route")
 
@@ -169,6 +183,7 @@ static func move(state: RefCounted, stack_id: int, destination: Vector2i, unit_i
 	var general: String = stack["general"] if with_general else ""
 	if whole:
 		state.stacks.erase(stack_id)
+		state.stack_index_ok = false
 	else:
 		indices.sort()
 		indices.reverse()
@@ -188,9 +203,11 @@ static func move(state: RefCounted, stack_id: int, destination: Vector2i, unit_i
 		target_id = stack_id
 		stack["hex"] = stop
 		state.stacks[stack_id] = stack
+		state.stack_index_ok = false
 	else:
 		target_id = state.next_stack_id
 		state.next_stack_id += 1
+		state.stack_index_ok = false
 		state.stacks[target_id] = {
 			"id": target_id, "owner": stack["owner"], "hex": stop,
 			"general": general, "units": moving,

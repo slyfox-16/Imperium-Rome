@@ -55,6 +55,10 @@ var realm: Dictionary = {}
 ## happened.
 var world: Dictionary = {}
 ## Sieges under way by region id: {by, turns}. See combat.gd.
+## Which stack stands on which hex. A cache that `Stacks.at` keeps; it is
+## not saved. Code that moves a stack by hand sets `stack_index_ok` false.
+var stack_index: Dictionary = {}
+var stack_index_ok := false
 var sieges: Dictionary = {}
 ## Reports of the most recent battles, oldest first. See combat.gd.
 var battles: Array = []

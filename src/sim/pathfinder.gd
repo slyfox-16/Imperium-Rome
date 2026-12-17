@@ -8,15 +8,20 @@ const HexMap := preload("res://src/sim/hex_map.gd")
 ## Cheapest route from `from` to `to`. Returns {"path": Array[Vector2i],
 ## "cost": int}; the path starts with `from` and ends with `to`, and is empty
 ## when there is no route. Hexes listed in `blocked` (a Dictionary used as a
-## set) cannot be entered.
-static func find_path(map: HexMap, from: Vector2i, to: Vector2i, blocked: Dictionary = {}) -> Dictionary:
+## set) cannot be entered. With a `search_limit` above 0 the search gives up,
+## as if there were no route, after looking at that many hexes.
+static func find_path(map: HexMap, from: Vector2i, to: Vector2i, blocked: Dictionary = {}, search_limit: int = 0) -> Dictionary:
 	var result := {"path": [] as Array[Vector2i], "cost": 0}
 	if not map.is_land(to) or blocked.has(to) or not map.has(from):
+		return result
+	# No land route between two landmasses: do not search for one.
+	if map.landmass_at(from) != map.landmass_at(to):
 		return result
 	var costs := {from: 0}
 	var came_from := {}
 	var heap: Array = [[0, 0, from]]
 	var pushes := 0
+	var looked_at := 0
 	while not heap.is_empty():
 		var entry: Array = _pop(heap)
 		var current: Vector2i = entry[2]
@@ -24,6 +29,9 @@ static func find_path(map: HexMap, from: Vector2i, to: Vector2i, blocked: Dictio
 			break
 		if entry[0] - Hex.distance(current, to) > costs[current]:
 			continue
+		looked_at += 1
+		if search_limit > 0 and looked_at > search_limit:
+			return result
 		for next in Hex.neighbors(current):
 			var step := map.move_cost(current, next)
 			if step == HexMap.IMPASSABLE or blocked.has(next):

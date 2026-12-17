@@ -14,7 +14,9 @@ ignores. The result is the same on every run with the same settings.
 ## What to edit
 
 - `settlements.json`: towns with their latitude and longitude, the faction
-  region each one anchors, and hand-placed marshes.
+  and people of each, the size of its city, and hand-placed marshes. An
+  entry marked `optional` is left out when it would crowd an earlier one.
+  A new owner also needs an entry in `data/factions.json`.
 - The constants at the top of `build_map.py`: map edges, hex size, and the
   height thresholds for hills and mountains.
 

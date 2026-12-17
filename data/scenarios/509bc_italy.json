@@ -1,0 +1,186 @@
+{
+	"note": "The peoples of Italy and Sicily only, with the rest of the map empty. Used by tests and for quick computer-only games.",
+	"name": "Italy alone",
+	"year": -509,
+	"map": "res://data/maps/mediterranean.json",
+	"player": "rome",
+	"populate_regions": false,
+	"stacks": [
+		{
+			"owner": "rome",
+			"settlement_of": "roma",
+			"general": "Lucius Junius Brutus",
+			"units": [
+				"hoplites",
+				"hoplites",
+				"leves",
+				"equites"
+			]
+		},
+		{
+			"owner": "clusium",
+			"settlement_of": "clusium",
+			"general": "Lars Porsenna",
+			"units": [
+				"hoplites",
+				"hoplites",
+				"equites"
+			]
+		},
+		{
+			"owner": "samnites",
+			"settlement_of": "samnites",
+			"general": "Samnite meddix",
+			"units": [
+				"hoplites",
+				"leves",
+				"leves"
+			]
+		},
+		{
+			"owner": "picentes",
+			"settlement_of": "picentes",
+			"general": "Picene war chief",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "pisae",
+			"settlement_of": "pisae",
+			"general": "Zilath of Pisae",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "felsina",
+			"settlement_of": "felsina",
+			"general": "Zilath of Felsina",
+			"units": [
+				"hoplites",
+				"leves",
+				"equites"
+			]
+		},
+		{
+			"owner": "ligures",
+			"settlement_of": "ligures",
+			"general": "Ligurian war chief",
+			"units": [
+				"leves",
+				"leves",
+				"funditores"
+			]
+		},
+		{
+			"owner": "elea",
+			"settlement_of": "elea",
+			"general": "Strategos of Elea",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "taras",
+			"settlement_of": "taras",
+			"general": "Strategos of Taras",
+			"units": [
+				"hoplites",
+				"hoplites",
+				"equites"
+			]
+		},
+		{
+			"owner": "syracuse",
+			"settlement_of": "syracuse",
+			"general": "Strategos of Syracuse",
+			"units": [
+				"hoplites",
+				"hoplites",
+				"equites"
+			]
+		},
+		{
+			"owner": "akragas",
+			"settlement_of": "akragas",
+			"general": "Strategos of Akragas",
+			"units": [
+				"hoplites",
+				"leves",
+				"funditores"
+			]
+		}
+	],
+	"cities": [
+		{
+			"owner": "rome",
+			"name": "Roma",
+			"settlement_of": "roma",
+			"population": 3
+		},
+		{
+			"owner": "clusium",
+			"name": "Clusium",
+			"settlement_of": "clusium",
+			"population": 3
+		},
+		{
+			"owner": "samnites",
+			"name": "Bovianum",
+			"settlement_of": "samnites",
+			"population": 2
+		},
+		{
+			"owner": "picentes",
+			"name": "Asculum",
+			"settlement_of": "picentes",
+			"population": 2
+		},
+		{
+			"owner": "pisae",
+			"name": "Pisae",
+			"settlement_of": "pisae",
+			"population": 2
+		},
+		{
+			"owner": "felsina",
+			"name": "Felsina",
+			"settlement_of": "felsina",
+			"population": 2
+		},
+		{
+			"owner": "ligures",
+			"name": "Genua",
+			"settlement_of": "ligures",
+			"population": 2
+		},
+		{
+			"owner": "elea",
+			"name": "Elea",
+			"settlement_of": "elea",
+			"population": 2
+		},
+		{
+			"owner": "taras",
+			"name": "Taras",
+			"settlement_of": "taras",
+			"population": 3
+		},
+		{
+			"owner": "syracuse",
+			"name": "Syracuse",
+			"settlement_of": "syracuse",
+			"population": 3
+		},
+		{
+			"owner": "akragas",
+			"name": "Akragas",
+			"settlement_of": "akragas",
+			"population": 2
+		}
+	]
+}

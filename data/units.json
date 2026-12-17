@@ -7,7 +7,8 @@
 		"cost": 30,
 		"class": "plebeians",
 		"headcount": 150,
-		"until_reform": "manipular"
+		"until_reform": "manipular",
+		"roster": "italic"
 	},
 	"leves": {
 		"name": "Leves",
@@ -17,7 +18,8 @@
 		"cost": 15,
 		"class": "proletarii",
 		"headcount": 150,
-		"until_reform": "manipular"
+		"until_reform": "manipular",
+		"roster": "italic"
 	},
 	"equites": {
 		"name": "Equites",
@@ -26,7 +28,8 @@
 		"moves": 6,
 		"cost": 40,
 		"class": "patricians",
-		"headcount": 50
+		"headcount": 50,
+		"roster": "italic"
 	},
 	"funditores": {
 		"name": "Funditores",
@@ -35,7 +38,8 @@
 		"moves": 4,
 		"cost": 15,
 		"class": "proletarii",
-		"headcount": 100
+		"headcount": 100,
+		"roster": "italic"
 	},
 	"impedimenta": {
 		"name": "Baggage train",
@@ -56,7 +60,8 @@
 		"class": "plebeians",
 		"headcount": 120,
 		"needs_reform": "manipular",
-		"until_reform": "marian"
+		"until_reform": "marian",
+		"roster": "roman"
 	},
 	"principes": {
 		"name": "Principes",
@@ -67,7 +72,8 @@
 		"class": "plebeians",
 		"headcount": 120,
 		"needs_reform": "manipular",
-		"until_reform": "marian"
+		"until_reform": "marian",
+		"roster": "roman"
 	},
 	"triarii": {
 		"name": "Triarii",
@@ -78,7 +84,8 @@
 		"class": "patricians",
 		"headcount": 40,
 		"needs_reform": "manipular",
-		"until_reform": "marian"
+		"until_reform": "marian",
+		"roster": "roman"
 	},
 	"velites": {
 		"name": "Velites",
@@ -89,7 +96,8 @@
 		"class": "proletarii",
 		"headcount": 150,
 		"needs_reform": "manipular",
-		"until_reform": "marian"
+		"until_reform": "marian",
+		"roster": "roman"
 	},
 	"legionaries": {
 		"name": "Legionaries",
@@ -99,7 +107,8 @@
 		"cost": 40,
 		"class": "proletarii",
 		"headcount": 150,
-		"needs_reform": "marian"
+		"needs_reform": "marian",
+		"roster": "roman"
 	},
 	"auxilia": {
 		"name": "Auxiliary infantry",
@@ -108,7 +117,8 @@
 		"moves": 4,
 		"cost": 20,
 		"class": "foreigners",
-		"headcount": 150
+		"headcount": 150,
+		"roster": "roman"
 	},
 	"auxiliary_cavalry": {
 		"name": "Auxiliary cavalry",
@@ -117,7 +127,8 @@
 		"moves": 6,
 		"cost": 35,
 		"class": "foreigners",
-		"headcount": 80
+		"headcount": 80,
+		"roster": "roman"
 	},
 	"auxiliary_slingers": {
 		"name": "Auxiliary slingers",
@@ -126,6 +137,450 @@
 		"moves": 4,
 		"cost": 15,
 		"class": "foreigners",
-		"headcount": 100
+		"headcount": 100,
+		"roster": "roman"
+	},
+	"greek_hoplites": {
+		"name": "Hoplitai",
+		"line": "heavy_infantry",
+		"strength": 32,
+		"moves": 4,
+		"cost": 32,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "greek",
+		"auxiliary": true
+	},
+	"peltasts": {
+		"name": "Peltasts",
+		"line": "light_infantry",
+		"strength": 18,
+		"moves": 4,
+		"cost": 16,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "greek"
+	},
+	"greek_cavalry": {
+		"name": "Hippeis",
+		"line": "cavalry",
+		"strength": 24,
+		"moves": 6,
+		"cost": 38,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "greek"
+	},
+	"toxotai": {
+		"name": "Cretan archers",
+		"line": "missile",
+		"strength": 15,
+		"moves": 4,
+		"cost": 18,
+		"class": "proletarii",
+		"headcount": 100,
+		"roster": "greek",
+		"auxiliary": true
+	},
+	"punic_spearmen": {
+		"name": "Citizen spearmen",
+		"line": "heavy_infantry",
+		"strength": 30,
+		"moves": 4,
+		"cost": 30,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "punic"
+	},
+	"sacred_band": {
+		"name": "Sacred Band",
+		"line": "heavy_infantry",
+		"strength": 42,
+		"moves": 4,
+		"cost": 55,
+		"class": "patricians",
+		"headcount": 40,
+		"roster": "punic"
+	},
+	"punic_cavalry": {
+		"name": "Punic cavalry",
+		"line": "cavalry",
+		"strength": 26,
+		"moves": 6,
+		"cost": 40,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "punic"
+	},
+	"libyan_spearmen": {
+		"name": "Libyan spearmen",
+		"line": "heavy_infantry",
+		"strength": 28,
+		"moves": 4,
+		"cost": 26,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "african",
+		"auxiliary": true
+	},
+	"numidian_cavalry": {
+		"name": "Numidian cavalry",
+		"line": "cavalry",
+		"strength": 24,
+		"moves": 7,
+		"cost": 35,
+		"class": "patricians",
+		"headcount": 60,
+		"roster": "african",
+		"auxiliary": true
+	},
+	"desert_javelinmen": {
+		"name": "Desert javelinmen",
+		"line": "light_infantry",
+		"strength": 16,
+		"moves": 4,
+		"cost": 14,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "african"
+	},
+	"warband": {
+		"name": "Warband",
+		"line": "heavy_infantry",
+		"strength": 28,
+		"moves": 4,
+		"cost": 25,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "celtic",
+		"auxiliary": true
+	},
+	"celtic_skirmishers": {
+		"name": "Celtic skirmishers",
+		"line": "light_infantry",
+		"strength": 14,
+		"moves": 4,
+		"cost": 12,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "celtic"
+	},
+	"noble_cavalry": {
+		"name": "Noble cavalry",
+		"line": "cavalry",
+		"strength": 28,
+		"moves": 6,
+		"cost": 42,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "celtic",
+		"auxiliary": true
+	},
+	"gaesatae": {
+		"name": "Gaesatae",
+		"line": "heavy_infantry",
+		"strength": 36,
+		"moves": 4,
+		"cost": 40,
+		"class": "plebeians",
+		"headcount": 120,
+		"roster": "celtic"
+	},
+	"spear_warband": {
+		"name": "Spear warband",
+		"line": "heavy_infantry",
+		"strength": 26,
+		"moves": 4,
+		"cost": 22,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "germanic",
+		"auxiliary": true
+	},
+	"club_levy": {
+		"name": "Club levy",
+		"line": "light_infantry",
+		"strength": 14,
+		"moves": 4,
+		"cost": 12,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "germanic"
+	},
+	"germanic_riders": {
+		"name": "Germanic riders",
+		"line": "cavalry",
+		"strength": 23,
+		"moves": 6,
+		"cost": 35,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "germanic",
+		"auxiliary": true
+	},
+	"scutarii": {
+		"name": "Scutarii",
+		"line": "heavy_infantry",
+		"strength": 28,
+		"moves": 4,
+		"cost": 26,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "iberian",
+		"auxiliary": true
+	},
+	"caetrati": {
+		"name": "Caetrati",
+		"line": "light_infantry",
+		"strength": 18,
+		"moves": 4,
+		"cost": 16,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "iberian",
+		"auxiliary": true
+	},
+	"iberian_cavalry": {
+		"name": "Iberian cavalry",
+		"line": "cavalry",
+		"strength": 24,
+		"moves": 6,
+		"cost": 36,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "iberian"
+	},
+	"balearic_slingers": {
+		"name": "Balearic slingers",
+		"line": "missile",
+		"strength": 16,
+		"moves": 4,
+		"cost": 18,
+		"class": "proletarii",
+		"headcount": 100,
+		"roster": "iberian",
+		"auxiliary": true
+	},
+	"tribal_spearmen": {
+		"name": "Tribal spearmen",
+		"line": "heavy_infantry",
+		"strength": 26,
+		"moves": 4,
+		"cost": 22,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "balkan"
+	},
+	"thracian_peltasts": {
+		"name": "Thracian peltasts",
+		"line": "light_infantry",
+		"strength": 20,
+		"moves": 4,
+		"cost": 18,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "balkan",
+		"auxiliary": true
+	},
+	"thracian_cavalry": {
+		"name": "Thracian cavalry",
+		"line": "cavalry",
+		"strength": 24,
+		"moves": 6,
+		"cost": 36,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "balkan",
+		"auxiliary": true
+	},
+	"falxmen": {
+		"name": "Falxmen",
+		"line": "heavy_infantry",
+		"strength": 34,
+		"moves": 4,
+		"cost": 38,
+		"class": "plebeians",
+		"headcount": 120,
+		"roster": "balkan"
+	},
+	"horse_archers": {
+		"name": "Horse archers",
+		"line": "missile",
+		"strength": 18,
+		"moves": 7,
+		"cost": 35,
+		"class": "patricians",
+		"headcount": 60,
+		"roster": "steppe",
+		"auxiliary": true
+	},
+	"steppe_lancers": {
+		"name": "Steppe lancers",
+		"line": "cavalry",
+		"strength": 28,
+		"moves": 7,
+		"cost": 42,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "steppe",
+		"auxiliary": true
+	},
+	"steppe_foot": {
+		"name": "Steppe foot",
+		"line": "light_infantry",
+		"strength": 14,
+		"moves": 4,
+		"cost": 12,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "steppe"
+	},
+	"sparabara": {
+		"name": "Sparabara",
+		"line": "heavy_infantry",
+		"strength": 26,
+		"moves": 4,
+		"cost": 24,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "persian"
+	},
+	"takabara": {
+		"name": "Takabara",
+		"line": "light_infantry",
+		"strength": 18,
+		"moves": 4,
+		"cost": 16,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "persian"
+	},
+	"persian_cavalry": {
+		"name": "Persian cavalry",
+		"line": "cavalry",
+		"strength": 28,
+		"moves": 6,
+		"cost": 42,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "persian",
+		"auxiliary": true
+	},
+	"persian_archers": {
+		"name": "Persian archers",
+		"line": "missile",
+		"strength": 15,
+		"moves": 4,
+		"cost": 18,
+		"class": "proletarii",
+		"headcount": 100,
+		"roster": "persian",
+		"auxiliary": true
+	},
+	"immortals": {
+		"name": "Immortals",
+		"line": "heavy_infantry",
+		"strength": 40,
+		"moves": 4,
+		"cost": 55,
+		"class": "patricians",
+		"headcount": 100,
+		"roster": "persian"
+	},
+	"levy_spearmen": {
+		"name": "Levy spearmen",
+		"line": "heavy_infantry",
+		"strength": 22,
+		"moves": 4,
+		"cost": 18,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "eastern"
+	},
+	"eastern_archers": {
+		"name": "Eastern archers",
+		"line": "missile",
+		"strength": 14,
+		"moves": 4,
+		"cost": 16,
+		"class": "proletarii",
+		"headcount": 100,
+		"roster": "eastern",
+		"auxiliary": true
+	},
+	"eastern_cavalry": {
+		"name": "Eastern cavalry",
+		"line": "cavalry",
+		"strength": 22,
+		"moves": 6,
+		"cost": 34,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "eastern",
+		"auxiliary": true
+	},
+	"machimoi": {
+		"name": "Machimoi",
+		"line": "heavy_infantry",
+		"strength": 26,
+		"moves": 4,
+		"cost": 24,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "egyptian",
+		"auxiliary": true
+	},
+	"egyptian_archers": {
+		"name": "Egyptian archers",
+		"line": "missile",
+		"strength": 14,
+		"moves": 4,
+		"cost": 16,
+		"class": "proletarii",
+		"headcount": 100,
+		"roster": "egyptian",
+		"auxiliary": true
+	},
+	"egyptian_chariots": {
+		"name": "Chariots",
+		"line": "cavalry",
+		"strength": 24,
+		"moves": 6,
+		"cost": 40,
+		"class": "patricians",
+		"headcount": 40,
+		"roster": "egyptian"
+	},
+	"tribal_swordsmen": {
+		"name": "Tribal swordsmen",
+		"line": "light_infantry",
+		"strength": 18,
+		"moves": 4,
+		"cost": 16,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "arab"
+	},
+	"camel_riders": {
+		"name": "Camel riders",
+		"line": "cavalry",
+		"strength": 22,
+		"moves": 6,
+		"cost": 34,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "arab",
+		"auxiliary": true
+	},
+	"desert_archers": {
+		"name": "Desert archers",
+		"line": "missile",
+		"strength": 14,
+		"moves": 4,
+		"cost": 16,
+		"class": "proletarii",
+		"headcount": 100,
+		"roster": "arab",
+		"auxiliary": true
 	}
 }

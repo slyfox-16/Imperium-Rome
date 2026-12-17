@@ -10,6 +10,7 @@ extends RefCounted
 
 const Content := preload("res://src/sim/content.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
+const Rosters := preload("res://src/sim/rosters.gd")
 
 const CLASSES: Array[String] = ["patricians", "plebeians", "proletarii", "foreigners"]
 
@@ -104,9 +105,10 @@ static func replace_losses(state: RefCounted, owner: String, unit: Dictionary, w
 	if headcount <= 0:
 		return wanted
 	var city: Dictionary = state.cities[home]
-	var pool := int(city["manpower"].get(def["class"], 0))
+	var drawn_from := Rosters.class_of(owner, unit["type"])
+	var pool := int(city["manpower"].get(drawn_from, 0))
 	@warning_ignore("integer_division")
 	var affordable: int = mini(wanted, pool * 100 / headcount)
 	@warning_ignore("integer_division")
-	city["manpower"][def["class"]] = pool - (affordable * headcount + 99) / 100
+	city["manpower"][drawn_from] = pool - (affordable * headcount + 99) / 100
 	return affordable

@@ -1,46 +1,1103 @@
 {
 	"rome": {
 		"name": "Rome",
-		"color": "#b3261e"
+		"color": "#b3261e",
+		"rosters": [
+			"italic",
+			"roman"
+		],
+		"leader": "Consul"
 	},
 	"clusium": {
 		"name": "Clusium",
-		"color": "#5b3f8c"
+		"color": "#5b3f8c",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
 	},
 	"samnites": {
 		"name": "Samnites",
-		"color": "#3f7d4e"
+		"color": "#3f7d4e",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
 	},
 	"picentes": {
 		"name": "Picentes",
-		"color": "#c97b3a"
+		"color": "#c97b3a",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
 	},
 	"pisae": {
 		"name": "Pisae",
-		"color": "#34558b"
+		"color": "#34558b",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
 	},
 	"felsina": {
 		"name": "Felsina",
-		"color": "#8c5b7a"
+		"color": "#8c5b7a",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
 	},
 	"ligures": {
 		"name": "Ligures",
-		"color": "#6b7a8f"
+		"color": "#6b7a8f",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
 	},
 	"elea": {
 		"name": "Elea",
-		"color": "#2f7f86"
+		"color": "#2f7f86",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
 	},
 	"taras": {
 		"name": "Taras",
-		"color": "#d9a441"
+		"color": "#d9a441",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
 	},
 	"syracuse": {
 		"name": "Syracuse",
-		"color": "#b0559a"
+		"color": "#b0559a",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
 	},
 	"akragas": {
 		"name": "Akragas",
-		"color": "#7a8c3a"
+		"color": "#7a8c3a",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"veneti": {
+		"name": "Veneti",
+		"color": "#2ca54f",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
+	},
+	"kroton": {
+		"name": "Kroton",
+		"color": "#499b8b",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"carthage": {
+		"name": "Carthage",
+		"color": "#e8e2d0",
+		"rosters": [
+			"punic",
+			"african"
+		],
+		"leader": "Shophet",
+		"aggression": 50
+	},
+	"sardi": {
+		"name": "Sardi",
+		"color": "#ada958",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
+	},
+	"corsi": {
+		"name": "Corsi",
+		"color": "#39d3c6",
+		"rosters": [
+			"italic"
+		],
+		"leader": "Praetor"
+	},
+	"raeti": {
+		"name": "Raeti",
+		"color": "#ccc93f",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"massalia": {
+		"name": "Massalia",
+		"color": "#3e9b82",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"emporion": {
+		"name": "Emporion",
+		"color": "#576da5",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"volcae": {
+		"name": "Volcae",
+		"color": "#7cd653",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"arverni": {
+		"name": "Arverni",
+		"color": "#afcc66",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"aedui": {
+		"name": "Aedui",
+		"color": "#d6b23e",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"sequani": {
+		"name": "Sequani",
+		"color": "#d19759",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"allobroges": {
+		"name": "Allobroges",
+		"color": "#34939e",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"pictones": {
+		"name": "Pictones",
+		"color": "#ad4c80",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"carnutes": {
+		"name": "Carnutes",
+		"color": "#a0485c",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"remi": {
+		"name": "Remi",
+		"color": "#356abf",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"aquitani": {
+		"name": "Aquitani",
+		"color": "#8e4365",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"aremorici": {
+		"name": "Aremorici",
+		"color": "#965a37",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"lexovii": {
+		"name": "Lexovii",
+		"color": "#329e7f",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"menapii": {
+		"name": "Menapii",
+		"color": "#8e3a6f",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"treveri": {
+		"name": "Treveri",
+		"color": "#769642",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"catuvellauni": {
+		"name": "Catuvellauni",
+		"color": "#319693",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"brigantes": {
+		"name": "Brigantes",
+		"color": "#4d899b",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"iceni": {
+		"name": "Iceni",
+		"color": "#49a078",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"silures": {
+		"name": "Silures",
+		"color": "#78409e",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"votadini": {
+		"name": "Votadini",
+		"color": "#b7aa37",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"hiberni": {
+		"name": "Hiberni",
+		"color": "#4e9673",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"frisii": {
+		"name": "Frisii",
+		"color": "#4951b2",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"chauci": {
+		"name": "Chauci",
+		"color": "#ba4b3f",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"cherusci": {
+		"name": "Cherusci",
+		"color": "#d15cb3",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"sugambri": {
+		"name": "Sugambri",
+		"color": "#608e45",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"hermunduri": {
+		"name": "Hermunduri",
+		"color": "#723891",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"semnones": {
+		"name": "Semnones",
+		"color": "#418d8e",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"langobardi": {
+		"name": "Langobardi",
+		"color": "#ad3988",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"cimbri": {
+		"name": "Cimbri",
+		"color": "#a34fa8",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"gutones": {
+		"name": "Gutones",
+		"color": "#83d159",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"lugii": {
+		"name": "Lugii",
+		"color": "#967e3c",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"aestii": {
+		"name": "Aestii",
+		"color": "#2975a0",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"venedi": {
+		"name": "Venedi",
+		"color": "#99358f",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"boii": {
+		"name": "Boii",
+		"color": "#bf5288",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"vindelici": {
+		"name": "Vindelici",
+		"color": "#9ec665",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"norici": {
+		"name": "Norici",
+		"color": "#93342d",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"marcomanni": {
+		"name": "Marcomanni",
+		"color": "#993779",
+		"rosters": [
+			"germanic"
+		],
+		"leader": "Warlord"
+	},
+	"cotini": {
+		"name": "Cotini",
+		"color": "#46ce88",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"gades": {
+		"name": "Gades",
+		"color": "#78559b",
+		"rosters": [
+			"punic"
+		],
+		"leader": "Shophet"
+	},
+	"turdetani": {
+		"name": "Turdetani",
+		"color": "#38c45e",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"mastieni": {
+		"name": "Mastieni",
+		"color": "#d14f62",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"bastetani": {
+		"name": "Bastetani",
+		"color": "#a07058",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"edetani": {
+		"name": "Edetani",
+		"color": "#613a8e",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"ilergetes": {
+		"name": "Ilergetes",
+		"color": "#a94aba",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"carpetani": {
+		"name": "Carpetani",
+		"color": "#93364f",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"lusitani": {
+		"name": "Lusitani",
+		"color": "#3791bf",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"conii": {
+		"name": "Conii",
+		"color": "#bd48bf",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"vettones": {
+		"name": "Vettones",
+		"color": "#9ea85c",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"celtiberi": {
+		"name": "Celtiberi",
+		"color": "#9859af",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"vaccaei": {
+		"name": "Vaccaei",
+		"color": "#31af94",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"gallaeci": {
+		"name": "Gallaeci",
+		"color": "#9d75d6",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"turduli": {
+		"name": "Turduli",
+		"color": "#50aaa6",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"astures": {
+		"name": "Astures",
+		"color": "#467fa0",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"cantabri": {
+		"name": "Cantabri",
+		"color": "#915338",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"vascones": {
+		"name": "Vascones",
+		"color": "#ce618b",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"baleares": {
+		"name": "Baleares",
+		"color": "#94d374",
+		"rosters": [
+			"iberian"
+		],
+		"leader": "Chieftain"
+	},
+	"massyli": {
+		"name": "Massyli",
+		"color": "#a85974",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"masaesyli": {
+		"name": "Masaesyli",
+		"color": "#4d528c",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"mauri": {
+		"name": "Mauri",
+		"color": "#afb257",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"gaetuli": {
+		"name": "Gaetuli",
+		"color": "#a52b89",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"garamantes": {
+		"name": "Garamantes",
+		"color": "#63963a",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"macae": {
+		"name": "Macae",
+		"color": "#3fa898",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"nasamones": {
+		"name": "Nasamones",
+		"color": "#c9649c",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"cyrene": {
+		"name": "Cyrene",
+		"color": "#4a912e",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"ammonii": {
+		"name": "Ammonii",
+		"color": "#b5567a",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"marmaridae": {
+		"name": "Marmaridae",
+		"color": "#783ab2",
+		"rosters": [
+			"african"
+		],
+		"leader": "Aguellid"
+	},
+	"persia": {
+		"name": "Persia",
+		"color": "#d4a017",
+		"rosters": [
+			"persian",
+			"eastern"
+		],
+		"leader": "Satrap",
+		"aggression": 10
+	},
+	"kush": {
+		"name": "Kush",
+		"color": "#4fd16d",
+		"rosters": [
+			"egyptian"
+		],
+		"leader": "Nomarch"
+	},
+	"qedar": {
+		"name": "Qedar",
+		"color": "#3fa376",
+		"rosters": [
+			"arab"
+		],
+		"leader": "Sheikh"
+	},
+	"tayma": {
+		"name": "Tayma",
+		"color": "#9bc14d",
+		"rosters": [
+			"arab"
+		],
+		"leader": "Sheikh"
+	},
+	"yathrib": {
+		"name": "Yathrib",
+		"color": "#89d350",
+		"rosters": [
+			"arab"
+		],
+		"leader": "Sheikh"
+	},
+	"gerrha": {
+		"name": "Gerrha",
+		"color": "#4b52b7",
+		"rosters": [
+			"arab"
+		],
+		"leader": "Sheikh"
+	},
+	"edom": {
+		"name": "Edom",
+		"color": "#41a86f",
+		"rosters": [
+			"arab"
+		],
+		"leader": "Sheikh"
+	},
+	"tyre": {
+		"name": "Tyre",
+		"color": "#7aaf56",
+		"rosters": [
+			"punic"
+		],
+		"leader": "Shophet"
+	},
+	"cyprus": {
+		"name": "Cyprus",
+		"color": "#6a5baf",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"byzantion": {
+		"name": "Byzantion",
+		"color": "#a0563b",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"heraclea": {
+		"name": "Heraclea Pontica",
+		"color": "#7a5fce",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"sinope": {
+		"name": "Sinope",
+		"color": "#5068a8",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"trapezus": {
+		"name": "Trapezus",
+		"color": "#905bb2",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"colchis": {
+		"name": "Colchis",
+		"color": "#ba444a",
+		"rosters": [
+			"eastern"
+		],
+		"leader": "Governor"
+	},
+	"kartli": {
+		"name": "Kartli",
+		"color": "#7bba48",
+		"rosters": [
+			"eastern"
+		],
+		"leader": "Governor"
+	},
+	"albani": {
+		"name": "Albani",
+		"color": "#594fb5",
+		"rosters": [
+			"eastern"
+		],
+		"leader": "Governor"
+	},
+	"massagetae": {
+		"name": "Massagetae",
+		"color": "#d34146",
+		"rosters": [
+			"steppe"
+		],
+		"leader": "Khan"
+	},
+	"saka": {
+		"name": "Saka",
+		"color": "#62914f",
+		"rosters": [
+			"steppe"
+		],
+		"leader": "Khan"
+	},
+	"sauromatae": {
+		"name": "Sauromatae",
+		"color": "#bf4278",
+		"rosters": [
+			"steppe"
+		],
+		"leader": "Khan"
+	},
+	"maeotae": {
+		"name": "Maeotae",
+		"color": "#69a3bf",
+		"rosters": [
+			"steppe"
+		],
+		"leader": "Khan"
+	},
+	"scythians": {
+		"name": "Scythians",
+		"color": "#48a545",
+		"rosters": [
+			"steppe"
+		],
+		"leader": "Khan"
+	},
+	"geloni": {
+		"name": "Geloni",
+		"color": "#45bcd1",
+		"rosters": [
+			"steppe"
+		],
+		"leader": "Khan"
+	},
+	"neuri": {
+		"name": "Neuri",
+		"color": "#74c46a",
+		"rosters": [
+			"steppe"
+		],
+		"leader": "Khan"
+	},
+	"olbia": {
+		"name": "Olbia",
+		"color": "#41a87f",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"tyras": {
+		"name": "Tyras",
+		"color": "#ce5887",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"chersonesus": {
+		"name": "Chersonesus",
+		"color": "#b1ce50",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"bosporus": {
+		"name": "Bosporus",
+		"color": "#588c2e",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"istros": {
+		"name": "Istros",
+		"color": "#8c2f82",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"apollonia_pontica": {
+		"name": "Apollonia Pontica",
+		"color": "#a34178",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"odrysians": {
+		"name": "Odrysians",
+		"color": "#2c9e7a",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"getae": {
+		"name": "Getae",
+		"color": "#9e3580",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"triballi": {
+		"name": "Triballi",
+		"color": "#6b5eba",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"serdi": {
+		"name": "Serdi",
+		"color": "#39cc87",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"dacians": {
+		"name": "Dacians",
+		"color": "#2e44a5",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"agathyrsi": {
+		"name": "Agathyrsi",
+		"color": "#8c4a38",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"abdera": {
+		"name": "Abdera",
+		"color": "#79a556",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"ardiaei": {
+		"name": "Ardiaei",
+		"color": "#913a45",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"dardani": {
+		"name": "Dardani",
+		"color": "#52bf60",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"autariatae": {
+		"name": "Autariatae",
+		"color": "#58c9ab",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"liburni": {
+		"name": "Liburni",
+		"color": "#3c8c4e",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"delmatae": {
+		"name": "Delmatae",
+		"color": "#ba9162",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"histri": {
+		"name": "Histri",
+		"color": "#cc5fc4",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"pannonii": {
+		"name": "Pannonii",
+		"color": "#b25960",
+		"rosters": [
+			"balkan"
+		],
+		"leader": "King"
+	},
+	"eravisci": {
+		"name": "Eravisci",
+		"color": "#625aa8",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain"
+	},
+	"athens": {
+		"name": "Athens",
+		"color": "#b29f62",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"sparta": {
+		"name": "Sparta",
+		"color": "#c1cc51",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"macedon": {
+		"name": "Macedon",
+		"color": "#398e65",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"epirus": {
+		"name": "Epirus",
+		"color": "#7d62c4",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"thessaly": {
+		"name": "Thessaly",
+		"color": "#a7c147",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"apollonia": {
+		"name": "Apollonia",
+		"color": "#c76cd1",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"knossos": {
+		"name": "Knossos",
+		"color": "#31a55e",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"rhodes": {
+		"name": "Rhodes",
+		"color": "#299199",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"naxos": {
+		"name": "Naxos",
+		"color": "#c9607a",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
+	},
+	"mytilene": {
+		"name": "Mytilene",
+		"color": "#4b5db7",
+		"rosters": [
+			"greek"
+		],
+		"leader": "Strategos"
 	}
 }

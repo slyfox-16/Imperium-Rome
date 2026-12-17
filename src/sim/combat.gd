@@ -31,7 +31,7 @@ const MAX_REPORTS := 20
 ##
 ## Returns {ok, error, fought, report}. `fought` is false when the stack
 ## moved closer but could not reach the enemy this turn.
-static func attack(state: RefCounted, stack_id: int, target: Vector2i, unit_indices: Array = []) -> Dictionary:
+static func attack(state: RefCounted, stack_id: int, target: Vector2i, unit_indices: Array = [], search_limit: int = 0) -> Dictionary:
 	if not state.stacks.has(stack_id):
 		return _fail("no such stack")
 	var stack: Dictionary = state.stacks[stack_id]
@@ -48,10 +48,10 @@ static func attack(state: RefCounted, stack_id: int, target: Vector2i, unit_indi
 		for id in state.stacks:
 			if state.stacks[id]["owner"] != stack["owner"] and id != defender_id:
 				blocked[state.stacks[id]["hex"]] = true
-		var path: Array[Vector2i] = Pathfinder.find_path(state.map, origin, target, blocked)["path"]
+		var path: Array[Vector2i] = Pathfinder.find_path(state.map, origin, target, blocked, search_limit)["path"]
 		if path.is_empty():
 			return _fail("no route")
-		var moved := Stacks.move(state, stack_id, path[-2], unit_indices)
+		var moved := Stacks.move(state, stack_id, path[-2], unit_indices, true, search_limit)
 		if not moved["ok"]:
 			return _fail(moved["error"])
 		stack_id = moved["stack_id"]
@@ -171,17 +171,21 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 	if loser["units"].is_empty():
 		report["outcome"] = "destroyed"
 		state.stacks.erase(loser["id"])
+		state.stack_index_ok = false
 	elif attacker_won:
 		report["outcome"] = "rout" if routed else "retreat"
 		if not _retreat(state, defender, from):
 			report["outcome"] = "destroyed"
 			state.stacks.erase(defender_id)
+			state.stack_index_ok = false
 	else:
 		report["outcome"] = "rout" if routed else "repulsed"
 	if winner["units"].is_empty():
 		state.stacks.erase(winner["id"])
+		state.stack_index_ok = false
 	if attacker_won and state.stacks.has(attacker_id) and Stacks.at(state, place) == -1:
 		attacker["hex"] = place
+		state.stack_index_ok = false
 		report["advanced"] = true
 
 	state.battles.append(report)
@@ -234,11 +238,12 @@ static func advance_sieges(state: RefCounted) -> void:
 				var worn := int(unit["health"]) - Content.rule("siege_attrition")
 				unit["health"] = mini(int(unit["health"]), maxi(worn, Content.rule("siege_health_floor")))
 		# The camp suffers too: hunger and disease in the siege lines.
-		for id in state.stacks:
-			var stack: Dictionary = state.stacks[id]
-			if stack["owner"] == besieger and Hex.distance(stack["hex"], place) == 1:
-				for unit in stack["units"]:
-					unit["health"] = maxi(1, int(unit["health"]) - Content.rule("siege_besieger_attrition"))
+		for hex in Hex.neighbors(place):
+			var id := Stacks.at(state, hex)
+			if id == -1 or state.stacks[id]["owner"] != besieger:
+				continue
+			for unit in state.stacks[id]["units"]:
+				unit["health"] = maxi(1, int(unit["health"]) - Content.rule("siege_besieger_attrition"))
 
 
 ## The faction laying siege to a region's settlement, or "": the enemy of the
@@ -250,9 +255,12 @@ static func besieger_of(state: RefCounted, region_id: String) -> String:
 	var holder := Stacks.at(state, place)
 	var garrison: int = 0 if holder == -1 else state.stacks[holder]["units"].size()
 	var around := {}
-	for id in state.stacks:
+	for hex in Hex.neighbors(place):
+		var id := Stacks.at(state, hex)
+		if id == -1:
+			continue
 		var stack: Dictionary = state.stacks[id]
-		if Hex.distance(stack["hex"], place) == 1 and Diplomacy.at_war(state, stack["owner"], region["owner"]):
+		if Diplomacy.at_war(state, stack["owner"], region["owner"]):
 			around[stack["owner"]] = int(around.get(stack["owner"], 0)) + stack["units"].size()
 	var factions: Array = around.keys()
 	factions.sort()
@@ -330,12 +338,14 @@ static func _retreat(state: RefCounted, stack: Dictionary, away_from: Vector2i) 
 	var other := Stacks.at(state, to)
 	if other == -1:
 		stack["hex"] = to
+		state.stack_index_ok = false
 	else:
 		var friend: Dictionary = state.stacks[other]
 		friend["units"].append_array(stack["units"])
 		if stack["general"] != "":
 			friend["general"] = stack["general"]
 		state.stacks.erase(stack["id"])
+		state.stack_index_ok = false
 	return true
 
 

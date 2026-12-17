@@ -81,6 +81,7 @@ func test_a_starving_army_recovers_at_home() -> void:
 		state.end_turn()
 	expect_eq(state.stacks[army]["units"][0]["health"], 80, "two turns of hunger")
 	state.stacks[army]["hex"] = _hex(1)
+	state.stack_index_ok = false
 	state.end_turn()
 	expect_eq(Supply.supplies_of(state.stacks[army]), 4, "fed again")
 	expect_eq(state.stacks[army]["units"][0]["health"], 95, "and healing")
@@ -138,5 +139,6 @@ func test_a_baggage_train_feeds_the_army_for_longer() -> void:
 	state.end_turn()
 	expect_eq(stack["units"][0]["health"], 90, "then hunger sets in")
 	stack["hex"] = _hex(1)
+	state.stack_index_ok = false
 	state.end_turn()
 	expect_eq(Supply.supplies_of(stack), 12, "at home the train is loaded again")

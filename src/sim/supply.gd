@@ -101,6 +101,7 @@ static func end_turn(state: RefCounted) -> void:
 				stack["units"] = survivors
 				if survivors.is_empty():
 					state.stacks.erase(id)
+					state.stack_index_ok = false
 					state.add_log("An army of %s starved." % str(Content.factions().get(stack["owner"], {}).get("name", stack["owner"])))
 				elif before == 1 and stack["owner"] == state.player:
 					state.add_log("One of your armies has run out of supplies.")

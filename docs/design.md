@@ -109,8 +109,14 @@ geographic data. Run it again after changing its settings or
   is not in the data. Marsh is placed by hand at known sites such as the
   Pomptine marshes.
 - Each settlement in `settlements.json` gets its hex and the land hexes next
-  to it. The rest of its territory grows in play. Only Italy and Sicily have
-  settlements so far, so most of the map has no region yet.
+  to it. The rest of its territory grows in play. The file lists about 200
+  settlements from Britain to Bactria, each with the people who live there
+  and the size of its city.
+- A settlement marked optional is left out, with a note from the builder,
+  when it would crowd one listed before it or has no land on the map. So
+  the order of the list is the order of importance. At this spacing Greece
+  keeps Athens, Sparta, Macedon, Epirus and Thessaly but not Corinth or
+  Thebes, Sicily keeps two cities, and Ionia is held by Sardis alone.
 - **Spacing.** Settlements are at least 7 hexes apart, which leaves 6 free
   hexes between two cities *(tune, `city_spacing`)*. At 20 km a hex the towns
   of Latium and southern Etruria would sit on top of each other, so the
@@ -408,6 +414,22 @@ from a turn counter.
 Each region offers its own auxiliary unit types, recruited from foreigners:
 Balearic slingers, Numidian cavalry, Cretan archers, and so on.
 
+### Roster rules
+
+- Every unit belongs to a **roster**, the people who fight that way:
+  Italic, Roman, Greek, Punic, African, Celtic, Germanic, Iberian, Balkan,
+  steppe, Persian, eastern, Egyptian or Arab. The baggage train belongs to
+  none and anyone can build it.
+- Every faction lists the rosters it raises as its own. Rome has the Italic
+  and the Roman roster, Carthage the Punic and the African, Persia the
+  Persian and the eastern.
+- Every region names the people who live there. A unit marked as an
+  **auxiliary** can also be raised by a foreign owner in a city of its own
+  people: Numidian cavalry in Numidia, Cretan archers among Greeks, Celtic
+  noble cavalry in Gaul. Auxiliaries are drawn from the city's foreigners,
+  whatever class they come from at home.
+- The city panel lists only the units a city can raise.
+
 ### Reform rules
 
 Reforms are in `data/reforms.json` and happen only to Rome, in order.
@@ -572,6 +594,13 @@ Gauls, plus independent city-states around the Mediterranean. Because history
 is strict, powers appear when they did: in 509 BC the neighbors are Etruscans
 (Clusium, Pisae, Felsina), Samnites, Picentes, Ligurians and the Greek
 colonies of the south (Elea, Taras, Syracuse, Akragas).
+
+The campaign of 509 BC founds a city with a garrison on every settlement of
+the map: about 190 cities of about 135 peoples. Persia is one empire of
+more than forty cities from the Nile to Bactria, Egypt included, as it was.
+Carthage holds North Africa, Sardinia and Ibiza. Most other peoples hold
+one city: Greek cities, Celtic, Germanic, Iberian and Balkan tribes, steppe
+peoples, Numidians, Arabs.
 Epirus as a power, Ptolemaic Egypt and the successor kingdoms emerge around
 300 BC through scripted events.
 
@@ -593,21 +622,30 @@ non-aggression, demands, war and peace terms.
 Every faction but Rome is run by the computer, through the same commands
 the player uses. Each turn a computer faction:
 
-- **Decides on war.** When it is at peace with everyone, it may declare war
-  on a neighbor (a faction with a settlement within 14 hexes of one of its
-  own) it is at least as strong as: a 4% chance a turn *(tune)*,
-  and never on the player in the first 12 turns. It makes peace with another
-  computer faction after 8 turns of war if it is the weaker.
-- **Builds.** It keeps 3 units at peace and 6 at war, and otherwise adds
-  districts and buildings.
+- **Decides on war.** When it is at peace with everyone, it has a 1% chance
+  a turn *(tune)* to look for a war, scaled by its people's aggression
+  (Persia 10%, Carthage 50%, others 100% of that chance). It then declares
+  war on the weakest neighbor it is at least as strong as. A neighbor is a
+  faction with a settlement within 14 hexes of one of its own that can be
+  reached over land: there are no fleets yet, so nobody goes to war across
+  the sea. It never attacks the player in the first 12 turns. It makes peace
+  with another computer faction after 8 turns of war if it is the weaker.
+- **Builds.** It keeps 3 units at peace and 6 at war, plus 1 and 2 more for
+  each city after its first, raised from its own rosters, and otherwise
+  adds districts and buildings.
 - **Moves.** A stack attacks an enemy near one of its settlements if the
   odds favor it. Its largest stack also goes after enemies farther away and
   marches on the nearest enemy settlement: it storms a garrison it can beat
   and camps next to one it cannot, to besiege it. No stack marches abroad
   while an enemy it cannot beat stands near home. Other stacks go home.
+  Armies ignore targets more than 30 hexes away or across the sea, and give
+  up on a route after looking at 2,500 hexes, which keeps a turn of the
+  whole world at about a sixth of a second.
 
 Whole games run without a window: the computer can play Rome as well, and
-the same seed always gives the same game.
+the same seed always gives the same game. The scenario
+`data/scenarios/509bc_italy.json` sets up Italy and Sicily alone, for tests
+and quick games.
 
 ### The incorporation ladder
 

@@ -11,8 +11,10 @@ const AI := preload("res://src/sim/ai.gd")
 
 
 # A whole game with no human: the computer plays Rome as well.
-func _play(random_seed: int, turns: int) -> GameState:
-	var state := Campaign.new_campaign(random_seed)
+# Long games are played on Italy alone, which takes a fraction of the time
+# of the whole map.
+func _play(random_seed: int, turns: int, scenario: String = "res://data/scenarios/509bc_italy.json") -> GameState:
+	var state := Campaign.new_campaign(random_seed, scenario)
 	for i in turns:
 		AI.run_faction(state, "rome")
 		state.end_turn()

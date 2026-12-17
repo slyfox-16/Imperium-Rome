@@ -28,6 +28,7 @@ const Population := preload("res://src/sim/population.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
 const Senate := preload("res://src/sim/senate.gd")
 const Reforms := preload("res://src/sim/reforms.gd")
+const Rosters := preload("res://src/sim/rosters.gd")
 const Events := preload("res://src/sim/events.gd")
 const RepublicPanel := preload("res://src/ui/republic_panel.gd")
 
@@ -626,11 +627,13 @@ func _fill_city(state: RefCounted, city: Dictionary, placing: String) -> void:
 				blocked = "already has this district" if city["districts"].has(id) or _is_queued(city, kind, id) else ""
 			else:
 				blocked = Cities.queue_error(state, city, item)
-			if blocked.begins_with("already") or (kind == "unit" and Reforms.unit_error(state, city["owner"], id) != ""):
+			if blocked.begins_with("already") or (kind == "unit" and (Reforms.unit_error(state, city["owner"], id) != "" or Rosters.unit_error(state, city, id) != "")):
 				continue
 			var button := _button("%s (%d)" % [table[id]["name"], table[id]["cost"]], func() -> void: build_requested.emit(item))
 			button.disabled = blocked != ""
 			button.tooltip_text = _item_tooltip(kind, table[id], blocked)
+			if kind == "unit" and not Rosters.is_own(city["owner"], id):
+				button.tooltip_text = button.tooltip_text.replace("Raised from %d %s." % [int(table[id].get("headcount", 0)), table[id].get("class", "")], "Auxiliaries of this land, raised from %d foreigners." % int(table[id].get("headcount", 0)))
 			choices.add_child(button)
 	# The list can be long: it scrolls instead of running off the screen.
 	var scroll := ScrollContainer.new()

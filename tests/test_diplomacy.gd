@@ -11,7 +11,8 @@ func test_everyone_starts_at_peace() -> void:
 	expect_eq(Diplomacy.status(state, "rome", "clusium"), "peace", "peace")
 	expect_true(not Diplomacy.at_war(state, "rome", "clusium"), "not at war")
 	expect_true(not Diplomacy.at_war(state, "rome", "rome"), "never with yourself")
-	expect_eq(Diplomacy.factions(state).size(), 11, "eleven peoples on the map")
+	expect_true(Diplomacy.factions(state).size() > 120, "well over a hundred peoples on the map")
+	expect_eq(Diplomacy.factions(Campaign.new_campaign(1, "res://data/scenarios/509bc_italy.json")).size(), 11, "eleven in the Italy scenario")
 	expect_true(Diplomacy.strength(state, "rome") > Diplomacy.strength(state, "elea"), "Rome starts stronger than Elea")
 
 

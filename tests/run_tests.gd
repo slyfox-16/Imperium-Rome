@@ -30,10 +30,13 @@ func _init() -> void:
 				continue
 			suite.failures.clear()
 			suite.checks = 0
+			var started := Time.get_ticks_msec()
 			suite.call(method_name)
+			var took := Time.get_ticks_msec() - started
 			checks += suite.checks
 			if suite.failures.is_empty():
-				print("ok    %s.%s" % [file, method_name])
+				# Tests that take over a second say so, to keep the suite quick.
+				print("ok    %s.%s%s" % [file, method_name, "" if took < 1000 else "   (%d ms)" % took])
 			else:
 				failures += suite.failures.size()
 				for message in suite.failures:

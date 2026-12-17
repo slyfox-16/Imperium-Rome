@@ -126,7 +126,7 @@ func test_deeds_in_play_earn_boosts() -> void:
 
 
 func test_computer_players_research_and_progress_survives_saving() -> void:
-	var state := Campaign.new_campaign(9)
+	var state := Campaign.new_campaign(9, "res://data/scenarios/509bc_italy.json")
 	for i in 40:
 		AI.run_faction(state, "rome")
 		state.end_turn()

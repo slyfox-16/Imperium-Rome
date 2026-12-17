@@ -45,13 +45,14 @@ static func trade_routes(state: RefCounted, city: Dictionary) -> Array:
 	if city["buildings"].has("market"):
 		slots += 1
 	var options: Array = []
+	var reach: int = Content.rule("trade_range")
+	var here: Vector2i = city["hex"]
 	for id in state.cities:
 		var other: Dictionary = state.cities[id]
-		if id == city["id"] or Diplomacy.at_war(state, city["owner"], other["owner"]):
+		var distance := Hex.distance(here, other["hex"])
+		if distance > reach or id == city["id"] or Diplomacy.at_war(state, city["owner"], other["owner"]):
 			continue
-		var distance := Hex.distance(city["hex"], other["hex"])
-		if distance <= Content.rule("trade_range"):
-			options.append([distance, id])
+		options.append([distance, id])
 	options.sort()
 	var routes: Array = []
 	for entry in options.slice(0, slots):
