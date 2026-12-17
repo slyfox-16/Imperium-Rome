@@ -165,7 +165,8 @@ All numbers are *(tune)* and live in `data/rules.json`, `data/terrain.json`,
   1 culture and 6 public order. Each citizen gives 1 wealth and 1 science and
   costs 1 public order. Buildings add their own yields.
 - **Growth.** Each citizen eats 2 food. The surplus is stored, and at
-  10 + 5 per citizen stored the city gains a citizen. A city that cannot feed
+  10 + 5 per citizen + the square of the citizens stored the city gains a
+  citizen, so large cities grow slowly. A city that cannot feed
   itself loses one.
 - **Stockpiles.** Wealth, science, culture and favor from all of a faction's
   cities pile up each turn. Public order is a level, not an income; its
@@ -328,8 +329,9 @@ Both trees include boosts: a concrete deed that halves a node's cost, such as
   it builds on. Both are tested.
 
 The trees run from the early Republic to the high Empire: 30 technologies
-(6,360 science in all) and 26 culture nodes (6,010 culture). Costs are first
-guesses *(tune)*.
+(about 61,000 science in all) and 26 culture nodes (about 60,000 culture).
+Costs rise steeply by era so that the late nodes need an empire's worth of
+cities. They are first guesses *(tune)*.
 
 **Technology**, by line:
 
@@ -895,6 +897,10 @@ screen shows the list with both dates.
   seen and not the size of the map.
 - **Everything in `src/sim/` is tested** headless, and the AI can play whole
   games without a window for balance checks.
+- **Balance games.** `tools/balance/run_games.gd` plays whole games with
+  every power run by the computer and prints a report: turn time, wars,
+  powers left, city sizes, treasuries, nodes known and which powers
+  collapsed. See `tools/balance/README.md`.
 
 ## 14. Build order
 

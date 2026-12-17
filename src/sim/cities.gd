@@ -198,7 +198,8 @@ static func food_surplus(state: RefCounted, city: Dictionary) -> int:
 
 ## Food a city must store to gain a citizen.
 static func growth_threshold(city: Dictionary) -> int:
-	return Content.rule("growth_base") + Content.rule("growth_per_citizen") * int(city["population"])
+	var citizens := int(city["population"])
+	return Content.rule("growth_base") + Content.rule("growth_per_citizen") * citizens + Content.rule("growth_per_citizen_squared") * citizens * citizens
 
 
 ## Production needed for a queue item, or -1 when it is unknown.

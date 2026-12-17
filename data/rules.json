@@ -13,6 +13,7 @@
 	"food_per_citizen": 2,
 	"growth_base": 10,
 	"growth_per_citizen": 5,
+	"growth_per_citizen_squared": 1,
 	"city_centre_min_yields": {
 		"food": 2,
 		"production": 1

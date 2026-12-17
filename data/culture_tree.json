@@ -94,7 +94,7 @@
 	},
 	"latin_rights": {
 		"name": "Latin rights",
-		"cost": 90,
+		"cost": 270,
 		"requires": [
 			"census"
 		],
@@ -111,7 +111,7 @@
 	},
 	"drama": {
 		"name": "Drama",
-		"cost": 100,
+		"cost": 300,
 		"requires": [
 			"public_games"
 		],
@@ -132,7 +132,7 @@
 	},
 	"civil_law": {
 		"name": "Civil law",
-		"cost": 120,
+		"cost": 360,
 		"requires": [
 			"senate_procedure"
 		],
@@ -149,7 +149,7 @@
 	},
 	"greek_learning": {
 		"name": "Greek learning",
-		"cost": 130,
+		"cost": 390,
 		"requires": [
 			"sacred_law"
 		],
@@ -167,7 +167,7 @@
 	},
 	"colonies": {
 		"name": "Colonies",
-		"cost": 110,
+		"cost": 330,
 		"requires": [
 			"clientela",
 			"census"
@@ -185,7 +185,7 @@
 	},
 	"pontifical_college": {
 		"name": "Pontifical college",
-		"cost": 140,
+		"cost": 420,
 		"requires": [
 			"sacred_law",
 			"triumphal_rites"
@@ -202,7 +202,7 @@
 	},
 	"rhetoric": {
 		"name": "Rhetoric",
-		"cost": 200,
+		"cost": 1200,
 		"requires": [
 			"greek_learning",
 			"civil_law"
@@ -219,7 +219,7 @@
 	},
 	"gladiatorial_games": {
 		"name": "Gladiatorial games",
-		"cost": 220,
+		"cost": 1320,
 		"requires": [
 			"drama"
 		],
@@ -237,7 +237,7 @@
 	},
 	"provincial_administration": {
 		"name": "Provincial administration",
-		"cost": 240,
+		"cost": 1440,
 		"requires": [
 			"latin_rights",
 			"civil_law"
@@ -254,7 +254,7 @@
 	},
 	"grain_dole": {
 		"name": "Grain dole",
-		"cost": 230,
+		"cost": 1380,
 		"requires": [
 			"colonies",
 			"census"
@@ -272,7 +272,7 @@
 	},
 	"historiography": {
 		"name": "Historiography",
-		"cost": 260,
+		"cost": 1560,
 		"requires": [
 			"rhetoric"
 		],
@@ -289,7 +289,7 @@
 	},
 	"chariot_racing": {
 		"name": "Chariot racing",
-		"cost": 320,
+		"cost": 3200,
 		"requires": [
 			"gladiatorial_games"
 		],
@@ -307,7 +307,7 @@
 	},
 	"imperial_cult": {
 		"name": "Imperial cult",
-		"cost": 340,
+		"cost": 3400,
 		"requires": [
 			"pontifical_college",
 			"provincial_administration"
@@ -326,7 +326,7 @@
 	},
 	"golden_age_poetry": {
 		"name": "Golden age poetry",
-		"cost": 360,
+		"cost": 3600,
 		"requires": [
 			"historiography"
 		],
@@ -342,7 +342,7 @@
 	},
 	"praetorian_guard": {
 		"name": "Praetorian guard",
-		"cost": 380,
+		"cost": 3800,
 		"requires": [
 			"provincial_administration"
 		],
@@ -360,7 +360,7 @@
 	},
 	"provincial_citizenship": {
 		"name": "Citizenship for the provinces",
-		"cost": 400,
+		"cost": 4000,
 		"requires": [
 			"latin_rights",
 			"grain_dole"
@@ -377,7 +377,7 @@
 	},
 	"jurisprudence": {
 		"name": "Jurisprudence",
-		"cost": 480,
+		"cost": 7200,
 		"requires": [
 			"civil_law",
 			"golden_age_poetry"
@@ -395,7 +395,7 @@
 	},
 	"child_support": {
 		"name": "Child support",
-		"cost": 520,
+		"cost": 7800,
 		"requires": [
 			"grain_dole",
 			"provincial_citizenship"
@@ -412,7 +412,7 @@
 	},
 	"second_sophistic": {
 		"name": "Love of Greece",
-		"cost": 560,
+		"cost": 8400,
 		"requires": [
 			"golden_age_poetry",
 			"imperial_cult"
@@ -430,7 +430,7 @@
 	},
 	"roman_peace": {
 		"name": "Roman peace",
-		"cost": 620,
+		"cost": 9300,
 		"requires": [
 			"jurisprudence",
 			"child_support"

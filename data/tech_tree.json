@@ -132,7 +132,7 @@
 	},
 	"road_building": {
 		"name": "Road building",
-		"cost": 90,
+		"cost": 270,
 		"requires": [
 			"masonry"
 		],
@@ -148,7 +148,7 @@
 	},
 	"shipbuilding": {
 		"name": "Shipbuilding",
-		"cost": 90,
+		"cost": 270,
 		"requires": [
 			"iron_working"
 		],
@@ -164,7 +164,7 @@
 	},
 	"siegecraft": {
 		"name": "Siegecraft",
-		"cost": 110,
+		"cost": 330,
 		"requires": [
 			"iron_working",
 			"masonry"
@@ -181,7 +181,7 @@
 	},
 	"archery_drill": {
 		"name": "Archery drill",
-		"cost": 100,
+		"cost": 300,
 		"requires": [
 			"sling_drill"
 		],
@@ -199,7 +199,7 @@
 	},
 	"aqueducts": {
 		"name": "Aqueducts",
-		"cost": 130,
+		"cost": 390,
 		"requires": [
 			"masonry"
 		],
@@ -217,7 +217,7 @@
 	},
 	"olive_and_vine": {
 		"name": "Olive and vine",
-		"cost": 120,
+		"cost": 360,
 		"requires": [
 			"two_field_farming"
 		],
@@ -234,7 +234,7 @@
 	},
 	"banking": {
 		"name": "Banking",
-		"cost": 150,
+		"cost": 450,
 		"requires": [
 			"coinage"
 		],
@@ -252,7 +252,7 @@
 	},
 	"concrete": {
 		"name": "Concrete",
-		"cost": 200,
+		"cost": 1200,
 		"requires": [
 			"aqueducts",
 			"road_building"
@@ -274,7 +274,7 @@
 	},
 	"field_medicine": {
 		"name": "Field medicine",
-		"cost": 180,
+		"cost": 1080,
 		"requires": [
 			"road_building"
 		],
@@ -290,7 +290,7 @@
 	},
 	"arms_workshops": {
 		"name": "Arms workshops",
-		"cost": 220,
+		"cost": 1320,
 		"requires": [
 			"siegecraft",
 			"banking"
@@ -309,7 +309,7 @@
 	},
 	"latifundia": {
 		"name": "Great estates",
-		"cost": 220,
+		"cost": 1320,
 		"requires": [
 			"olive_and_vine"
 		],
@@ -326,7 +326,7 @@
 	},
 	"harbor_works": {
 		"name": "Harbor works",
-		"cost": 240,
+		"cost": 1440,
 		"requires": [
 			"shipbuilding",
 			"concrete"
@@ -346,7 +346,7 @@
 	},
 	"torsion_artillery": {
 		"name": "Torsion artillery",
-		"cost": 260,
+		"cost": 1560,
 		"requires": [
 			"siegecraft",
 			"archery_drill"
@@ -363,7 +363,7 @@
 	},
 	"sewer_building": {
 		"name": "Sewer building",
-		"cost": 320,
+		"cost": 3200,
 		"requires": [
 			"concrete"
 		],
@@ -381,7 +381,7 @@
 	},
 	"state_post": {
 		"name": "State post",
-		"cost": 340,
+		"cost": 3400,
 		"requires": [
 			"road_building",
 			"banking"
@@ -399,7 +399,7 @@
 	},
 	"military_logistics": {
 		"name": "Military logistics",
-		"cost": 360,
+		"cost": 3600,
 		"requires": [
 			"field_medicine",
 			"arms_workshops"
@@ -416,7 +416,7 @@
 	},
 	"glassblowing": {
 		"name": "Glassblowing",
-		"cost": 380,
+		"cost": 3800,
 		"requires": [
 			"harbor_works"
 		],
@@ -432,7 +432,7 @@
 	},
 	"water_mills": {
 		"name": "Water mills",
-		"cost": 400,
+		"cost": 4000,
 		"requires": [
 			"latifundia",
 			"concrete"
@@ -449,7 +449,7 @@
 	},
 	"heavy_cavalry": {
 		"name": "Heavy cavalry",
-		"cost": 480,
+		"cost": 7200,
 		"requires": [
 			"military_logistics",
 			"horse_breeding"
@@ -468,7 +468,7 @@
 	},
 	"frontier_works": {
 		"name": "Frontier works",
-		"cost": 520,
+		"cost": 7800,
 		"requires": [
 			"torsion_artillery",
 			"concrete"
@@ -485,7 +485,7 @@
 	},
 	"great_harbors": {
 		"name": "Great harbors",
-		"cost": 560,
+		"cost": 8400,
 		"requires": [
 			"glassblowing"
 		],
@@ -504,7 +504,7 @@
 	},
 	"engineering_corps": {
 		"name": "Engineering corps",
-		"cost": 600,
+		"cost": 9000,
 		"requires": [
 			"frontier_works",
 			"water_mills"
