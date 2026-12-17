@@ -65,5 +65,84 @@
 		"yields": {
 			"wealth": 4
 		}
+	},
+	"basilica": {
+		"name": "Basilica",
+		"district": "forum",
+		"cost": 70,
+		"yields": {
+			"wealth": 2,
+			"culture": 2
+		}
+	},
+	"library": {
+		"name": "Library",
+		"district": "forum",
+		"cost": 60,
+		"yields": {
+			"science": 3
+		}
+	},
+	"fabrica": {
+		"name": "Fabrica",
+		"district": "military_camp",
+		"cost": 80,
+		"yields": {
+			"production": 3
+		}
+	},
+	"public_baths": {
+		"name": "Public baths",
+		"district": "aqueduct",
+		"cost": 70,
+		"yields": {
+			"public_order": 2,
+			"culture": 1
+		}
+	},
+	"sewers": {
+		"name": "Sewers",
+		"district": "aqueduct",
+		"cost": 60,
+		"yields": {
+			"food": 2,
+			"public_order": 1
+		}
+	},
+	"theatre": {
+		"name": "Theatre",
+		"district": "theatre_quarter",
+		"cost": 60,
+		"yields": {
+			"culture": 3,
+			"public_order": 1
+		}
+	},
+	"amphitheatre": {
+		"name": "Amphitheatre",
+		"district": "theatre_quarter",
+		"cost": 100,
+		"yields": {
+			"culture": 2,
+			"public_order": 3
+		}
+	},
+	"circus": {
+		"name": "Circus",
+		"district": "theatre_quarter",
+		"cost": 120,
+		"yields": {
+			"public_order": 3,
+			"wealth": 2
+		}
+	},
+	"augusteum": {
+		"name": "Temple of the imperial cult",
+		"district": "temple_precinct",
+		"cost": 110,
+		"yields": {
+			"favor": 4,
+			"public_order": 2
+		}
 	}
 }

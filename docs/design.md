@@ -317,14 +317,55 @@ Both trees include boosts: a concrete deed that halves a node's cost, such as
 - Each faction learns for itself. Computer factions work on the cheapest
   node open to them.
 
-First tech branches: sling drill (slingers) then iron working (armory);
-horse breeding (cavalry); weights and measures (market) then, with iron
-working, coinage (mint); grain storage (granary) then two-field farming
-(+1 food in every city).
+- A node may also carry a `bonus` that other rules ask for through
+  `Trees.bonus`: `moves_at_home` (movement for an army that starts its turn
+  in its owner's land), `sea_moves`, `siege_attrition` (extra health a
+  besieged garrison loses), `heal` and `upkeep_percent`.
+- Deeds that count toward boosts: districts and buildings built, battles
+  won, settlements taken, the largest city's population, alliances formed,
+  trade agreements made and triumphs held.
+- Every node gives something concrete, and no node costs less than a node
+  it builds on. Both are tested.
 
-First culture branches: sacred law (temple) then public games (+1 culture
-and +1 public order in every city); senate procedure (curia) then census
-(+2 wealth in every city); triumphal rites (+1 favor in every city).
+The trees run from the early Republic to the high Empire: 30 technologies
+(6,360 science in all) and 26 culture nodes (6,010 culture). Costs are first
+guesses *(tune)*.
+
+**Technology**, by line:
+
+- *War*: sling drill (slingers), archery drill (sagittarii), iron working
+  (armory), siegecraft and torsion artillery and the engineering corps
+  (harder sieges), field medicine (healing), arms workshops (fabrica),
+  military logistics (upkeep -15%), heavy cavalry (equites cataphractarii),
+  frontier works (public order).
+- *Building*: masonry (production), road building (+1 movement at home),
+  aqueducts (the aqueduct district), concrete (public baths), sewer building
+  (sewers), water mills (production).
+- *Farming*: grain storage (granary), two-field farming, olive and vine,
+  great estates (food and wealth).
+- *Trade and the sea*: weights and measures (market), coinage (mint),
+  banking (basilica), state post, shipbuilding, harbor works and great
+  harbors (+2 movement at sea each), glassblowing (wealth).
+
+**Culture**, by line:
+
+- *Religion*: sacred law (temple), triumphal rites, pontifical college
+  (favor), imperial cult (temple of the imperial cult).
+- *Shows*: public games, drama (the theatre quarter and the theatre),
+  gladiatorial games (amphitheatre), chariot racing (circus).
+- *Law and rule*: senate procedure (curia), census, civil law, latin
+  rights, provincial administration, jurisprudence (wealth and order),
+  praetorian guard (praetorian cohorts), Roman peace (upkeep -10%).
+- *Letters*: Greek learning (library), rhetoric, historiography, golden age
+  poetry, love of Greece (culture and science).
+- *People*: patrons and clients, colonies, grain dole, citizenship for the
+  provinces, child support (food and public order).
+
+New with the full trees: districts **aqueduct** (public baths, sewers) and
+**theatre quarter** (theatre, amphitheatre, circus); buildings basilica and
+library in the forum, fabrica in the military camp, temple of the imperial
+cult in the temple precinct; units sagittarii, praetorian cohort and equites
+cataphractarii.
 
 ## 7. Armies and combat
 

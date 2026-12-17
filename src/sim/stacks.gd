@@ -16,6 +16,7 @@ const Content := preload("res://src/sim/content.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Population := preload("res://src/sim/population.gd")
+const Trees := preload("res://src/sim/trees.gd")
 
 
 ## Adds a stack and returns its id, or -1 when the hex cannot take it.
@@ -87,8 +88,12 @@ static func refresh_moves(state: RefCounted) -> void:
 	var slowed: int = Content.rule("winter_move_penalty") if state.season() == "winter" else 0
 	var ids: Array = state.stacks.keys()
 	ids.sort()
+	var learned := {}
 	for id in ids:
 		var stack: Dictionary = state.stacks[id]
+		if not learned.has(stack["owner"]):
+			learned[stack["owner"]] = {"heal": Trees.bonus(state, stack["owner"], "heal"), "sea_moves": Trees.bonus(state, stack["owner"], "sea_moves"), "moves_at_home": Trees.bonus(state, stack["owner"], "moves_at_home")}
+		var known: Dictionary = learned[stack["owner"]]
 		var at_home: bool = state.map.owner_at(stack["hex"]) == stack["owner"]
 		var heal := Content.rule("heal_at_home") if at_home else Content.rule("heal_abroad")
 		var region: String = state.map.region_at(stack["hex"])
@@ -102,8 +107,13 @@ static func refresh_moves(state: RefCounted) -> void:
 		var afloat: bool = not state.map.is_land(stack["hex"])
 		if afloat:
 			heal = 0
+		elif heal > 0:
+			heal += int(known["heal"])
+		# What its owner has learned: faster ships, and roads at home.
+		var sea_moves: int = Content.rule("sea_moves") + int(known["sea_moves"]) if afloat else 0
+		var road := int(known["moves_at_home"]) if at_home and not afloat else 0
 		for unit in stack["units"]:
-			unit["moves_left"] = Content.rule("sea_moves") if afloat else maxi(1, int(Content.units()[unit["type"]]["moves"]) - slowed)
+			unit["moves_left"] = sea_moves if afloat else maxi(1, int(Content.units()[unit["type"]]["moves"]) - slowed + road)
 			if int(unit.get("supplies", 1)) > 0 or Content.units()[unit["type"]].has("carries"):
 				unit["health"] = int(unit["health"]) + Population.replace_losses(state, stack["owner"], unit, heal)
 

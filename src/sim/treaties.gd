@@ -74,6 +74,8 @@ static func agree_trade(state: RefCounted, asker: String, faction: String) -> Di
 	if error != "":
 		return {"ok": false, "error": error}
 	Diplomacy.treaty_for(state, asker, faction)["trade"] = state.turn
+	Diplomacy.Trees.record(state, asker, "trade_agreed")
+	Diplomacy.Trees.record(state, faction, "trade_agreed")
 	state.add_log("%s and %s agreed to trade." % [Diplomacy.name_of(asker), Diplomacy.name_of(faction)])
 	return {"ok": true, "error": ""}
 

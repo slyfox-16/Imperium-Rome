@@ -115,5 +115,409 @@
 			"text": "Build a market"
 		},
 		"note": "Struck bronze replaces rough lumps weighed at every sale."
+	},
+	"masonry": {
+		"name": "Masonry",
+		"cost": 35,
+		"requires": [],
+		"city_yields": {
+			"production": 1
+		},
+		"boost": {
+			"event": "district_built:temple_precinct",
+			"count": 1,
+			"text": "Build a temple precinct"
+		},
+		"note": "Squared tufa blocks for walls, platforms and drains."
+	},
+	"road_building": {
+		"name": "Road building",
+		"cost": 90,
+		"requires": [
+			"masonry"
+		],
+		"bonus": {
+			"moves_at_home": 1
+		},
+		"boost": {
+			"event": "settlement_captured",
+			"count": 1,
+			"text": "Take a settlement"
+		},
+		"note": "Paved, drained roads laid straight from the city to its colonies."
+	},
+	"shipbuilding": {
+		"name": "Shipbuilding",
+		"cost": 90,
+		"requires": [
+			"iron_working"
+		],
+		"bonus": {
+			"sea_moves": 2
+		},
+		"boost": {
+			"event": "trade_agreed",
+			"count": 1,
+			"text": "Make a trade agreement"
+		},
+		"note": "Yards that can turn out a fleet of galleys in a season."
+	},
+	"siegecraft": {
+		"name": "Siegecraft",
+		"cost": 110,
+		"requires": [
+			"iron_working",
+			"masonry"
+		],
+		"bonus": {
+			"siege_attrition": 3
+		},
+		"boost": {
+			"event": "settlement_captured",
+			"count": 2,
+			"text": "Take 2 settlements"
+		},
+		"note": "Rams, mantlets and lines of circumvallation."
+	},
+	"archery_drill": {
+		"name": "Archery drill",
+		"cost": 100,
+		"requires": [
+			"sling_drill"
+		],
+		"unlocks": {
+			"unit": [
+				"sagittarii"
+			]
+		},
+		"boost": {
+			"event": "battle_won",
+			"count": 3,
+			"text": "Win 3 battles"
+		},
+		"note": "Bowmen trained to shoot in volleys behind the line."
+	},
+	"aqueducts": {
+		"name": "Aqueducts",
+		"cost": 130,
+		"requires": [
+			"masonry"
+		],
+		"unlocks": {
+			"district": [
+				"aqueduct"
+			]
+		},
+		"boost": {
+			"event": "population",
+			"count": 6,
+			"text": "Reach 6 citizens in a city"
+		},
+		"note": "Channels that bring spring water to the city over many miles."
+	},
+	"olive_and_vine": {
+		"name": "Olive and vine",
+		"cost": 120,
+		"requires": [
+			"two_field_farming"
+		],
+		"city_yields": {
+			"food": 1,
+			"wealth": 1
+		},
+		"boost": {
+			"event": "building_built:granary",
+			"count": 2,
+			"text": "Build 2: granary"
+		},
+		"note": "Cash crops planted alongside the grain."
+	},
+	"banking": {
+		"name": "Banking",
+		"cost": 150,
+		"requires": [
+			"coinage"
+		],
+		"unlocks": {
+			"building": [
+				"basilica"
+			]
+		},
+		"boost": {
+			"event": "building_built:mint",
+			"count": 1,
+			"text": "Build a mint"
+		},
+		"note": "Money changers and lenders set up their tables in the forum."
+	},
+	"concrete": {
+		"name": "Concrete",
+		"cost": 200,
+		"requires": [
+			"aqueducts",
+			"road_building"
+		],
+		"unlocks": {
+			"building": [
+				"public_baths"
+			]
+		},
+		"city_yields": {
+			"production": 1
+		},
+		"boost": {
+			"event": "district_built:aqueduct",
+			"count": 1,
+			"text": "Build an aqueduct"
+		},
+		"note": "Lime and volcanic sand that sets hard, even under water."
+	},
+	"field_medicine": {
+		"name": "Field medicine",
+		"cost": 180,
+		"requires": [
+			"road_building"
+		],
+		"bonus": {
+			"heal": 5
+		},
+		"boost": {
+			"event": "battle_won",
+			"count": 6,
+			"text": "Win 6 battles"
+		},
+		"note": "Surgeons and a hospital tent in every camp."
+	},
+	"arms_workshops": {
+		"name": "Arms workshops",
+		"cost": 220,
+		"requires": [
+			"siegecraft",
+			"banking"
+		],
+		"unlocks": {
+			"building": [
+				"fabrica"
+			]
+		},
+		"boost": {
+			"event": "building_built:armory",
+			"count": 2,
+			"text": "Build 2: armory"
+		},
+		"note": "State workshops that turn out arms to one pattern."
+	},
+	"latifundia": {
+		"name": "Great estates",
+		"cost": 220,
+		"requires": [
+			"olive_and_vine"
+		],
+		"city_yields": {
+			"food": 1,
+			"wealth": 1
+		},
+		"boost": {
+			"event": "population",
+			"count": 8,
+			"text": "Reach 8 citizens in a city"
+		},
+		"note": "Large estates worked for the market."
+	},
+	"harbor_works": {
+		"name": "Harbor works",
+		"cost": 240,
+		"requires": [
+			"shipbuilding",
+			"concrete"
+		],
+		"city_yields": {
+			"wealth": 1
+		},
+		"bonus": {
+			"sea_moves": 2
+		},
+		"boost": {
+			"event": "trade_agreed",
+			"count": 2,
+			"text": "Make 2 trade agreements"
+		},
+		"note": "Moles, quays and lighthouses of concrete."
+	},
+	"torsion_artillery": {
+		"name": "Torsion artillery",
+		"cost": 260,
+		"requires": [
+			"siegecraft",
+			"archery_drill"
+		],
+		"bonus": {
+			"siege_attrition": 4
+		},
+		"boost": {
+			"event": "settlement_captured",
+			"count": 5,
+			"text": "Take 5 settlements"
+		},
+		"note": "Ballistae and catapults powered by twisted sinew."
+	},
+	"sewer_building": {
+		"name": "Sewer building",
+		"cost": 320,
+		"requires": [
+			"concrete"
+		],
+		"unlocks": {
+			"building": [
+				"sewers"
+			]
+		},
+		"boost": {
+			"event": "building_built:public_baths",
+			"count": 1,
+			"text": "Build a public baths"
+		},
+		"note": "Vaulted drains that carry the waste of a great city to the river."
+	},
+	"state_post": {
+		"name": "State post",
+		"cost": 340,
+		"requires": [
+			"road_building",
+			"banking"
+		],
+		"city_yields": {
+			"science": 1,
+			"wealth": 1
+		},
+		"boost": {
+			"event": "trade_agreed",
+			"count": 3,
+			"text": "Make 3 trade agreements"
+		},
+		"note": "Relays of horses and way stations for couriers along the roads."
+	},
+	"military_logistics": {
+		"name": "Military logistics",
+		"cost": 360,
+		"requires": [
+			"field_medicine",
+			"arms_workshops"
+		],
+		"bonus": {
+			"upkeep_percent": -15
+		},
+		"boost": {
+			"event": "battle_won",
+			"count": 10,
+			"text": "Win 10 battles"
+		},
+		"note": "Fixed depots, standard rations and a paymaster for every legion."
+	},
+	"glassblowing": {
+		"name": "Glassblowing",
+		"cost": 380,
+		"requires": [
+			"harbor_works"
+		],
+		"city_yields": {
+			"wealth": 2
+		},
+		"boost": {
+			"event": "building_built:basilica",
+			"count": 2,
+			"text": "Build 2: basilica"
+		},
+		"note": "Blown glass cheap enough for every table, and a trade to match."
+	},
+	"water_mills": {
+		"name": "Water mills",
+		"cost": 400,
+		"requires": [
+			"latifundia",
+			"concrete"
+		],
+		"city_yields": {
+			"production": 2
+		},
+		"boost": {
+			"event": "building_built:fabrica",
+			"count": 1,
+			"text": "Build a fabrica"
+		},
+		"note": "Wheels that grind grain and saw stone without men or oxen."
+	},
+	"heavy_cavalry": {
+		"name": "Heavy cavalry",
+		"cost": 480,
+		"requires": [
+			"military_logistics",
+			"horse_breeding"
+		],
+		"unlocks": {
+			"unit": [
+				"equites_cataphractarii"
+			]
+		},
+		"boost": {
+			"event": "battle_won",
+			"count": 15,
+			"text": "Win 15 battles"
+		},
+		"note": "Armored lancers on armored horses, learned from the East."
+	},
+	"frontier_works": {
+		"name": "Frontier works",
+		"cost": 520,
+		"requires": [
+			"torsion_artillery",
+			"concrete"
+		],
+		"city_yields": {
+			"public_order": 2
+		},
+		"boost": {
+			"event": "settlement_captured",
+			"count": 8,
+			"text": "Take 8 settlements"
+		},
+		"note": "Walls, forts and watchtowers along the edge of the empire."
+	},
+	"great_harbors": {
+		"name": "Great harbors",
+		"cost": 560,
+		"requires": [
+			"glassblowing"
+		],
+		"city_yields": {
+			"food": 1
+		},
+		"bonus": {
+			"sea_moves": 2
+		},
+		"boost": {
+			"event": "trade_agreed",
+			"count": 4,
+			"text": "Make 4 trade agreements"
+		},
+		"note": "Artificial basins that shelter the grain fleets in any weather."
+	},
+	"engineering_corps": {
+		"name": "Engineering corps",
+		"cost": 600,
+		"requires": [
+			"frontier_works",
+			"water_mills"
+		],
+		"bonus": {
+			"siege_attrition": 3,
+			"moves_at_home": 1
+		},
+		"boost": {
+			"event": "building_built:sewers",
+			"count": 2,
+			"text": "Build 2: sewers"
+		},
+		"note": "Legionary surveyors and builders who bridge rivers and cut through hills."
 	}
 }

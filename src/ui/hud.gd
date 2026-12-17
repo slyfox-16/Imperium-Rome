@@ -131,9 +131,6 @@ func _ready() -> void:
 	_battle_panel.visible = false
 	add_child(_battle_panel)
 
-	_tree_panel.theme = theme
-	_tree_panel.add_theme_stylebox_override("panel", box.duplicate())
-	_tree_panel.get_theme_stylebox("panel").bg_color = Color(0.11, 0.1, 0.12, 0.98)
 	_tree_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_tree_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_tree_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -143,11 +140,12 @@ func _ready() -> void:
 
 	# Screens that open over the map and the side panels are not see-through.
 	var solid := box.duplicate()
-	solid.bg_color = Color(0.11, 0.1, 0.12, 0.98)
+	solid.bg_color = Color(0.11, 0.1, 0.12, 1.0)
 	solid.set_content_margin_all(16)
 	var screen_theme := Theme.new()
 	screen_theme.set_stylebox("panel", "PanelContainer", solid)
 	_republic.theme = screen_theme
+	_tree_panel.theme = screen_theme
 	_republic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_republic.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_republic.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -436,14 +434,22 @@ func _fill_tree(state: RefCounted) -> void:
 			var boosted: bool = mine["boosted"].has(id)
 			var price := "%d %s" % [Trees.cost(state, state.player, tree, id), pool]
 			var button := _button("%s\n%s%s\n%s" % [node["name"], price, " (halved)" if boosted else "", status], func() -> void: research_requested.emit(tree, id))
-			button.custom_minimum_size = Vector2(230, 0)
+			button.custom_minimum_size = Vector2(196, 0)
 			button.disabled = not open.has(id)
 			button.tooltip_text = _node_tooltip(all, node, boosted)
 			if mine["current"] == id:
 				button.add_theme_color_override("font_color", Color("ffe45c"))
 			column.add_child(button)
 		columns.add_child(column)
-	_tree.add_child(columns)
+	# The full trees are wider and taller than a small window: they scroll.
+	var room: Vector2 = Vector2(get_viewport().get_visible_rect().size) - Vector2(80, 260)
+	var wanted := Vector2(depths.size() * 214, 0)
+	for depth in depths:
+		wanted.y = maxf(wanted.y, by_depth[depth].size() * 92)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(minf(wanted.x, room.x), minf(wanted.y, room.y))
+	scroll.add_child(columns)
+	_tree.add_child(scroll)
 	_tree.add_child(_button("Close", func() -> void: _toggle_tree(tree)))
 
 
@@ -465,6 +471,9 @@ func _node_tooltip(all: Dictionary, node: Dictionary, boosted: bool) -> String:
 		for key in node["city_yields"]:
 			parts.append("%s %s" % [_signed(int(node["city_yields"][key])), YIELD_NAMES[key].to_lower()])
 		lines.append("Every city: %s." % ", ".join(parts))
+	var bonus_text := {"moves_at_home": "%s movement for armies that start the turn in our own land", "sea_moves": "%s movement at sea", "siege_attrition": "A besieged garrison loses %s more health a turn", "heal": "Armies recover %s more health a turn", "upkeep_percent": "Army upkeep %s%%"}
+	for key in node.get("bonus", {}):
+		lines.append((bonus_text[key] % _signed(int(node["bonus"][key]))).replace("loses +", "loses ").replace("recover +", "recover ") + ".")
 	var needs := PackedStringArray()
 	for needed in node["requires"]:
 		needs.append(all[needed]["name"])

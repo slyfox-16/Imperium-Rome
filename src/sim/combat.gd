@@ -237,7 +237,7 @@ static func advance_sieges(state: RefCounted) -> void:
 		if holder != -1:
 			var garrison: Dictionary = state.stacks[holder]
 			for unit in garrison["units"]:
-				var worn := int(unit["health"]) - Content.rule("siege_attrition")
+				var worn := int(unit["health"]) - Content.rule("siege_attrition") - Trees.bonus(state, besieger, "siege_attrition")
 				unit["health"] = mini(int(unit["health"]), maxi(worn, Content.rule("siege_health_floor")))
 		# The camp suffers too: hunger and disease in the siege lines.
 		for hex in Hex.neighbors(place):

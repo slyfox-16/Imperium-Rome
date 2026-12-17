@@ -95,6 +95,19 @@ static func city_bonuses(state: RefCounted, faction: String) -> Array:
 	return result
 
 
+## Sum of a named bonus over a faction's finished nodes, such as "sea_moves".
+## A node's "bonus" dictionary holds these; other rules ask for them here.
+static func bonus(state: RefCounted, faction: String, key: String) -> int:
+	if not state.research.has(faction):
+		return 0
+	var total := 0
+	for tree in TREES:
+		var all := nodes(tree)
+		for node in state.research[faction][tree]["done"]:
+			total += int(all.get(node, {}).get("bonus", {}).get(key, 0))
+	return total
+
+
 ## Counts a deed toward boosts, such as "battle_won". A node whose boost
 ## asks for that deed that many times becomes half price.
 static func record(state: RefCounted, faction: String, event: String, amount: int = 1) -> void:

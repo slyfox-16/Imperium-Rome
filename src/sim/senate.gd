@@ -138,6 +138,7 @@ static func hold_triumph(state: RefCounted, faction: String) -> Dictionary:
 	state.stockpiles[faction]["culture"] += Content.rule("triumph_culture")
 	state.stockpiles[faction]["favor"] += Content.rule("triumph_favor")
 	change_support(state, faction, Content.rule("triumph_support"))
+	Diplomacy.Trees.record(state, faction, "triumph_held")
 	state.add_log("A triumph winds through the streets to the Capitol.")
 	return {"ok": true, "error": ""}
 

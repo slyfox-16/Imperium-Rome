@@ -438,6 +438,14 @@ func _add_district(st: SurfaceTool, at: Vector3, district: String, color: Color)
 			MeshKit.add_box(st, at, 0.34, 0.44, 0.1, stone)
 			MeshKit.add_box(st, at + Vector3(0.0, 0.1, 0.0), 0.24, 0.34, 0.26, stone.darkened(0.05))
 			MeshKit.add_cone(st, at + Vector3(0.0, 0.36, 0.0), 0.44, 0.18, 4, color, color.lightened(0.2), PI / 4.0)
+		"aqueduct":
+			for x in [-0.42, -0.14, 0.14, 0.42]:
+				MeshKit.add_box(st, at + Vector3(x, 0.0, 0.0), 0.05, 0.08, 0.36, stone)
+			MeshKit.add_box(st, at + Vector3(0.0, 0.36, 0.0), 0.5, 0.09, 0.07, stone.darkened(0.05))
+			MeshKit.add_box(st, at + Vector3(0.0, 0.43, 0.0), 0.5, 0.04, 0.02, Color("5fb6e0"))
+		"theatre_quarter":
+			MeshKit.add_cone(st, at, 0.46, 0.2, 12, stone, stone.darkened(0.1), 0.0)
+			MeshKit.add_box(st, at + Vector3(0.0, 0.0, 0.36), 0.4, 0.06, 0.3, color)
 		_:
 			for corner in [Vector2(-0.4, -0.4), Vector2(0.4, -0.4), Vector2(0.4, 0.4), Vector2(-0.4, 0.4)]:
 				MeshKit.add_box(st, at + Vector3(corner.x, 0.0, corner.y), 0.07, 0.07, 0.3, Color("8a6a45"))

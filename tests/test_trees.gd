@@ -8,6 +8,7 @@ const Cities := preload("res://src/sim/cities.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
+const Economy := preload("res://src/sim/economy.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Content := preload("res://src/sim/content.gd")
 const AI := preload("res://src/sim/ai.gd")
@@ -25,13 +26,17 @@ func _state() -> GameState:
 func test_tree_content_is_sound() -> void:
 	for tree in Trees.TREES:
 		var all := Trees.nodes(tree)
-		expect_true(all.size() >= 5, "%s tree has its first branches" % tree)
+		expect_true(all.size() >= 25, "%s tree runs from the early Republic to the high Empire" % tree)
 		for id in all:
 			var node: Dictionary = all[id]
 			expect_true(int(node["cost"]) > 0, "%s has a cost" % id)
 			expect_true(node["boost"]["text"] != "", "%s has a boost" % id)
 			for needed in node["requires"]:
 				expect_true(all.has(needed), "%s requires a node that exists" % id)
+				expect_true(int(all.get(needed, node)["cost"]) <= int(node["cost"]), "%s costs no less than what it builds on" % id)
+			expect_true(node.has("unlocks") or node.has("city_yields") or node.has("bonus"), "%s gives something concrete" % id)
+			for key in node.get("bonus", {}):
+				expect_true(["moves_at_home", "sea_moves", "siege_attrition", "heal", "upkeep_percent"].has(key), "%s gives a bonus the rules know" % id)
 			var tables := {"unit": Content.units(), "building": Content.buildings(), "district": Content.districts()}
 			for kind in node.get("unlocks", {}):
 				for item in node["unlocks"][kind]:
@@ -143,3 +148,54 @@ func _district_site(state: GameState, city_id: int, district: String) -> Vector2
 		if Cities.queue_error(state, state.cities[city_id], {"kind": "district", "id": district, "hex": hex}) == "":
 			return hex
 	return state.cities[city_id]["hex"]
+
+
+func test_every_building_can_be_reached() -> void:
+	var districts := Content.districts()
+	for id in Content.buildings():
+		expect_true(districts.has(Content.buildings()[id]["district"]), "%s stands in a real district" % id)
+	var state := _state()
+	for tree in Trees.TREES:
+		for id in Trees.nodes(tree):
+			Trees.progress(state, "rome", tree)["done"].append(id)
+	for kind in ["building", "district"]:
+		var table: Dictionary = Content.buildings() if kind == "building" else districts
+		for id in table:
+			expect_eq(Trees.locked_by(state, "rome", kind, id), "", "%s is open once everything is known" % id)
+	expect_eq(Trees.locked_by(_state(), "rome", "district", "aqueduct"), "Aqueducts", "the aqueduct waits for its node")
+
+
+func test_a_tree_can_be_finished_in_order() -> void:
+	var state := _state()
+	for tree in Trees.TREES:
+		var guard := 0
+		while not Trees.available(state, "rome", tree).is_empty() and guard < 100:
+			Trees.progress(state, "rome", tree)["done"].append(Trees.available(state, "rome", tree)[0])
+			guard += 1
+		expect_eq(Trees.progress(state, "rome", tree)["done"].size(), Trees.nodes(tree).size(), "every %s node can be reached" % tree)
+
+
+func test_nodes_change_other_rules() -> void:
+	var state := _state()
+	expect_eq(Trees.bonus(state, "rome", "sea_moves"), 0, "nothing learned, nothing gained")
+	var army: int = Stacks.create(state, "rome", Hex.offset_to_axial(2, 2), ["hoplites"])
+	Stacks.refresh_moves(state)
+	expect_eq(int(state.stacks[army]["units"][0]["moves_left"]), 4, "four moves without roads")
+	var upkeep_before: int = Economy.upkeep(state, "rome")
+	Trees.progress(state, "rome", "tech")["done"].append_array(["road_building", "shipbuilding", "harbor_works", "military_logistics"])
+	expect_eq(Trees.bonus(state, "rome", "sea_moves"), 4, "two nodes add up")
+	Stacks.refresh_moves(state)
+	expect_eq(int(state.stacks[army]["units"][0]["moves_left"]), 5, "roads add a move at home")
+	for i in 12:
+		state.stacks[army]["units"].append(state.stacks[army]["units"][0].duplicate(true))
+	upkeep_before = Economy.upkeep(state, "rome")
+	Trees.progress(state, "rome", "tech")["done"].erase("military_logistics")
+	expect_true(Economy.upkeep(state, "rome") > upkeep_before, "logistics makes an army cheaper to keep")
+
+
+func test_new_deeds_count_toward_boosts() -> void:
+	var state := _state()
+	Trees.record(state, "rome", "trade_agreed")
+	expect_true(Trees.cost(state, "rome", "tech", "shipbuilding") < int(Trees.nodes("tech")["shipbuilding"]["cost"]), "a trade agreement boosts shipbuilding")
+	Trees.record(state, "rome", "triumph_held")
+	expect_true(Trees.cost(state, "rome", "culture", "pontifical_college") < int(Trees.nodes("culture")["pontifical_college"]["cost"]), "a triumph boosts the pontifical college")

@@ -632,5 +632,37 @@
 		"class": "patricians",
 		"headcount": 50,
 		"roster": "parthian"
+	},
+	"sagittarii": {
+		"name": "Sagittarii",
+		"line": "missile",
+		"strength": 17,
+		"moves": 4,
+		"cost": 20,
+		"class": "proletarii",
+		"headcount": 100,
+		"roster": "roman"
+	},
+	"praetorians": {
+		"name": "Praetorian cohort",
+		"line": "heavy_infantry",
+		"strength": 52,
+		"moves": 4,
+		"cost": 70,
+		"class": "plebeians",
+		"headcount": 100,
+		"needs_reform": "marian",
+		"roster": "roman"
+	},
+	"equites_cataphractarii": {
+		"name": "Equites cataphractarii",
+		"line": "cavalry",
+		"strength": 40,
+		"moves": 5,
+		"cost": 70,
+		"class": "foreigners",
+		"headcount": 60,
+		"needs_reform": "marian",
+		"roster": "roman"
 	}
 }

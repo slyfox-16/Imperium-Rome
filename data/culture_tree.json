@@ -77,5 +77,376 @@
 			"text": "Reach 5 citizens in a city"
 		},
 		"note": "Every citizen counted, classed and taxed by property."
+	},
+	"clientela": {
+		"name": "Patrons and clients",
+		"cost": 30,
+		"requires": [],
+		"city_yields": {
+			"public_order": 1
+		},
+		"boost": {
+			"event": "population",
+			"count": 4,
+			"text": "Reach 4 citizens in a city"
+		},
+		"note": "Great houses protect lesser men, who owe them service in return."
+	},
+	"latin_rights": {
+		"name": "Latin rights",
+		"cost": 90,
+		"requires": [
+			"census"
+		],
+		"city_yields": {
+			"wealth": 1,
+			"culture": 1
+		},
+		"boost": {
+			"event": "settlement_captured",
+			"count": 2,
+			"text": "Take 2 settlements"
+		},
+		"note": "Allies gain the right to trade and marry with Romans."
+	},
+	"drama": {
+		"name": "Drama",
+		"cost": 100,
+		"requires": [
+			"public_games"
+		],
+		"unlocks": {
+			"building": [
+				"theatre"
+			],
+			"district": [
+				"theatre_quarter"
+			]
+		},
+		"boost": {
+			"event": "building_built:temple",
+			"count": 2,
+			"text": "Build 2: temple"
+		},
+		"note": "Plays in the Greek manner, staged at the festivals."
+	},
+	"civil_law": {
+		"name": "Civil law",
+		"cost": 120,
+		"requires": [
+			"senate_procedure"
+		],
+		"city_yields": {
+			"public_order": 1,
+			"wealth": 1
+		},
+		"boost": {
+			"event": "building_built:curia",
+			"count": 1,
+			"text": "Build a curia"
+		},
+		"note": "Published law and praetors to apply it."
+	},
+	"greek_learning": {
+		"name": "Greek learning",
+		"cost": 130,
+		"requires": [
+			"sacred_law"
+		],
+		"unlocks": {
+			"building": [
+				"library"
+			]
+		},
+		"boost": {
+			"event": "trade_agreed",
+			"count": 1,
+			"text": "Make a trade agreement"
+		},
+		"note": "Greek tutors, books and philosophy come to Rome."
+	},
+	"colonies": {
+		"name": "Colonies",
+		"cost": 110,
+		"requires": [
+			"clientela",
+			"census"
+		],
+		"city_yields": {
+			"food": 1,
+			"production": 1
+		},
+		"boost": {
+			"event": "settlement_captured",
+			"count": 3,
+			"text": "Take 3 settlements"
+		},
+		"note": "Veterans and the landless settled on conquered ground."
+	},
+	"pontifical_college": {
+		"name": "Pontifical college",
+		"cost": 140,
+		"requires": [
+			"sacred_law",
+			"triumphal_rites"
+		],
+		"city_yields": {
+			"favor": 1
+		},
+		"boost": {
+			"event": "triumph_held",
+			"count": 1,
+			"text": "Hold a triumph"
+		},
+		"note": "The priesthoods opened and ordered under the pontifex maximus."
+	},
+	"rhetoric": {
+		"name": "Rhetoric",
+		"cost": 200,
+		"requires": [
+			"greek_learning",
+			"civil_law"
+		],
+		"city_yields": {
+			"culture": 2
+		},
+		"boost": {
+			"event": "building_built:library",
+			"count": 1,
+			"text": "Build a library"
+		},
+		"note": "Schools that train young men to plead and to persuade."
+	},
+	"gladiatorial_games": {
+		"name": "Gladiatorial games",
+		"cost": 220,
+		"requires": [
+			"drama"
+		],
+		"unlocks": {
+			"building": [
+				"amphitheatre"
+			]
+		},
+		"boost": {
+			"event": "battle_won",
+			"count": 8,
+			"text": "Win 8 battles"
+		},
+		"note": "Funeral combats grow into shows for the whole city."
+	},
+	"provincial_administration": {
+		"name": "Provincial administration",
+		"cost": 240,
+		"requires": [
+			"latin_rights",
+			"civil_law"
+		],
+		"city_yields": {
+			"wealth": 2
+		},
+		"boost": {
+			"event": "settlement_captured",
+			"count": 6,
+			"text": "Take 6 settlements"
+		},
+		"note": "Governors, quaestors and tax contracts for the lands overseas."
+	},
+	"grain_dole": {
+		"name": "Grain dole",
+		"cost": 230,
+		"requires": [
+			"colonies",
+			"census"
+		],
+		"city_yields": {
+			"food": 1,
+			"public_order": 1
+		},
+		"boost": {
+			"event": "population",
+			"count": 8,
+			"text": "Reach 8 citizens in a city"
+		},
+		"note": "Grain sold cheap, then given free, to the citizens."
+	},
+	"historiography": {
+		"name": "Historiography",
+		"cost": 260,
+		"requires": [
+			"rhetoric"
+		],
+		"city_yields": {
+			"science": 1,
+			"culture": 1
+		},
+		"boost": {
+			"event": "triumph_held",
+			"count": 2,
+			"text": "Hold 2 triumphs"
+		},
+		"note": "Annals and histories that set down the deeds of the Roman people."
+	},
+	"chariot_racing": {
+		"name": "Chariot racing",
+		"cost": 320,
+		"requires": [
+			"gladiatorial_games"
+		],
+		"unlocks": {
+			"building": [
+				"circus"
+			]
+		},
+		"boost": {
+			"event": "building_built:amphitheatre",
+			"count": 1,
+			"text": "Build an amphitheatre"
+		},
+		"note": "Factions, colors and a track for a quarter of the city."
+	},
+	"imperial_cult": {
+		"name": "Imperial cult",
+		"cost": 340,
+		"requires": [
+			"pontifical_college",
+			"provincial_administration"
+		],
+		"unlocks": {
+			"building": [
+				"augusteum"
+			]
+		},
+		"boost": {
+			"event": "building_built:temple",
+			"count": 4,
+			"text": "Build 4: temple"
+		},
+		"note": "Altars and temples to Rome and its ruler in every province."
+	},
+	"golden_age_poetry": {
+		"name": "Golden age poetry",
+		"cost": 360,
+		"requires": [
+			"historiography"
+		],
+		"city_yields": {
+			"culture": 2
+		},
+		"boost": {
+			"event": "building_built:theatre",
+			"count": 2,
+			"text": "Build 2: theatre"
+		},
+		"note": "Epic, ode and elegy under the patronage of the great."
+	},
+	"praetorian_guard": {
+		"name": "Praetorian guard",
+		"cost": 380,
+		"requires": [
+			"provincial_administration"
+		],
+		"unlocks": {
+			"unit": [
+				"praetorians"
+			]
+		},
+		"boost": {
+			"event": "triumph_held",
+			"count": 3,
+			"text": "Hold 3 triumphs"
+		},
+		"note": "Picked cohorts that guard the commander and the capital."
+	},
+	"provincial_citizenship": {
+		"name": "Citizenship for the provinces",
+		"cost": 400,
+		"requires": [
+			"latin_rights",
+			"grain_dole"
+		],
+		"city_yields": {
+			"public_order": 2
+		},
+		"boost": {
+			"event": "population",
+			"count": 10,
+			"text": "Reach 10 citizens in a city"
+		},
+		"note": "Leading provincials are enrolled as citizens and even senators."
+	},
+	"jurisprudence": {
+		"name": "Jurisprudence",
+		"cost": 480,
+		"requires": [
+			"civil_law",
+			"golden_age_poetry"
+		],
+		"city_yields": {
+			"wealth": 2,
+			"public_order": 1
+		},
+		"boost": {
+			"event": "building_built:basilica",
+			"count": 3,
+			"text": "Build 3: basilica"
+		},
+		"note": "Jurists whose written opinions carry the force of law."
+	},
+	"child_support": {
+		"name": "Child support",
+		"cost": 520,
+		"requires": [
+			"grain_dole",
+			"provincial_citizenship"
+		],
+		"city_yields": {
+			"food": 2
+		},
+		"boost": {
+			"event": "population",
+			"count": 12,
+			"text": "Reach 12 citizens in a city"
+		},
+		"note": "Loans to landowners whose interest feeds the children of the poor."
+	},
+	"second_sophistic": {
+		"name": "Love of Greece",
+		"cost": 560,
+		"requires": [
+			"golden_age_poetry",
+			"imperial_cult"
+		],
+		"city_yields": {
+			"science": 2,
+			"culture": 2
+		},
+		"boost": {
+			"event": "building_built:library",
+			"count": 3,
+			"text": "Build 3: library"
+		},
+		"note": "Rulers and cities compete to endow schools, libraries and festivals."
+	},
+	"roman_peace": {
+		"name": "Roman peace",
+		"cost": 620,
+		"requires": [
+			"jurisprudence",
+			"child_support"
+		],
+		"city_yields": {
+			"public_order": 2,
+			"wealth": 2
+		},
+		"bonus": {
+			"upkeep_percent": -10
+		},
+		"boost": {
+			"event": "triumph_held",
+			"count": 4,
+			"text": "Hold 4 triumphs"
+		},
+		"note": "A generation that has known no war at home."
 	}
 }

@@ -7,6 +7,7 @@ extends RefCounted
 const Hex := preload("res://src/sim/hex.gd")
 const Content := preload("res://src/sim/content.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
+const Trees := preload("res://src/sim/trees.gd")
 
 const TAX_LEVELS: Array[String] = ["low", "normal", "high"]
 
@@ -79,7 +80,9 @@ static func upkeep(state: RefCounted, faction: String) -> int:
 	for id in state.stacks:
 		if state.stacks[id]["owner"] == faction:
 			units += state.stacks[id]["units"].size()
-	return maxi(0, units - free_units(state, faction)) * Content.rule("upkeep_per_unit")
+	var cost: int = maxi(0, units - free_units(state, faction)) * Content.rule("upkeep_per_unit")
+	@warning_ignore("integer_division")
+	return cost * maxi(0, 100 + Trees.bonus(state, faction, "upkeep_percent")) / 100
 
 
 ## Pays every faction's upkeep. A faction that cannot pay is left with
