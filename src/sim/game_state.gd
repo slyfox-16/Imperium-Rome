@@ -16,7 +16,7 @@ const Supply := preload("res://src/sim/supply.gd")
 const Content := preload("res://src/sim/content.gd")
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const MAX_LOG := 60
 
 ## Years are negative for BC, so -509 is 509 BC. There is no year 0.
@@ -175,7 +175,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 				"type": str(unit["type"]),
 				"health": int(unit["health"]),
 				"moves_left": int(unit["moves_left"]),
-				"supplies": int(unit.get("supplies", Content.rule("supply_turns"))),
+				"supplies": int(unit.get("supplies", Supply.full(str(unit["type"])))),
+				"home": int(unit.get("home", -1)),
 			})
 		var id := int(entry["id"])
 		state.stacks[id] = {
@@ -208,6 +209,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 			"districts": districts,
 			"buildings": buildings,
 			"queue": queue,
+			"foreign_percent": int(entry.get("foreign_percent", 0)),
+			"manpower": _whole_numbers(entry.get("manpower", {})),
 		}
 	state.next_city_id = int(data.get("next_city_id", 1))
 	var saved_stockpiles: Dictionary = data.get("stockpiles", {})

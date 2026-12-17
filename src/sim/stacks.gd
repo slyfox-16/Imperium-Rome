@@ -7,13 +7,15 @@ extends RefCounted
 ##
 ## Stacks are plain dictionaries stored in `GameState.stacks` by id:
 ##   {id, owner, hex: Vector2i, general: String,
-##    units: [{type, health, moves_left, supplies}]}
+##    units: [{type, health, moves_left, supplies, home}]}
+## `home` is the id of the city that raised the unit, or -1.
 ## An empty `general` means the stack has none.
 
 const Hex := preload("res://src/sim/hex.gd")
 const Content := preload("res://src/sim/content.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const Fog := preload("res://src/sim/fog.gd")
+const Population := preload("res://src/sim/population.gd")
 
 
 ## Adds a stack and returns its id, or -1 when the hex cannot take it.
@@ -36,7 +38,7 @@ static func create(state: RefCounted, owner: String, hex: Vector2i, unit_types: 
 
 ## A fresh unit of a type from `data/units.json`.
 static func new_unit(type: String) -> Dictionary:
-	return {"type": type, "health": 100, "moves_left": int(Content.units()[type]["moves"]), "supplies": Content.rule("supply_turns")}
+	return {"type": type, "health": 100, "moves_left": int(Content.units()[type]["moves"]), "supplies": int(Content.units()[type].get("carries", Content.rule("supply_turns"))), "home": -1}
 
 
 ## Id of the stack on a hex, or -1.
@@ -68,10 +70,13 @@ static func strength_modifier(stack: Dictionary) -> int:
 ## health, more on land its faction owns than anywhere else. The garrison of
 ## a besieged settlement recovers nothing, and neither do its besiegers or
 ## units that have run out of supplies. In winter every unit has
-## `winter_move_penalty` fewer movement points.
+## `winter_move_penalty` fewer movement points. Recovered health is men
+## drawn from the unit's class in its home city, and stops when that runs dry.
 static func refresh_moves(state: RefCounted) -> void:
 	var slowed: int = Content.rule("winter_move_penalty") if state.season() == "winter" else 0
-	for id in state.stacks:
+	var ids: Array = state.stacks.keys()
+	ids.sort()
+	for id in ids:
 		var stack: Dictionary = state.stacks[id]
 		var at_home: bool = state.map.owner_at(stack["hex"]) == stack["owner"]
 		var heal := Content.rule("heal_at_home") if at_home else Content.rule("heal_abroad")
@@ -83,8 +88,8 @@ static func refresh_moves(state: RefCounted) -> void:
 				heal = 0
 		for unit in stack["units"]:
 			unit["moves_left"] = maxi(1, int(Content.units()[unit["type"]]["moves"]) - slowed)
-			if int(unit.get("supplies", 1)) > 0:
-				unit["health"] = mini(100, int(unit["health"]) + heal)
+			if int(unit.get("supplies", 1)) > 0 or Content.units()[unit["type"]].has("carries"):
+				unit["health"] = int(unit["health"]) + Population.replace_losses(state, stack["owner"], unit, heal)
 
 
 ## Moves a stack, or part of it, toward `destination` along the cheapest

@@ -118,5 +118,25 @@ func test_saves_from_before_supplies_get_full_supplies() -> void:
 	old["save_version"] = 5
 	old["stacks"][0]["units"][0].erase("supplies")
 	var migrated: Dictionary = SaveFile.migrate(old)
-	expect_eq(int(migrated["save_version"]), 6, "now version 6")
+	expect_eq(int(migrated["save_version"]), GameState.SAVE_VERSION, "brought up to date")
 	expect_eq(int(migrated["stacks"][0]["units"][0]["supplies"]), 4, "full supplies")
+
+
+func test_a_baggage_train_feeds_the_army_for_longer() -> void:
+	var state := _state()
+	var army := Stacks.create(state, "rome", _hex(6), ["hoplites", "hoplites", "hoplites", "hoplites", "leves", "impedimenta"], "Brutus")
+	var stack: Dictionary = state.stacks[army]
+	expect_eq(Supply.supplies_of(stack), 12, "8 turns in the train and 4 of their own")
+	for i in 8:
+		state.end_turn()
+	expect_eq(stack["units"][0]["supplies"], 4, "the train is eaten first")
+	expect_eq(stack["units"][5]["supplies"], 0, "and is now empty")
+	for i in 4:
+		state.end_turn()
+	expect_eq(Supply.supplies_of(stack), 0, "twelve turns in all")
+	expect_eq(stack["units"][0]["health"], 100, "no one has starved yet")
+	state.end_turn()
+	expect_eq(stack["units"][0]["health"], 90, "then hunger sets in")
+	stack["hex"] = _hex(1)
+	state.end_turn()
+	expect_eq(Supply.supplies_of(stack), 12, "at home the train is loaded again")

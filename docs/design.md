@@ -196,6 +196,31 @@ losses are replaced from the same class in the unit's home region.
 - Conquered people arrive as foreigners and romanize slowly, faster with
   higher incorporation status.
 
+### Population rules
+
+The first version of the classes, as built. All values are *(tune)* and live
+in `data/rules.json`; a unit's class and headcount are in `data/units.json`.
+
+- **Classes.** Each citizen of a city stands for 1,000 people: 5% patricians,
+  15% plebeians and 80% proletarii, less the share who are foreigners. Each
+  class has a pool of manpower that fills toward that capacity by 5% of it a
+  turn.
+- **Raising units.** A unit takes its headcount from its class when it is
+  finished: hoplites 150 plebeians, leves 150 and funditores 100 proletarii,
+  equites 50 patricians, a baggage train 50 proletarii. A unit cannot be
+  queued, and waits in the queue, while its class lacks the men.
+- **Replacing losses.** A unit's recovered health is men from the same class
+  in its home city, the city that raised it, or its faction's oldest city if
+  that one is lost. With the pool empty the unit does not recover.
+- **Income.** A class with men missing does its work worse, in proportion:
+  patricians up to half of science and culture, plebeians up to half of
+  wealth and a quarter of production, proletarii up to a quarter of food.
+- **Foreigners.** A conquered city is 100% foreign: no citizen classes to
+  recruit from, and 1 public order lost for every 25% foreign. The share
+  falls by 2 points a turn. Incorporation status will change that speed, and
+  auxiliaries will be raised from foreigners, when those rules arrive.
+- Not built yet: growth of classes from taxes, public order and war damage.
+
 ### Supply and seasons
 
 - Each army carries supplies for a number of turns *(tune: 4)*.
@@ -222,6 +247,9 @@ live in `data/rules.json`.
   each point of food the terrain gives (plains 4, hills and forest 2,
   mountains and desert none), and half that in winter. A stack larger than
   that eats one turn of supplies.
+- **Baggage train.** A support unit that takes one place in the stack and
+  carries 8 turns of supplies for all of it. The train is eaten first. It
+  is loaded again at home.
 - **Starving.** A unit with no supplies loses 10 health a turn and does not
   recover until it is fed again. Computer armies with no supplies go home.
 - Not built yet: supply lines that can be cut, foraging that strips a region

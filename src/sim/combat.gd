@@ -13,6 +13,7 @@ const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Trees := preload("res://src/sim/trees.gd")
+const Population := preload("res://src/sim/population.gd")
 
 const MAX_REPORTS := 20
 
@@ -251,6 +252,7 @@ static func _capture(state: RefCounted, region_id: String, by: String) -> void:
 		var city: Dictionary = state.cities[id]
 		if city["hex"] == region["settlement"]:
 			city["owner"] = by
+			Population.conquer(city)
 			city["queue"].clear()
 			city["production_stored"] = 0
 			if not state.stockpiles.has(by):

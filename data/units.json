@@ -4,27 +4,45 @@
 		"line": "heavy_infantry",
 		"strength": 30,
 		"moves": 4,
-		"cost": 30
+		"cost": 30,
+		"class": "plebeians",
+		"headcount": 150
 	},
 	"leves": {
 		"name": "Leves",
 		"line": "light_infantry",
 		"strength": 15,
 		"moves": 4,
-		"cost": 15
+		"cost": 15,
+		"class": "proletarii",
+		"headcount": 150
 	},
 	"equites": {
 		"name": "Equites",
 		"line": "cavalry",
 		"strength": 25,
 		"moves": 6,
-		"cost": 40
+		"cost": 40,
+		"class": "patricians",
+		"headcount": 50
 	},
 	"funditores": {
 		"name": "Funditores",
 		"line": "missile",
 		"strength": 12,
 		"moves": 4,
-		"cost": 15
+		"cost": 15,
+		"class": "proletarii",
+		"headcount": 100
+	},
+	"impedimenta": {
+		"name": "Baggage train",
+		"line": "support",
+		"strength": 2,
+		"moves": 4,
+		"cost": 20,
+		"class": "proletarii",
+		"headcount": 50,
+		"carries": 8
 	}
 }

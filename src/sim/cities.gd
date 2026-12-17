@@ -14,6 +14,7 @@ const Stacks := preload("res://src/sim/stacks.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Territory := preload("res://src/sim/territory.gd")
+const Population := preload("res://src/sim/population.gd")
 
 const YIELDS: Array[String] = ["food", "production", "wealth", "science", "culture", "favor", "public_order"]
 ## Yields that pile up in the faction's stockpile each turn.
@@ -39,6 +40,7 @@ static func found(state: RefCounted, owner: String, name: String, hex: Vector2i,
 		"population": maxi(1, population), "food_stored": 0, "production_stored": 0,
 		"districts": {}, "buildings": [], "queue": [],
 	}
+	Population.settle(state.cities[id])
 	if not state.stockpiles.has(owner):
 		state.stockpiles[owner] = _zero(STOCKPILED)
 	Territory.claim_centre(state, state.cities[id])
@@ -104,7 +106,40 @@ static func yield_sources(state: RefCounted, city: Dictionary) -> Array:
 		sources.append({"label": def["name"], "yields": _filled(def["yields"], 1)})
 	for bonus in Trees.city_bonuses(state, city["owner"]):
 		sources.append({"label": bonus["label"], "yields": _filled(bonus["yields"], 1)})
+	sources.append_array(_class_sources(city, sources))
 	return sources
+
+
+# What the state of the classes costs a city. A class with men missing does
+# its work worse: patricians science and culture, plebeians wealth and
+# production, proletarii food. Foreigners lower public order.
+static func _class_sources(city: Dictionary, sources: Array) -> Array:
+	var total := _zero(YIELDS)
+	for source in sources:
+		_add(total, source["yields"])
+	var result: Array = []
+	var effects := {
+		"patricians": {"science": 2, "culture": 2},
+		"plebeians": {"wealth": 2, "production": 4},
+		"proletarii": {"food": 4},
+	}
+	for id in effects:
+		var missing := Population.missing_percent(city, id)
+		var loss := _zero(YIELDS)
+		var any := false
+		for key in effects[id]:
+			@warning_ignore("integer_division")
+			loss[key] = -(maxi(0, total[key]) * missing / 100 / int(effects[id][key]))
+			any = any or loss[key] != 0
+		if any:
+			result.append({"label": "%s away or lost (%d%%)" % [id.capitalize(), missing], "yields": loss})
+	@warning_ignore("integer_division")
+	var unrest: int = int(city.get("foreign_percent", 0)) / Content.rule("foreign_percent_per_order")
+	if unrest > 0:
+		var order := _zero(YIELDS)
+		order["public_order"] = -unrest
+		result.append({"label": "Foreigners (%d%% of the people)" % int(city["foreign_percent"]), "yields": order})
+	return result
 
 
 ## Total yields of a city per turn. Public order is a level, not an income.
@@ -153,6 +188,14 @@ static func queue_error(state: RefCounted, city: Dictionary, item: Dictionary) -
 			for queued in city["queue"]:
 				if queued["kind"] == "district" and queued["hex"] == hex:
 					return "tile cannot take a district"
+		"unit":
+			var def: Dictionary = Content.units()[id]
+			var needed := int(def.get("headcount", 0))
+			for queued in city["queue"]:
+				if queued["kind"] == "unit" and Content.units()[queued["id"]].get("class", "") == def.get("class", ""):
+					needed += int(Content.units()[queued["id"]].get("headcount", 0))
+			if needed > int(city["manpower"].get(def.get("class", ""), 0)):
+				return "not enough %s" % def["class"]
 		"building":
 			if city["buildings"].has(id) or _queued(city, "building", id):
 				return "already has this building"
@@ -210,6 +253,7 @@ static func end_turn(state: RefCounted) -> void:
 		for key in STOCKPILED:
 			stockpile[key] += income[key]
 		_grow(state, city, income)
+		Population.end_turn(city)
 		var production: int = income["production"]
 		if is_besieged(state, city):
 			@warning_ignore("integer_division")
@@ -258,13 +302,22 @@ static func _complete(state: RefCounted, city: Dictionary, item: Dictionary) -> 
 			city["buildings"].append(item["id"])
 			Trees.record(state, city["owner"], "building_built:%s" % item["id"])
 		"unit":
+			var def: Dictionary = Content.units()[item["id"]]
 			var stack_id := Stacks.at(state, city["hex"])
-			if stack_id == -1:
-				return Stacks.create(state, city["owner"], city["hex"], [item["id"]]) != -1
-			var stack: Dictionary = state.stacks[stack_id]
-			if stack["owner"] != city["owner"] or stack["units"].size() >= Content.rule("stack_cap"):
+			if stack_id != -1:
+				var holder: Dictionary = state.stacks[stack_id]
+				if holder["owner"] != city["owner"] or holder["units"].size() >= Content.rule("stack_cap"):
+					return false
+			# The men come from the unit's class; it waits while they are lacking.
+			if not Population.draw(city, str(def.get("class", "")), int(def.get("headcount", 0))):
 				return false
-			stack["units"].append(Stacks.new_unit(item["id"]))
+			var unit := Stacks.new_unit(item["id"])
+			unit["home"] = int(city["id"])
+			if stack_id == -1:
+				stack_id = Stacks.create(state, city["owner"], city["hex"], [item["id"]])
+				state.stacks[stack_id]["units"] = [unit]
+			else:
+				state.stacks[stack_id]["units"].append(unit)
 	return true
 
 

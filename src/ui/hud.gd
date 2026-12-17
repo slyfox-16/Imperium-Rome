@@ -21,6 +21,7 @@ const Fog := preload("res://src/sim/fog.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Supply := preload("res://src/sim/supply.gd")
+const Population := preload("res://src/sim/population.gd")
 
 const TREE_TITLES := {"tech": "Technology", "culture": "Culture"}
 
@@ -470,6 +471,15 @@ func _fill_city(state: RefCounted, city: Dictionary, placing: String) -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_STOP
 		grid.add_child(label)
 	_city.add_child(grid)
+	var people := PackedStringArray()
+	var full := Population.capacity(city)
+	for id in Population.CLASSES:
+		if int(full[id]) > 0 or int(city["manpower"].get(id, 0)) > 0:
+			people.append("%s %d of %d" % [id.capitalize(), city["manpower"].get(id, 0), full[id]])
+	var classes := _line("\n".join(people))
+	classes.tooltip_text = "Men available in each class. Units are raised and healed from their class, and each pool refills by %d%% a turn. A class with men missing does its work worse. Foreigners become Roman by %d%% a turn." % [Content.rule("manpower_growth_percent"), Content.rule("romanize_percent_per_turn")]
+	classes.mouse_filter = Control.MOUSE_FILTER_STOP
+	_city.add_child(classes)
 	if city["owner"] != state.player:
 		return
 
@@ -533,6 +543,9 @@ func _item_tooltip(kind: String, def: Dictionary, blocked: String) -> String:
 	match kind:
 		"unit":
 			lines.append("%s. Strength %d, moves %d." % [str(def["line"]).replace("_", " ").capitalize(), def["strength"], def["moves"]])
+			lines.append("Raised from %d %s." % [int(def.get("headcount", 0)), def.get("class", "")])
+			if def.has("carries"):
+				lines.append("Carries %d turns of supplies for its whole army." % int(def["carries"]))
 		"district":
 			lines.append("Takes a tile of its own within %d tiles of the city. Its buildings need it." % Content.rule("city_reach"))
 		"building":
