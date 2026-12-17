@@ -117,14 +117,23 @@ func move_cost(from: Vector2i, to: Vector2i) -> int:
 func add_region(id: String, details: Dictionary) -> void:
 	if not regions.has(id):
 		_region_ids.append(id)
+		_region_hexes.clear()
 	regions[id] = details
 
 
 func set_region(hex: Vector2i, region_id: String) -> void:
 	var index := index_of(hex)
-	if index >= 0:
-		_region[index] = _region_ids.find(region_id)
-		_region_hexes.clear()
+	if index < 0:
+		return
+	var old := _region[index]
+	var new := _region_ids.find(region_id)
+	_region[index] = new
+	if _region_hexes.is_empty() or old == new:
+		return
+	if old != NO_REGION:
+		_region_hexes[_region_ids[old]].erase(hex)
+	if new != NO_REGION:
+		_region_hexes[region_id].append(hex)
 
 
 ## Id of the region a hex belongs to, or "" for none.
@@ -144,6 +153,7 @@ func hexes_of_region(region_id: String) -> Array[Vector2i]:
 				_region_hexes[_region_ids[_region[index]]].append(hex_at_index(index))
 	var result: Array[Vector2i] = []
 	result.assign(_region_hexes.get(region_id, []))
+	result.sort()
 	return result
 
 
@@ -167,7 +177,12 @@ func to_dict() -> Dictionary:
 	for id in _region_ids:
 		var details: Dictionary = regions[id]
 		var hexes: Array = []
+		var indexes: Array = []
 		for hex in hexes_of_region(id):
+			indexes.append(index_of(hex))
+		indexes.sort()
+		for index in indexes:
+			var hex := hex_at_index(index)
 			hexes.append([hex.x, hex.y])
 		region_list.append({
 			"id": id,

@@ -406,6 +406,14 @@ def build_regions(terrain, placed):
         taken[(col, row)] = entry
         entry["hex"] = (col, row)
         entry["point"] = (gx, gy)
+    spacing = json.load(open(os.path.join(HERE, "..", "..", "data", "rules.json")))["city_spacing"]
+    placed_list = placed["settlements"]
+    for index, a in enumerate(placed_list):
+        for b in placed_list[index + 1:]:
+            (aq, ar), (bq, br) = offset_to_axial(*a["hex"]), offset_to_axial(*b["hex"])
+            apart = max(abs(aq - bq), abs(ar - br), abs(aq + ar - bq - br))
+            if apart < spacing:
+                raise SystemExit("%s and %s are %d hexes apart; city_spacing is %d" % (a["id"], b["id"], apart, spacing))
     # Each settlement claims the land hexes within reach; a hex goes to the
     # settlement it is closest to, and a settlement always keeps its own hex.
     claims = {}

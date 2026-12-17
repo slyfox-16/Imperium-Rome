@@ -13,16 +13,25 @@ const Content := preload("res://src/sim/content.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Trees := preload("res://src/sim/trees.gd")
+const Territory := preload("res://src/sim/territory.gd")
 
 const YIELDS: Array[String] = ["food", "production", "wealth", "science", "culture", "favor", "public_order"]
 ## Yields that pile up in the faction's stockpile each turn.
 const STOCKPILED: Array[String] = ["wealth", "science", "culture", "favor"]
 
 
-## Adds a city and returns its id, or -1 when the hex cannot take one.
+## Adds a city and returns its id, or -1 when the hex cannot take one: it is
+## not land, it lies in another settlement's territory, or another city is
+## closer than `city_spacing` hexes. The city starts with its territory.
 static func found(state: RefCounted, owner: String, name: String, hex: Vector2i, population: int = 1) -> int:
-	if not state.map.is_land(hex) or at(state, hex) != -1:
+	if not state.map.is_land(hex):
 		return -1
+	var region: String = state.map.region_at(hex)
+	if region != "" and state.map.regions[region]["settlement"] != hex:
+		return -1
+	for other in state.cities:
+		if Hex.distance(state.cities[other]["hex"], hex) < Content.rule("city_spacing"):
+			return -1
 	var id: int = state.next_city_id
 	state.next_city_id += 1
 	state.cities[id] = {
@@ -32,6 +41,8 @@ static func found(state: RefCounted, owner: String, name: String, hex: Vector2i,
 	}
 	if not state.stockpiles.has(owner):
 		state.stockpiles[owner] = _zero(STOCKPILED)
+	Territory.claim_centre(state, state.cities[id])
+	Territory.grow(state, state.cities[id])
 	Trees.record_level(state, owner, "population", maxi(1, population))
 	Fog.update(state, owner)
 	return id
@@ -45,12 +56,11 @@ static func at(state: RefCounted, hex: Vector2i) -> int:
 	return -1
 
 
-## The tiles the citizens work: the best tiles within reach, one per citizen.
-## A city can work tiles of its owner's regions and tiles in no region, but
-## not its own centre or a district.
+## The tiles the citizens work: the best tiles of the city's territory, one
+## per citizen, but not its own centre or a district.
 static func worked_tiles(state: RefCounted, city: Dictionary) -> Array[Vector2i]:
 	var candidates: Array = []
-	for hex in Hex.in_range(city["hex"], Content.rule("city_reach")):
+	for hex in Territory.hexes(state, city):
 		if hex == city["hex"] or not _is_workable(state, city, hex):
 			continue
 		var yields := _terrain_yields(state, hex)
@@ -131,8 +141,8 @@ static func queue_error(state: RefCounted, city: Dictionary, item: Dictionary) -
 			if city["districts"].has(id) or _queued(city, "district", id):
 				return "already has this district"
 			var hex: Vector2i = item.get("hex", city["hex"])
-			if hex == city["hex"] or Hex.distance(hex, city["hex"]) > Content.rule("city_reach"):
-				return "not within the city's reach"
+			if hex == city["hex"] or state.map.region_at(hex) != Territory.region_of(state, city) or state.map.region_at(hex) == "":
+				return "not in the city's territory"
 			if not state.map.is_land(hex) or not _is_workable(state, city, hex):
 				return "tile cannot take a district"
 			for queued in city["queue"]:
@@ -177,6 +187,13 @@ static func dequeue(state: RefCounted, city_id: int, index: int) -> bool:
 	return true
 
 
+## True while an enemy army lays siege to the city. A besieged city builds
+## nothing.
+static func is_besieged(state: RefCounted, city: Dictionary) -> bool:
+	var region := Territory.region_of(state, city)
+	return region != "" and state.sieges.has(region)
+
+
 ## One turn for every city: stockpiles, growth and the build queue.
 static func end_turn(state: RefCounted) -> void:
 	var ids: Array = state.cities.keys()
@@ -188,6 +205,8 @@ static func end_turn(state: RefCounted) -> void:
 		for key in STOCKPILED:
 			stockpile[key] += income[key]
 		_grow(state, city, income)
+		if is_besieged(state, city):
+			continue
 		_build(state, city, income["production"], stockpile)
 	for faction in state.fog:
 		Fog.update(state, faction)
@@ -198,6 +217,7 @@ static func _grow(state: RefCounted, city: Dictionary, income: Dictionary) -> vo
 	if city["food_stored"] >= growth_threshold(city):
 		city["food_stored"] -= growth_threshold(city)
 		city["population"] += 1
+		Territory.grow(state, city)
 		Trees.record_level(state, city["owner"], "population", int(city["population"]))
 	elif city["food_stored"] < 0:
 		city["food_stored"] = 0
@@ -244,8 +264,7 @@ static func _complete(state: RefCounted, city: Dictionary, item: Dictionary) -> 
 static func _is_workable(state: RefCounted, city: Dictionary, hex: Vector2i) -> bool:
 	if not state.map.has(hex) or city["districts"].values().has(hex):
 		return false
-	var owner: String = state.map.owner_at(hex)
-	return owner == "" or owner == city["owner"]
+	return state.map.region_at(hex) == Territory.region_of(state, city)
 
 
 static func _queued(city: Dictionary, kind: String, id: String) -> bool:

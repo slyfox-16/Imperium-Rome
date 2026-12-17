@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const Hex := preload("res://src/sim/hex.gd")
 const HexMap := preload("res://src/sim/hex_map.gd")
 const MapLoader := preload("res://src/sim/map_loader.gd")
+const Content := preload("res://src/sim/content.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 
 const WORLD := "res://data/maps/mediterranean.json"
@@ -22,7 +23,7 @@ func _small_map() -> HexMap:
 		],
 		"regions": {
 			"A": {"id": "west", "name": "West", "owner": "rome", "settlement": [0, 1]},
-			"B": {"id": "east", "name": "East", "owner": "veii", "settlement": [3, 1]},
+			"B": {"id": "east", "name": "East", "owner": "clusium", "settlement": [3, 1]},
 		},
 		"rivers": [{"name": "Test", "edges": [[[0, 2], [1, 2]]]}],
 	})
@@ -69,7 +70,7 @@ func test_regions_group_hexes_around_a_settlement() -> void:
 	expect_eq(map.region_at(Hex.offset_to_axial(2, 1)), "", "hex in no region")
 	expect_eq(map.hexes_of_region("west").size(), 6, "hexes of west")
 	expect_eq(map.hexes_of_region("east").size(), 4, "hexes of east")
-	expect_eq(map.owner_at(Hex.offset_to_axial(3, 0)), "veii", "owner")
+	expect_eq(map.owner_at(Hex.offset_to_axial(3, 0)), "clusium", "owner")
 	expect_eq(map.regions["west"]["settlement"], Hex.offset_to_axial(0, 1), "settlement")
 	expect_eq(map.region_at(map.regions["east"]["settlement"]), "east", "settlement lies in its region")
 
@@ -137,7 +138,7 @@ func test_campaign_map_is_sound() -> void:
 		if not (map.is_land(a) and map.is_land(b)):
 			expect_true(false, "river edge %s runs between two land hexes" % edge)
 
-	expect_eq(map.regions.size(), 14, "the peoples of central Italy")
+	expect_eq(map.regions.size(), 11, "the peoples of Italy and Sicily")
 	var rome: Vector2i = map.regions["roma"]["settlement"]
 	expect_eq(map.owner_at(rome), "rome", "Rome holds Roma")
 	for id in map.regions:
@@ -147,11 +148,15 @@ func test_campaign_map_is_sound() -> void:
 		expect_true(settlement == rome or not Pathfinder.find_path(map, rome, settlement)["path"].is_empty(), "%s can be reached from Rome" % id)
 		for hex in map.hexes_of_region(id):
 			expect_true(map.is_land(hex), "region hex %s is land" % hex)
-			expect_true(Hex.distance(hex, settlement) <= 2, "region hex %s is near its settlement" % hex)
+			expect_true(Hex.distance(hex, settlement) <= 1, "region hex %s is near its settlement" % hex)
+		for other in map.regions:
+			if other != id:
+				expect_true(Hex.distance(settlement, map.regions[other]["settlement"]) >= Content.rule("city_spacing"), "%s and %s keep their distance" % [id, other])
 	# Real geography, as far as 20 km hexes can show it.
-	expect_eq(Hex.distance(rome, map.regions["veii"]["settlement"]), 1, "Veii is next to Rome")
-	expect_eq(Hex.distance(rome, map.regions["latium"]["settlement"]), 1, "so is Tusculum")
-	expect_true(Hex.distance(rome, map.regions["campania"]["settlement"]) >= 8, "Capua is far to the south-east")
+	var clusium: Vector2i = map.regions["clusium"]["settlement"]
+	expect_true(Hex.axial_to_offset(clusium).y < Hex.axial_to_offset(rome).y, "Clusium is north of Rome")
+	expect_true(Hex.distance(rome, clusium) <= 9, "and about 130 km away")
+	expect_true(Hex.distance(rome, map.regions["syracuse"]["settlement"]) >= 25, "Syracuse is far to the south")
 	var sea_next_to_rome := false
 	var tiber_at_rome := false
 	for next in Hex.neighbors(rome):
@@ -160,9 +165,9 @@ func test_campaign_map_is_sound() -> void:
 	expect_true(sea_next_to_rome, "the sea is next to Rome")
 	expect_true(tiber_at_rome, "the Tiber runs past Rome")
 	var apennines := false
-	for hex in Hex.in_range(map.regions["aequi"]["settlement"], 2):
+	for hex in Hex.in_range(map.regions["samnites"]["settlement"], 2):
 		apennines = apennines or map.terrain_at(hex) == "mountains"
-	expect_true(apennines, "the Apennines rise behind the Aequi")
+	expect_true(apennines, "the Apennines rise around the Samnites")
 
 
 func test_campaign_map_round_trip() -> void:

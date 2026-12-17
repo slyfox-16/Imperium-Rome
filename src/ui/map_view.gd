@@ -52,6 +52,7 @@ var _distance := 22.0
 var _dragging := false
 var _hovered := NO_HEX
 var _fog_drawn := PackedByteArray()
+var _borders_drawn: Dictionary = {}  # region id -> [owner, number of hexes]
 
 
 func _ready() -> void:
@@ -98,6 +99,7 @@ func setup(state: RefCounted) -> void:
 	_ground.mesh.size = Vector2(far.x + 80.0, far.y + 80.0)
 	_ground.position = Vector3(far.x * 0.5, GROUND_Y, far.y * 0.5)
 	_fog_drawn = PackedByteArray()
+	_borders_drawn.clear()
 	refresh()
 
 
@@ -105,10 +107,18 @@ func setup(state: RefCounted) -> void:
 func refresh() -> void:
 	var map: RefCounted = _state.map
 	var fog: PackedByteArray = _state.fog.get(_state.player, PackedByteArray())
+	var dirty := {}
+	# Borders are part of the terrain blocks, so a region that grew or changed
+	# hands has its blocks drawn again.
+	for id in map.regions:
+		var mark := [map.regions[id]["owner"], map.hexes_of_region(id).size()]
+		if _borders_drawn.get(id, []) != mark:
+			_borders_drawn[id] = mark
+			for hex in map.hexes_of_region(id):
+				dirty[_chunk_of(hex)] = true
 	if fog != _fog_drawn:
 		@warning_ignore("integer_division")
 		var chunk_columns: int = (map.width + CHUNK - 1) / CHUNK
-		var dirty := {}
 		var redraw_all := fog.size() != _fog_drawn.size()
 		for row in map.height:
 			for chunk_column in chunk_columns:
@@ -121,6 +131,7 @@ func refresh() -> void:
 				if redraw_all or fog.slice(from, to) != _fog_drawn.slice(from, to):
 					dirty[key] = true
 		_fog_drawn = fog.duplicate()
+	if not _fog_drawn.is_empty():
 		for key in dirty:
 			_build_chunk(key)
 	_build_objects()
@@ -288,6 +299,21 @@ func _build_chunk(key: Vector2i) -> void:
 			var top: float = LOOK[terrain]["height"]
 			MeshKit.add_hex_prism(st, centre, HEX_SIZE, top, BASE_Y, color, color.darkened(0.25))
 			_decorate(st, terrain, centre + Vector3(0.0, top, 0.0), seed_value, dim)
+			var owner: String = map.owner_at(hex)
+			if owner == "":
+				continue
+			# A band in the owner's colour along every edge where the
+			# territory ends.
+			var band := _faction_color(owner).lerp(Color.WHITE, 0.15) * dim
+			band.a = 1.0
+			for direction in 6:
+				var next: Vector2i = hex + Hex.DIRECTIONS[direction]
+				if map.region_at(next) == map.region_at(hex):
+					continue
+				var toward := Hex.to_world(next, HEX_SIZE) - flat
+				var middle := flat + toward * 0.44
+				var along := toward.orthogonal().normalized() * HEX_SIZE * 0.5
+				MeshKit.add_strip(st, Vector3(middle.x - along.x, top + 0.03, middle.y - along.y), Vector3(middle.x + along.x, top + 0.03, middle.y + along.y), 0.14, band)
 	for edge in _chunk_rivers.get(key, []):
 		var a := Vector2i(edge.x, edge.y)
 		var b: Vector2i = a + Hex.DIRECTIONS[edge.z]

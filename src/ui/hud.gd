@@ -351,7 +351,9 @@ func _fill_hex(state: RefCounted, hex: Vector2i) -> void:
 		_selection.add_child(_line("%s, held by %s" % [details["name"], owner_name]))
 		if state.sieges.has(region) and details["settlement"] == hex:
 			var siege: Dictionary = state.sieges[region]
-			var warning := _line("Besieged by %s: falls in %d turns" % [Diplomacy.name_of(siege["by"]), Content.rule("siege_turns") - int(siege["turns"])])
+			var warning := _line("Besieged by %s for %d turns" % [Diplomacy.name_of(siege["by"]), int(siege["turns"])])
+			warning.tooltip_text = "The garrison loses %d health a turn and cannot heal. The town builds nothing." % Content.rule("siege_attrition")
+			warning.mouse_filter = Control.MOUSE_FILTER_STOP
 			warning.add_theme_color_override("font_color", Color("ffb38a"))
 			_selection.add_child(warning)
 	if terrain["kind"] == "land":
@@ -400,7 +402,7 @@ func _fill_diplomacy(state: RefCounted, faction: String) -> void:
 	var row := HBoxContainer.new()
 	match status:
 		"peace":
-			row.add_child(_diplomacy_button("Declare war", "war", faction, "Their allies will join them. Right-click their armies to attack; stand on their town for %d turns to take it." % Content.rule("siege_turns")))
+			row.add_child(_diplomacy_button("Declare war", "war", faction, "Their allies will join them. Right-click their armies to attack. Keep an army next to their town to besiege it: the garrison weakens by %d health a turn. End a turn on the town to take it." % Content.rule("siege_attrition")))
 			row.add_child(_diplomacy_button("Offer alliance", "alliance", faction, "They accept if you share an enemy or you are the stronger. Allies join when the other is attacked."))
 		"war":
 			row.add_child(_diplomacy_button("Offer peace", "peace", faction, "They accept after %d turns of war, unless they are clearly the stronger." % Content.rule("peace_min_war_turns")))

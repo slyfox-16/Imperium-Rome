@@ -96,7 +96,7 @@ static func _queue_improvement(state: RefCounted, city_id: int, city: Dictionary
 	for district in Content.districts():
 		if city["districts"].has(district):
 			continue
-		for hex in Hex.in_range(city["hex"], Content.rule("city_reach")):
+		for hex in Cities.Territory.hexes(state, city):
 			if Cities.enqueue(state, city_id, {"kind": "district", "id": district, "hex": hex})["ok"]:
 				return true
 	for building in Content.buildings():
@@ -125,19 +125,42 @@ static func _move_armies(state: RefCounted, faction: String) -> void:
 		if target == stack["hex"]:
 			continue
 		var enemy_id := Stacks.at(state, target)
-		if enemy_id != -1 and Diplomacy.at_war(state, faction, state.stacks[enemy_id]["owner"]):
+		if enemy_id == -1 or not Diplomacy.at_war(state, faction, state.stacks[enemy_id]["owner"]):
+			Stacks.move(state, id, target)
+			continue
+		var odds := Combat.modifiers(state, stack, state.stacks[enemy_id])
+		if Combat.power(stack, "attacker", odds) >= Combat.power(state.stacks[enemy_id], "defender", odds):
 			Combat.attack(state, id, target)
 		else:
-			Stacks.move(state, id, target)
+			_besiege(state, id, target)
+
+
+# Camps next to a settlement whose garrison is too strong to storm: stays
+# put when it is already there, and otherwise walks to the nearest free hex
+# beside the settlement.
+static func _besiege(state: RefCounted, stack_id: int, settlement: Vector2i) -> void:
+	var here: Vector2i = state.stacks[stack_id]["hex"]
+	if Hex.distance(here, settlement) == 1:
+		return
+	var options: Array = []
+	for hex in Hex.neighbors(settlement):
+		if state.map.is_land(hex) and Stacks.at(state, hex) == -1:
+			options.append([Hex.distance(here, hex), state.map.index_of(hex), hex])
+	options.sort()
+	if not options.is_empty():
+		Stacks.move(state, stack_id, options[0][2])
 
 
 # Where a stack should head this turn: at an enemy near home, at the nearest
 # enemy it can beat or the nearest enemy settlement if it is the field army,
-# and otherwise back to the nearest settlement of its own.
+# and otherwise back to the nearest settlement of its own. A settlement held
+# by a garrison it cannot beat is besieged. No army marches abroad while an
+# enemy it cannot beat stands near home.
 static func _target_for(state: RefCounted, stack: Dictionary, is_field_army: bool, homes: Array[Vector2i], enemies: Array[String]) -> Vector2i:
 	var here: Vector2i = stack["hex"]
 	var best := here
 	var best_distance := 1 << 30
+	var threatened := false
 	for id in state.stacks:
 		var other: Dictionary = state.stacks[id]
 		if not enemies.has(other["owner"]):
@@ -149,6 +172,7 @@ static func _target_for(state: RefCounted, stack: Dictionary, is_field_army: boo
 			continue
 		var odds := Combat.modifiers(state, stack, other)
 		if Combat.power(stack, "attacker", odds) < Combat.power(other, "defender", odds):
+			threatened = threatened or near_home
 			continue
 		var distance := Hex.distance(here, other["hex"])
 		if distance < best_distance:
@@ -156,15 +180,12 @@ static func _target_for(state: RefCounted, stack: Dictionary, is_field_army: boo
 			best_distance = distance
 	if best != here:
 		return best
-	if is_field_army and stack["units"].size() >= Content.rule("ai_field_army_min_units"):
+	if is_field_army and not threatened and stack["units"].size() >= Content.rule("ai_field_army_min_units"):
 		var region_ids: Array = state.map.regions.keys()
 		region_ids.sort()
 		for region_id in region_ids:
 			var region: Dictionary = state.map.regions[region_id]
 			if not enemies.has(region["owner"]):
-				continue
-			var holder := Stacks.at(state, region["settlement"])
-			if holder != -1 and state.stacks[holder]["owner"] != stack["owner"]:
 				continue
 			var distance := Hex.distance(here, region["settlement"])
 			if distance < best_distance:
@@ -193,17 +214,18 @@ static func _settlements(state: RefCounted, faction: String) -> Array[Vector2i]:
 	return result
 
 
-# Owners of the regions that touch this faction's regions.
+# Factions with a settlement within `ai_neighbor_range` of one of this
+# faction's settlements.
 static func _neighbors(state: RefCounted, faction: String) -> Array[String]:
+	var homes := _settlements(state, faction)
 	var found := {}
 	for region_id in state.map.regions:
-		if state.map.regions[region_id]["owner"] != faction:
+		var region: Dictionary = state.map.regions[region_id]
+		if region["owner"] == faction or region["owner"] == "":
 			continue
-		for hex in state.map.hexes_of_region(region_id):
-			for next in Hex.neighbors(hex):
-				var owner: String = state.map.owner_at(next)
-				if owner != "" and owner != faction:
-					found[owner] = true
+		for home in homes:
+			if Hex.distance(home, region["settlement"]) <= Content.rule("ai_neighbor_range"):
+				found[region["owner"]] = true
 	var result: Array[String] = []
 	result.assign(found.keys())
 	result.sort()

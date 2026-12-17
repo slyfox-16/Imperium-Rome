@@ -173,18 +173,25 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 	return report
 
 
-## One turn of sieges. A stack that stands on the settlement of a region
-## whose owner it is at war with besieges it; after `siege_turns` turns in a
-## row the region and any city on the settlement change hands.
+## One turn of sieges, for every settlement.
+##
+## An enemy stack that stands on a settlement takes it, along with the region
+## and any city there. Enemy stacks next to a settlement lay siege to it when
+## they have at least as many units as the garrison: the garrison then loses
+## `siege_attrition` health a turn and does not heal, and the city builds
+## nothing. The siege ends when the besiegers leave, are outnumbered or make
+## peace.
 static func advance_sieges(state: RefCounted) -> void:
 	var region_ids: Array = state.map.regions.keys()
 	region_ids.sort()
 	for region_id in region_ids:
 		var region: Dictionary = state.map.regions[region_id]
-		var stack_id := Stacks.at(state, region["settlement"])
-		var besieger := ""
-		if stack_id != -1 and Diplomacy.at_war(state, state.stacks[stack_id]["owner"], region["owner"]):
-			besieger = state.stacks[stack_id]["owner"]
+		var place: Vector2i = region["settlement"]
+		var holder := Stacks.at(state, place)
+		if holder != -1 and Diplomacy.at_war(state, state.stacks[holder]["owner"], region["owner"]):
+			_capture(state, region_id, state.stacks[holder]["owner"])
+			continue
+		var besieger := besieger_of(state, region_id)
 		if besieger == "":
 			state.sieges.erase(region_id)
 			continue
@@ -193,8 +200,39 @@ static func advance_sieges(state: RefCounted) -> void:
 			siege = {"by": besieger, "turns": 0}
 		siege["turns"] += 1
 		state.sieges[region_id] = siege
-		if siege["turns"] >= Content.rule("siege_turns"):
-			_capture(state, region_id, besieger)
+		if holder != -1:
+			var garrison: Dictionary = state.stacks[holder]
+			var survivors: Array = []
+			for unit in garrison["units"]:
+				unit["health"] = int(unit["health"]) - Content.rule("siege_attrition")
+				if unit["health"] > 0:
+					survivors.append(unit)
+			garrison["units"] = survivors
+			if survivors.is_empty():
+				state.stacks.erase(holder)
+				state.add_log("The garrison of %s starved." % region["settlement_name"])
+
+
+## The faction laying siege to a region's settlement, or "": the enemy of the
+## region's owner with the most units next to the settlement, if those are
+## at least as many as the garrison.
+static func besieger_of(state: RefCounted, region_id: String) -> String:
+	var region: Dictionary = state.map.regions[region_id]
+	var place: Vector2i = region["settlement"]
+	var holder := Stacks.at(state, place)
+	var garrison: int = 0 if holder == -1 else state.stacks[holder]["units"].size()
+	var around := {}
+	for id in state.stacks:
+		var stack: Dictionary = state.stacks[id]
+		if Hex.distance(stack["hex"], place) == 1 and Diplomacy.at_war(state, stack["owner"], region["owner"]):
+			around[stack["owner"]] = int(around.get(stack["owner"], 0)) + stack["units"].size()
+	var factions: Array = around.keys()
+	factions.sort()
+	var best := ""
+	for faction in factions:
+		if around[faction] >= maxi(1, garrison) and (best == "" or around[faction] > around[best]):
+			best = faction
+	return best
 
 
 static func _capture(state: RefCounted, region_id: String, by: String) -> void:

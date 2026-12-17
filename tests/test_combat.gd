@@ -21,11 +21,11 @@ func _state(random_seed: int = 1) -> GameState:
 		"region_rows": ["A...BBBBB", "A..BBBBBB"],
 		"regions": {
 			"A": {"id": "home", "owner": "rome", "settlement_name": "Roma", "settlement": [0, 0]},
-			"B": {"id": "etruria", "name": "Etruria", "owner": "veii", "settlement_name": "Veii", "settlement": [6, 0]},
+			"B": {"id": "etruria", "name": "Etruria", "owner": "clusium", "settlement_name": "Veii", "settlement": [6, 0]},
 		},
 		"rivers": [{"name": "Test", "edges": [[[1, 0], [2, 0]]]}],
 	})
-	Diplomacy.declare_war(state, "rome", "veii")
+	Diplomacy.declare_war(state, "rome", "clusium")
 	return state
 
 
@@ -51,8 +51,8 @@ func _percent(list: Array, side: String) -> int:
 func test_attack_needs_a_war_and_a_target() -> void:
 	var state := _state()
 	var rome := Stacks.create(state, "rome", _hex(2), ["hoplites"], "Brutus")
-	var latins := Stacks.create(state, "latins", _hex(3), ["hoplites"], "Dictator")
-	expect_eq(Combat.attack(state, rome, _hex(3))["error"], "not at war with Latin League", "peace")
+	var latins := Stacks.create(state, "samnites", _hex(3), ["hoplites"], "Dictator")
+	expect_eq(Combat.attack(state, rome, _hex(3))["error"], "not at war with Samnites", "peace")
 	expect_eq(Combat.attack(state, rome, _hex(3, 1))["error"], "no one to attack", "empty hex")
 	expect_true(state.stacks.has(latins), "untouched")
 	expect_true(state.battles.is_empty(), "no battle fought")
@@ -61,30 +61,30 @@ func test_attack_needs_a_war_and_a_target() -> void:
 func test_modifiers_cover_general_terrain_river_settlement_and_missiles() -> void:
 	var state := _state()
 	var rome := Stacks.create(state, "rome", _hex(3), ["hoplites", "funditores"])
-	var hill := Stacks.create(state, "veii", _hex(4), ["hoplites"], "King")
+	var hill := Stacks.create(state, "clusium", _hex(4), ["hoplites"], "King")
 	var list := Combat.modifiers(state, state.stacks[rome], state.stacks[hill])
 	expect_eq(_percent(list, "attacker"), -25 + 10, "no general, missiles against none")
 	expect_eq(_percent(list, "defender"), 25, "hills")
 
 	var west := Stacks.create(state, "rome", _hex(1), ["hoplites"], "Brutus")
-	var east := Stacks.create(state, "veii", _hex(2), ["hoplites"], "King")
+	var east := Stacks.create(state, "clusium", _hex(2), ["hoplites"], "King")
 	list = Combat.modifiers(state, state.stacks[west], state.stacks[east])
 	expect_eq(_percent(list, "attacker"), 0, "nothing for the attacker")
 	expect_eq(_percent(list, "defender"), 25, "river")
 
 	var besieger := Stacks.create(state, "rome", _hex(5), ["hoplites"], "Brutus")
-	var garrison := Stacks.create(state, "veii", _hex(6), ["hoplites"], "King")
+	var garrison := Stacks.create(state, "clusium", _hex(6), ["hoplites"], "King")
 	list = Combat.modifiers(state, state.stacks[besieger], state.stacks[garrison])
-	expect_eq(_percent(list, "defender"), 50, "defending its settlement")
-	expect_eq(Combat.power(state.stacks[garrison], "defender", list), 45, "30 strength plus half")
+	expect_eq(_percent(list, "defender"), 25, "defending its settlement")
+	expect_eq(Combat.power(state.stacks[garrison], "defender", list), 37, "30 strength plus a quarter")
 	state.stacks[garrison]["units"][0]["health"] = 50
-	expect_eq(Combat.power(state.stacks[garrison], "defender", list), 22, "half health halves it")
+	expect_eq(Combat.power(state.stacks[garrison], "defender", list), 18, "half health halves it")
 
 
 func test_a_much_stronger_attacker_wins_routs_and_advances() -> void:
 	var state := _state()
 	var rome := Stacks.create(state, "rome", _hex(2, 1), SIX_HOPLITES, "Brutus")
-	var veii := Stacks.create(state, "veii", _hex(3, 1), ["leves"], "King")
+	var veii := Stacks.create(state, "clusium", _hex(3, 1), ["leves"], "King")
 	var result := Combat.attack(state, rome, _hex(3, 1))
 	expect_true(result["ok"] and result["fought"], "battle fought")
 	var report: Dictionary = result["report"]
@@ -101,13 +101,13 @@ func test_a_much_stronger_attacker_wins_routs_and_advances() -> void:
 	if state.stacks.has(veii):
 		expect_eq(Hex.distance(state.stacks[veii]["hex"], _hex(2, 1)), 2, "the beaten stack fell back away from the attacker")
 	expect_eq(state.battles.size(), 1, "report kept")
-	expect_true(_logged(state, "Rome defeated Veii in Etruria."), "logged")
+	expect_true(_logged(state, "Rome defeated Clusium in Etruria."), "logged")
 
 
 func test_a_weak_attacker_is_repulsed() -> void:
 	var state := _state()
 	var rome := Stacks.create(state, "rome", _hex(5), ["leves"])
-	var veii := Stacks.create(state, "veii", _hex(6), SIX_HOPLITES, "King")
+	var veii := Stacks.create(state, "clusium", _hex(6), SIX_HOPLITES, "King")
 	var report: Dictionary = Combat.attack(state, rome, _hex(6))["report"]
 	expect_eq(report["winner"], "defender", "winner")
 	expect_true(not report["advanced"], "no advance")
@@ -121,11 +121,11 @@ func test_a_weak_attacker_is_repulsed() -> void:
 func test_stack_marches_up_and_attacks_in_one_order() -> void:
 	var state := _state()
 	var rome := Stacks.create(state, "rome", _hex(4, 1), SIX_HOPLITES, "Brutus")
-	Stacks.create(state, "veii", _hex(7, 1), ["leves"], "King")
+	Stacks.create(state, "clusium", _hex(7, 1), ["leves"], "King")
 	var result := Combat.attack(state, rome, _hex(7, 1))
 	expect_true(result["fought"], "two steps then a fight")
 	state.end_turn()
-	var far := Stacks.create(state, "veii", _hex(8), ["leves"])
+	var far := Stacks.create(state, "clusium", _hex(8), ["leves"])
 	var legion := Stacks.create(state, "rome", _hex(0, 1), ["hoplites", "hoplites"], "Collatinus")
 	result = Combat.attack(state, legion, _hex(8))
 	expect_true(result["ok"], "order accepted")
@@ -137,9 +137,9 @@ func test_stack_marches_up_and_attacks_in_one_order() -> void:
 func test_a_surrounded_loser_is_destroyed() -> void:
 	var state := GameState.new()
 	state.map = MapLoader.from_authored({"terrain_rows": ["sssss", "sppss", "sssss"]})
-	Diplomacy.declare_war(state, "rome", "veii")
+	Diplomacy.declare_war(state, "rome", "clusium")
 	var rome := Stacks.create(state, "rome", _hex(1, 1), SIX_HOPLITES, "Brutus")
-	var veii := Stacks.create(state, "veii", _hex(2, 1), ["hoplites", "hoplites"], "King")
+	var veii := Stacks.create(state, "clusium", _hex(2, 1), ["hoplites", "hoplites"], "King")
 	var report: Dictionary = Combat.attack(state, rome, _hex(2, 1))["report"]
 	expect_eq(report["winner"], "attacker", "winner")
 	expect_eq(report["outcome"], "destroyed", "nowhere to retreat")
@@ -151,7 +151,7 @@ func test_the_same_seed_gives_the_same_battle() -> void:
 	for random_seed in [7, 7, 8]:
 		var state := _state(random_seed)
 		var rome := Stacks.create(state, "rome", _hex(2, 1), ["hoplites", "hoplites", "equites"], "Brutus")
-		Stacks.create(state, "veii", _hex(3, 1), ["hoplites", "hoplites", "leves"], "King")
+		Stacks.create(state, "clusium", _hex(3, 1), ["hoplites", "hoplites", "leves"], "King")
 		reports.append(Combat.attack(state, rome, _hex(3, 1))["report"])
 	expect_eq(reports[1], reports[0], "same seed")
 	expect_true(reports[2] != reports[0], "different seed")
@@ -160,10 +160,10 @@ func test_the_same_seed_gives_the_same_battle() -> void:
 func test_cavalry_adds_pursuit_losses() -> void:
 	var with_cavalry := _state(3)
 	var a := Stacks.create(with_cavalry, "rome", _hex(2, 1), ["hoplites", "hoplites", "hoplites", "equites", "equites"], "Brutus")
-	Stacks.create(with_cavalry, "veii", _hex(3, 1), ["hoplites", "hoplites"], "King")
+	Stacks.create(with_cavalry, "clusium", _hex(3, 1), ["hoplites", "hoplites"], "King")
 	var without := _state(3)
 	var b := Stacks.create(without, "rome", _hex(2, 1), ["hoplites", "hoplites", "hoplites", "hoplites", "hoplites"], "Brutus")
-	Stacks.create(without, "veii", _hex(3, 1), ["hoplites", "hoplites"], "King")
+	Stacks.create(without, "clusium", _hex(3, 1), ["hoplites", "hoplites"], "King")
 	# The infantry army is a little stronger, but only the other can pursue.
 	var chased: Dictionary = Combat.attack(with_cavalry, a, _hex(3, 1))["report"]
 	var spared: Dictionary = Combat.attack(without, b, _hex(3, 1))["report"]
@@ -172,36 +172,57 @@ func test_cavalry_adds_pursuit_losses() -> void:
 	expect_true(chased["defender_units"][0]["after"] < spared["defender_units"][0]["after"], "pursuit costs the loser more")
 
 
-func test_a_siege_takes_turns_and_captures_the_region_and_city() -> void:
+func test_standing_on_a_settlement_takes_the_region_and_city() -> void:
 	var state := _state()
-	var city := Cities.found(state, "veii", "Veii", _hex(6), 2)
+	var city := Cities.found(state, "clusium", "Veii", _hex(6), 2)
 	Cities.enqueue(state, city, {"kind": "unit", "id": "equites"})
 	var rome := Stacks.create(state, "rome", _hex(5), ["hoplites", "hoplites"], "Brutus")
 	Stacks.move(state, rome, _hex(6))
+	expect_eq(state.map.regions["etruria"]["owner"], "clusium", "not taken until the turn ends")
 	state.end_turn()
-	state.end_turn()
-	expect_eq(state.sieges["etruria"]["turns"], 2, "two turns of siege")
-	expect_eq(state.map.regions["etruria"]["owner"], "veii", "not yet taken")
-	state.end_turn()
-	expect_eq(state.map.regions["etruria"]["owner"], "rome", "taken on the third turn")
+	expect_eq(state.map.regions["etruria"]["owner"], "rome", "taken at the end of the turn")
 	expect_eq(state.cities[city]["owner"], "rome", "the city changes hands")
 	expect_true(state.cities[city]["queue"].is_empty(), "its queue is dropped")
-	expect_true(not state.sieges.has("etruria"), "siege over")
-	expect_true(_logged(state, "Rome took Veii from Veii."), "logged")
+	expect_true(not state.sieges.has("etruria"), "no siege left")
+	expect_true(_logged(state, "Rome took Veii from Clusium."), "logged")
+
+
+func test_a_siege_wears_the_garrison_down() -> void:
+	var state := _state()
+	var city := Cities.found(state, "clusium", "Veii", _hex(6), 2)
+	Cities.enqueue(state, city, {"kind": "unit", "id": "leves"})
+	var garrison := Stacks.create(state, "clusium", _hex(6), ["leves", "leves"], "King")
+	var rome := Stacks.create(state, "rome", _hex(5), ["hoplites"], "Brutus")
+	expect_eq(Combat.besieger_of(state, "etruria"), "", "one unit cannot besiege two")
+	state.stacks[rome]["units"].append(Stacks.new_unit("hoplites"))
+	expect_eq(Combat.besieger_of(state, "etruria"), "rome", "two can")
+	for i in 3:
+		state.end_turn()
+	expect_eq(state.sieges["etruria"]["turns"], 3, "three turns of siege")
+	expect_eq(state.stacks[garrison]["units"][0]["health"], 70, "the garrison loses 10 health a turn and does not heal")
+	expect_eq(state.stacks[garrison]["units"].size(), 2, "a besieged city raises no troops")
+	expect_eq(state.cities[city]["production_stored"], 5, "and stores nothing after the first turn")
+	for i in 7:
+		state.end_turn()
+	expect_true(not state.stacks.has(garrison), "after ten turns the garrison has starved")
+	expect_true(_logged(state, "The garrison of Veii starved."), "logged")
 
 
 func test_a_siege_ends_when_the_besieger_leaves_or_peace_is_made() -> void:
 	var state := _state()
-	var rome := Stacks.create(state, "rome", _hex(6), ["hoplites"], "Brutus")
+	var garrison := Stacks.create(state, "clusium", _hex(6), ["leves"], "King")
+	var rome := Stacks.create(state, "rome", _hex(5), ["hoplites"], "Brutus")
 	state.end_turn()
 	expect_true(state.sieges.has("etruria"), "siege begun")
-	Stacks.move(state, rome, _hex(5))
+	Stacks.move(state, rome, _hex(3))
 	state.end_turn()
 	expect_true(not state.sieges.has("etruria"), "lifted when the stack leaves")
-	Stacks.move(state, rome, _hex(6))
 	state.end_turn()
-	Diplomacy.make_peace(state, "rome", "veii")
+	expect_eq(state.stacks[garrison]["units"][0]["health"], 100, "the garrison recovers")
+	Stacks.move(state, rome, _hex(5))
+	state.end_turn()
+	Diplomacy.make_peace(state, "rome", "clusium")
 	expect_true(not state.sieges.has("etruria"), "lifted by peace")
 	for i in 4:
 		state.end_turn()
-	expect_eq(state.map.regions["etruria"]["owner"], "veii", "a stack at peace takes nothing")
+	expect_eq(state.map.regions["etruria"]["owner"], "clusium", "a stack at peace takes nothing")
