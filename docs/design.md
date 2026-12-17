@@ -697,6 +697,41 @@ faction, give it units, new rosters and a new appetite for war.
   when the two share an enemy, or when the one asking is the stronger.
   All *(tune)*.
 
+### Treaty rules
+
+Implemented in `src/sim/treaties.gd` and `src/sim/diplomacy.gd`, tested in
+`tests/test_treaties.gd`. All numbers *(tune)*. Only the player makes these
+offers so far; computer players keep truces and weigh guarantees.
+
+- **Reach.** Trade, guarantees and demands need a city of each side within
+  `diplomacy_reach` (40) hexes of each other.
+- **Trade agreement.** Between two peoples not at war. Each earns
+  `trade_agreement_income` (3) wealth a turn for each city of the smaller
+  partner, up to `trade_agreement_max_cities` (4). Either side may end it by
+  notice.
+- **Guarantee.** The guarantor goes to war with whoever attacks the protected
+  people. A computer player adds the guarantors' strength to its prey's
+  before it attacks. Keeping the promise gives +5 reputation. It may be
+  withdrawn by notice.
+- **Demand.** A people at peace pays `demand_per_city` (40) wealth for each
+  of its cities, as far as its treasury goes, if the one demanding has at
+  least twice its strength. Each demand costs 3 reputation, paid or not, and
+  the same people cannot be pressed again for 20 turns.
+- **Truce.** Peace is followed by a truce of `truce_turns` (20).
+- **Peace terms.** Every city captured in a war is counted. The advantage of
+  one side is 2 for each city taken (less those lost), +1 for one and a half
+  times the other's strength or +3 for three times (the same against it when
+  weaker), and +1 once the war has lasted `long_war_turns` (12). Peace with
+  nothing owed follows the first diplomacy rules. With an advantage of 2 the
+  loser pays an indemnity (`indemnity_per_city`, 60, for each of its cities);
+  with 3 it pays tribute (`tribute_per_city` for each city, for 20 turns);
+  with 4 it cedes the city nearest to the winner, never its last.
+- **Reputation.** From -100 to 50, starting at 0. Declaring war during a
+  truce costs 25, on a trade partner 15, on a people one has guaranteed 20.
+  Below -20 nobody agrees to trade or to an alliance. It moves one step back
+  toward 0 at the end of each winter.
+
+
 ### Computer players
 
 Every faction but Rome is run by the computer, through the same commands

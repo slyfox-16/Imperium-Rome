@@ -279,6 +279,7 @@ static func _capture(state: RefCounted, region_id: String, by: String) -> void:
 	state.add_log("%s took %s from %s." % [Diplomacy.name_of(by), region["settlement_name"], Diplomacy.name_of(region["owner"])])
 	Senate.record(state, by, "city_taken")
 	Senate.record(state, region["owner"], "city_lost")
+	Diplomacy.record_capture(state, by, str(region["owner"]))
 	region["owner"] = by
 	state.sieges.erase(region_id)
 	Trees.record(state, by, "settlement_captured")

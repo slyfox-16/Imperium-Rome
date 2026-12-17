@@ -23,6 +23,7 @@ const Cities := preload("res://src/sim/cities.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
+const Treaties := preload("res://src/sim/treaties.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Supply := preload("res://src/sim/supply.gd")
 const Population := preload("res://src/sim/population.gd")
@@ -573,25 +574,78 @@ func _fill_stack(state: RefCounted, stack: Dictionary, chosen_units: Array) -> v
 
 func _fill_diplomacy(state: RefCounted, faction: String) -> void:
 	_selection.add_child(HSeparator.new())
-	var status := Diplomacy.status(state, state.player, faction)
+	var me: String = state.player
+	var status := Diplomacy.status(state, me, faction)
 	var words := {"peace": "At peace with", "war": "At war with", "alliance": "Allied with"}
-	_selection.add_child(_line("%s %s   (their strength %d, ours %d)" % [words[status], Diplomacy.name_of(faction), Diplomacy.strength(state, faction), Diplomacy.strength(state, state.player)]))
+	_selection.add_child(_line("%s %s   (their strength %d, ours %d)" % [words[status], Diplomacy.name_of(faction), Diplomacy.strength(state, faction), Diplomacy.strength(state, me)]))
+	var notes: Array = []
+	if Diplomacy.has_trade(state, me, faction):
+		notes.append("trade agreement (+%d wealth a turn)" % Treaties.trade_income(state, me, faction))
+	if Diplomacy.guarantors_of(state, faction).has(me):
+		notes.append("under our guarantee")
+	if Diplomacy.truce_left(state, me, faction) > 0:
+		notes.append("truce for %d more turns" % Diplomacy.truce_left(state, me, faction))
+	if status == "war":
+		notes.append("cities taken %+d" % Diplomacy.war_score(state, me, faction))
+	notes.append("our reputation %d" % Diplomacy.reputation(state, me))
+	var summary := ", ".join(notes)
+	_selection.add_child(_line(summary.left(1).to_upper() + summary.substr(1)))
 	var row := HBoxContainer.new()
+	var second := HBoxContainer.new()
 	match status:
 		"peace":
-			var war := _diplomacy_button("Declare war", "war", faction, "Their allies will join them. Right-click their armies to attack. Keep an army next to their town to besiege it: the garrison weakens by %d health a turn, but your camp suffers too. Beat the garrison and end a turn on the town to take it. Bring a full army." % Content.rule("siege_attrition"))
-			var refused: String = Senate.war_error(state, state.player)
+			var broken: Array = []
+			for breach in Diplomacy.breaches(state, me, faction):
+				broken.append("%s (reputation -%d)" % [breach["what"], int(breach["reputation"])])
+			var warning := "" if broken.is_empty() else " This war would break %s." % " and ".join(broken)
+			var war := _diplomacy_button("Declare war", "war", faction, "Their allies and guarantors will join them.%s Right-click their armies to attack. Keep an army next to their town to besiege it: the garrison weakens by %d health a turn, but your camp suffers too. Beat the garrison and end a turn on the town to take it. Bring a full army." % [warning, Content.rule("siege_attrition")])
+			var refused: String = Senate.war_error(state, me)
 			if refused != "":
 				war.disabled = true
 				war.tooltip_text = "Not now: %s. Victories, triumphs, peace and low taxes raise its support." % refused
 			row.add_child(war)
-			row.add_child(_diplomacy_button("Offer alliance", "alliance", faction, "They accept if you share an enemy or you are the stronger. Allies join when the other is attacked."))
+			row.add_child(_diplomacy_button("Offer alliance", "alliance", faction, "They accept if you share an enemy or you are the stronger, and your reputation is %d or better. Allies join when the other is attacked." % Content.rule("reputation_needed_for_treaties")))
+			_add_treaty_buttons(state, faction, second)
+			var demand := _diplomacy_button("Demand wealth", "demand", faction, "They pay %d wealth if you have twice their strength. Costs %d reputation whether they pay or not." % [Treaties.demand_amount(state, faction), Content.rule("reputation_demand")])
+			_disable_for(demand, Treaties.demand_error(state, faction, me))
+			second.add_child(demand)
 		"war":
-			row.add_child(_diplomacy_button("Offer peace", "peace", faction, "They accept after %d turns of war, unless they are clearly the stronger." % Content.rule("peace_min_war_turns")))
+			row.add_child(_diplomacy_button("Offer peace", "peace", faction, "Peace with nothing owed. They accept after %d turns of war, unless they are clearly the stronger." % Content.rule("peace_min_war_turns")))
 			row.add_child(_diplomacy_button("Demand submission", "client", faction, "They become a client kingdom: an ally that pays %d wealth a turn for each of its cities. Only a people outside Italy with half your strength or less will accept." % Content.rule("tribute_per_city")))
+			var labels := {"indemnity": "Peace for an indemnity", "tribute": "Peace for tribute", "cede": "Peace for a city"}
+			for term in ["indemnity", "tribute", "cede"]:
+				var details: Dictionary = Treaties.term_details(state, me, faction, term)
+				var button := _diplomacy_button(labels[term], "peace_" + term, faction, "They give %s. Needs an advantage of %d; yours is %d (2 for each city taken, up to 3 for greater strength, 1 for a long war)." % [details["text"], Content.rule("peace_weight_" + term), Treaties.advantage(state, me, faction)])
+				_disable_for(button, Treaties.term_error(state, me, faction, term))
+				second.add_child(button)
 		"alliance":
 			row.add_child(_diplomacy_button("End alliance", "end_alliance", faction, "Returns to plain peace."))
+			_add_treaty_buttons(state, faction, second)
 	_selection.add_child(row)
+	_selection.add_child(second)
+
+
+# Trade and guarantee buttons, shown for peoples at peace or allied with us.
+func _add_treaty_buttons(state: RefCounted, faction: String, row: HBoxContainer) -> void:
+	var me: String = state.player
+	if Diplomacy.has_trade(state, me, faction):
+		row.add_child(_diplomacy_button("End trade", "end_trade", faction, "Ends the agreement by notice. This breaks no promise."))
+	else:
+		var trade := _diplomacy_button("Trade agreement", "trade", faction, "Both sides earn %d wealth a turn. Declaring war on a trade partner costs %d reputation." % [Treaties.trade_income(state, me, faction), Content.rule("reputation_broken_trade")])
+		_disable_for(trade, Treaties.trade_error(state, faction, me))
+		row.add_child(trade)
+	if Diplomacy.guarantors_of(state, faction).has(me):
+		row.add_child(_diplomacy_button("Withdraw guarantee", "end_guarantee", faction, "Ends the promise by notice. This breaks no promise."))
+	else:
+		var promise := _diplomacy_button("Guarantee", "guarantee", faction, "Rome goes to war with whoever attacks them. Computer players count your strength before they attack. Keeping the promise raises your reputation by %d." % Content.rule("reputation_kept_guarantee"))
+		_disable_for(promise, Treaties.guarantee_error(state, me, faction))
+		row.add_child(promise)
+
+
+func _disable_for(button: Button, error: String) -> void:
+	if error != "":
+		button.disabled = true
+		button.tooltip_text = "Not now: %s." % error
 
 
 func _diplomacy_button(text: String, action: String, faction: String, tip: String) -> Button:

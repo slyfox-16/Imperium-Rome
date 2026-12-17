@@ -139,5 +139,24 @@
 		"winter": 50
 	},
 	"heal_at_home": 15,
-	"heal_abroad": 5
+	"heal_abroad": 5,
+	"truce_turns": 20,
+	"reputation_broken_truce": 25,
+	"reputation_broken_trade": 15,
+	"reputation_broken_guarantee": 20,
+	"reputation_kept_guarantee": 5,
+	"reputation_needed_for_treaties": -20,
+	"reputation_demand": 3,
+	"diplomacy_reach": 40,
+	"trade_agreement_income": 3,
+	"trade_agreement_max_cities": 4,
+	"demand_per_city": 40,
+	"demand_cooldown_turns": 20,
+	"demand_strength_percent": 200,
+	"long_war_turns": 12,
+	"indemnity_per_city": 60,
+	"peace_tribute_turns": 20,
+	"peace_weight_indemnity": 2,
+	"peace_weight_tribute": 3,
+	"peace_weight_cede": 4
 }

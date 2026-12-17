@@ -10,6 +10,7 @@ const Stacks := preload("res://src/sim/stacks.gd")
 const Cities := preload("res://src/sim/cities.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
+const Treaties := preload("res://src/sim/treaties.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Economy := preload("res://src/sim/economy.gd")
 const Senate := preload("res://src/sim/senate.gd")
@@ -172,7 +173,28 @@ func _on_diplomacy_requested(action: String, faction: String) -> void:
 				_hud.show_message("%s declines an alliance." % who)
 		"end_alliance":
 			Diplomacy.end_alliance(_state, _state.player, faction)
+		"trade":
+			_report(Treaties.agree_trade(_state, _state.player, faction), "No agreement")
+		"end_trade":
+			Treaties.end_trade(_state, _state.player, faction)
+		"guarantee":
+			_report(Treaties.guarantee(_state, _state.player, faction), "No guarantee")
+		"end_guarantee":
+			Treaties.end_guarantee(_state, _state.player, faction)
+		"demand":
+			var answer := Treaties.demand(_state, _state.player, faction)
+			if not answer["ok"]:
+				_hud.show_message("No demand: %s." % answer["error"])
+			elif int(answer["paid"]) == 0:
+				_hud.show_message("%s refuses to pay." % who)
+		"peace_indemnity", "peace_tribute", "peace_cede":
+			_report(Treaties.make_peace(_state, _state.player, faction, action.trim_prefix("peace_")), "No peace")
 	_refresh()
+
+
+func _report(result: Dictionary, prefix: String) -> void:
+	if not result["ok"]:
+		_hud.show_message("%s: %s." % [prefix, result["error"]])
 
 
 # The orders of the Republic screen, the city panel and the event window.

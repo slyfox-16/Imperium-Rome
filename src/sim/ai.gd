@@ -100,7 +100,13 @@ static func _decide_war_and_peace(state: RefCounted, faction: String, survey: Di
 	for neighbor in _neighbors(state, faction, homes):
 		if Diplomacy.status(state, faction, neighbor) != Diplomacy.PEACE:
 			continue
-		if own * 100 < int(strength.get(neighbor, 0)) * Content.rule("ai_war_strength_percent"):
+		# It keeps its truces, and counts those who stand behind its prey.
+		if Diplomacy.truce_left(state, faction, neighbor) > 0:
+			continue
+		var facing := int(strength.get(neighbor, 0))
+		for guarantor in Diplomacy.guarantors_of(state, neighbor):
+			facing += int(strength.get(guarantor, 0))
+		if own * 100 < facing * Content.rule("ai_war_strength_percent"):
 			continue
 		if neighbor == state.player and state.turn <= Content.rule("ai_player_grace_turns"):
 			continue
