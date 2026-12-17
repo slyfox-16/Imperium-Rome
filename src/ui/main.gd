@@ -6,6 +6,8 @@ const GameState := preload("res://src/sim/game_state.gd")
 const Campaign := preload("res://src/sim/campaign.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Cities := preload("res://src/sim/cities.gd")
+const Combat := preload("res://src/sim/combat.gd")
+const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const SaveFile := preload("res://src/sim/save_file.gd")
 const MapView := preload("res://src/ui/map_view.gd")
@@ -31,6 +33,7 @@ func _ready() -> void:
 	_hud.build_requested.connect(_on_build_requested)
 	_hud.cancel_requested.connect(_on_cancel_requested)
 	_hud.units_chosen.connect(_on_units_chosen)
+	_hud.diplomacy_requested.connect(_on_diplomacy_requested)
 	_hud.save_pressed.connect(_save)
 	_hud.load_pressed.connect(_load)
 	_start(Campaign.new_campaign(randi()))
@@ -93,12 +96,63 @@ func _on_hex_clicked(hex: Vector2i, button: MouseButton) -> void:
 	elif button == MOUSE_BUTTON_LEFT:
 		_select(hex)
 	elif _my_stack_here() != -1:
+		var target := Stacks.at(_state, hex)
+		if target != -1 and _state.stacks[target]["owner"] != _state.player:
+			_attack(hex)
+			return
 		var result := Stacks.move(_state, _my_stack_here(), hex, _chosen_units)
 		if result["ok"]:
 			_map_view.refresh()
 			_select(result["hex"])
 		else:
 			_hud.show_message("Cannot move there: %s." % result["error"])
+
+
+func _attack(hex: Vector2i) -> void:
+	var units: Array = _chosen_unit_refs()
+	var result := Combat.attack(_state, _my_stack_here(), hex, _chosen_units)
+	if not result["ok"]:
+		_hud.show_message("Cannot attack: %s." % result["error"])
+		return
+	if result["fought"]:
+		_hud.show_battles([result["report"]])
+	else:
+		_hud.show_message("The army marched closer but cannot attack this turn.")
+	# Follow the units wherever the march or the battle left them.
+	var follow := MapView.NO_HEX
+	for id in _state.stacks:
+		for unit in _state.stacks[id]["units"]:
+			if not units.is_empty() and is_same(unit, units[0]):
+				follow = _state.stacks[id]["hex"]
+	_select(follow)
+
+
+func _chosen_unit_refs() -> Array:
+	var units: Array = []
+	var stack: Dictionary = _state.stacks[_my_stack_here()]
+	for index in _chosen_units:
+		units.append(stack["units"][index])
+	return units
+
+
+func _on_diplomacy_requested(action: String, faction: String) -> void:
+	var who := Diplomacy.name_of(faction)
+	match action:
+		"war":
+			Diplomacy.declare_war(_state, _state.player, faction)
+		"peace":
+			if Diplomacy.accepts_peace(_state, faction, _state.player):
+				Diplomacy.make_peace(_state, _state.player, faction)
+			else:
+				_hud.show_message("%s refuses to make peace." % who)
+		"alliance":
+			if Diplomacy.accepts_alliance(_state, faction, _state.player):
+				Diplomacy.form_alliance(_state, _state.player, faction)
+			else:
+				_hud.show_message("%s declines an alliance." % who)
+		"end_alliance":
+			Diplomacy.end_alliance(_state, _state.player, faction)
+	_refresh()
 
 
 func _on_units_chosen(indices: Array) -> void:
@@ -125,10 +179,17 @@ func _on_cancel_requested(index: int) -> void:
 
 func _end_turn() -> void:
 	_placing = ""
+	var turn_ended: int = _state.turn
 	_state.end_turn()
 	_hud.show_message("")
 	_map_view.refresh()
 	_select(_selected)
+	# Battles the computer players fought against the player this turn.
+	var reports: Array = []
+	for report in _state.battles:
+		if report["turn"] == turn_ended and report["attacker"] != _state.player and report["defender"] == _state.player:
+			reports.append(report)
+	_hud.show_battles(reports)
 
 
 func _save() -> void:

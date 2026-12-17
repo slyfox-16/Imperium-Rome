@@ -21,6 +21,8 @@ The design is in [docs/design.md](docs/design.md).
 | Zoom | Mouse wheel or pinch |
 | Select a tile, army or city | Left-click |
 | Move the selected army | Right-click a tile. Untick units first to split the army. |
+| Attack | Right-click an enemy army next to yours, or farther off to march on it. You must be at war. |
+| War, peace and alliance | Select another people's land or army and use the buttons in the panel. |
 | End the turn | Enter |
 | Save and load | F5 and F9 |
 | Clear the selection | Escape |

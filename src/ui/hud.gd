@@ -7,6 +7,8 @@ signal end_turn_pressed
 signal build_requested(item: Dictionary)
 signal cancel_requested(index: int)
 signal units_chosen(indices: Array)
+## `action` is "war", "peace", "alliance" or "end_alliance".
+signal diplomacy_requested(action: String, faction: String)
 signal save_pressed
 signal load_pressed
 
@@ -15,6 +17,7 @@ const Content := preload("res://src/sim/content.gd")
 const Cities := preload("res://src/sim/cities.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Fog := preload("res://src/sim/fog.gd")
+const Diplomacy := preload("res://src/sim/diplomacy.gd")
 
 const YIELD_NAMES := {
 	"food": "Food", "production": "Production", "wealth": "Wealth", "science": "Science",
@@ -28,6 +31,9 @@ var _selection := VBoxContainer.new()
 var _selection_panel := PanelContainer.new()
 var _city := VBoxContainer.new()
 var _city_panel := PanelContainer.new()
+var _log := Label.new()
+var _battle := VBoxContainer.new()
+var _battle_panel := PanelContainer.new()
 
 
 func _ready() -> void:
@@ -61,7 +67,7 @@ func _ready() -> void:
 	_selection_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_selection_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_selection_panel.position += Vector2(12, -12)
-	_selection_panel.custom_minimum_size = Vector2(340, 0)
+	_selection_panel.custom_minimum_size = Vector2(380, 0)
 	_selection_panel.add_child(_selection)
 	add_child(_selection_panel)
 
@@ -71,6 +77,21 @@ func _ready() -> void:
 	_city_panel.custom_minimum_size = Vector2(360, 0)
 	_city_panel.add_child(_city)
 	add_child(_city_panel)
+
+	_log.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_log.position += Vector2(14, 56)
+	_log.add_theme_color_override("font_outline_color", Color.BLACK)
+	_log.add_theme_constant_override("outline_size", 6)
+	add_child(_log)
+
+	_battle_panel.theme = theme
+	_battle_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_battle_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_battle_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_battle_panel.custom_minimum_size = Vector2(520, 0)
+	_battle_panel.add_child(_battle)
+	_battle_panel.visible = false
+	add_child(_battle_panel)
 
 	var end_turn := _button("End turn (Enter)", func() -> void: end_turn_pressed.emit())
 	end_turn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -95,11 +116,55 @@ func show_message(text: String) -> void:
 	_message.text = text
 
 
+## Shows the reports of battles one after another; closing one shows the
+## next.
+func show_battles(reports: Array) -> void:
+	_clear(_battle)
+	_battle_panel.visible = not reports.is_empty()
+	if reports.is_empty():
+		return
+	var report: Dictionary = reports[0]
+	var winner: String = report[report["winner"]]
+	_battle.add_child(_heading("Battle %s: %s wins" % [report["place"], Diplomacy.name_of(winner)]))
+	for side in ["attacker", "defender"]:
+		_battle.add_child(HSeparator.new())
+		var general: String = report[side + "_general"]
+		var title := "%s %s   power %d" % [Diplomacy.name_of(report[side]), "attacks" if side == "attacker" else "defends", report[side + "_power"]]
+		_battle.add_child(_line(title if general == "" else "%s   (%s)" % [title, general]))
+		var notes := PackedStringArray()
+		for modifier in report["modifiers"]:
+			if modifier["side"] == side:
+				notes.append("%s %s%%" % [modifier["label"], _signed(modifier["percent"])])
+		if not notes.is_empty():
+			var note := _line(", ".join(notes))
+			note.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
+			_battle.add_child(note)
+		for unit in report[side + "_units"]:
+			var fate := "destroyed" if unit["after"] <= 0 else "health %d to %d" % [unit["before"], unit["after"]]
+			_battle.add_child(_line("    %s: %s" % [Content.units()[unit["type"]]["name"], fate]))
+	_battle.add_child(HSeparator.new())
+	var loser: String = Diplomacy.name_of(report["defender" if report["winner"] == "attacker" else "attacker"])
+	var endings := {
+		"retreat": "%s retreats." % loser,
+		"rout": "%s is routed." % loser,
+		"repulsed": "%s is thrown back." % loser,
+		"destroyed": "The army of %s is destroyed." % loser,
+	}
+	_battle.add_child(_line(endings.get(report["outcome"], "")))
+	var rest := reports.slice(1)
+	_battle.add_child(_button("Close" if rest.is_empty() else "Next battle (%d more)" % rest.size(), func() -> void: show_battles(rest)))
+
+
 ## Redraws every panel. `selected` is the chosen hex, `stack_id` and
 ## `city_id` what stands on it (-1 for none), `chosen_units` the units of the
 ## stack that will move, and `placing` the district waiting for a tile.
 func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_id: int, city_id: int, chosen_units: Array, placing: String) -> void:
 	_date.text = "Turn %d   %s" % [state.turn, state.date_label()]
+	var news := PackedStringArray()
+	for entry in state.log:
+		if entry["turn"] >= state.turn - 1:
+			news.append(entry["text"])
+	_log.text = "\n".join(news.slice(maxi(0, news.size() - 8)))
 	_fill_stockpiles(state)
 	_clear(_selection)
 	_selection_panel.visible = has_selection
@@ -107,6 +172,9 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 		_fill_hex(state, selected)
 		if stack_id != -1:
 			_fill_stack(state, state.stacks[stack_id], chosen_units)
+		var other: String = state.stacks[stack_id]["owner"] if stack_id != -1 else state.map.owner_at(selected)
+		if other != "" and other != state.player and Fog.at(state, state.player, selected) != Fog.UNEXPLORED:
+			_fill_diplomacy(state, other)
 	_clear(_city)
 	_city_panel.visible = city_id != -1
 	if city_id != -1:
@@ -149,6 +217,11 @@ func _fill_hex(state: RefCounted, hex: Vector2i) -> void:
 		var owner: String = details["owner"]
 		var owner_name: String = Content.factions().get(owner, {}).get("name", owner)
 		_selection.add_child(_line("%s, held by %s" % [details["name"], owner_name]))
+		if state.sieges.has(region) and details["settlement"] == hex:
+			var siege: Dictionary = state.sieges[region]
+			var warning := _line("Besieged by %s: falls in %d turns" % [Diplomacy.name_of(siege["by"]), Content.rule("siege_turns") - int(siege["turns"])])
+			warning.add_theme_color_override("font_color", Color("ffb38a"))
+			_selection.add_child(warning)
 	if terrain["kind"] == "land":
 		var facts := _line("Movement cost %d, defence %s%%" % [terrain["move_cost"], _signed(int(terrain["defence"]))])
 		facts.tooltip_text = "Crossing a river costs %d more and gives the defender +%d%%." % [Content.rule("river_crossing_move_cost"), Content.rule("river_crossing_defence")]
@@ -171,7 +244,7 @@ func _fill_stack(state: RefCounted, stack: Dictionary, chosen_units: Array) -> v
 	for index in stack["units"].size():
 		var unit: Dictionary = stack["units"][index]
 		var def: Dictionary = Content.units()[unit["type"]]
-		var text := "%s   strength %d   moves %d/%d" % [def["name"], def["strength"], unit["moves_left"], def["moves"]]
+		var text := "%s   strength %d   health %d   moves %d/%d" % [def["name"], def["strength"], unit["health"], unit["moves_left"], def["moves"]]
 		if not mine:
 			_selection.add_child(_line(text))
 			continue
@@ -182,9 +255,32 @@ func _fill_stack(state: RefCounted, stack: Dictionary, chosen_units: Array) -> v
 		box.set_meta("unit_index", index)
 		_selection.add_child(box)
 	if mine:
-		var hint := _line("Right-click a tile to move the ticked units there.\n%d of %d units fit in one army." % [stack["units"].size(), Content.rule("stack_cap")])
+		var hint := _line("Right-click a tile to move the ticked units there,\nor an enemy army to attack it.\n%d of %d units fit in one army." % [stack["units"].size(), Content.rule("stack_cap")])
 		hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
 		_selection.add_child(hint)
+
+
+func _fill_diplomacy(state: RefCounted, faction: String) -> void:
+	_selection.add_child(HSeparator.new())
+	var status := Diplomacy.status(state, state.player, faction)
+	var words := {"peace": "At peace with", "war": "At war with", "alliance": "Allied with"}
+	_selection.add_child(_line("%s %s   (their strength %d, ours %d)" % [words[status], Diplomacy.name_of(faction), Diplomacy.strength(state, faction), Diplomacy.strength(state, state.player)]))
+	var row := HBoxContainer.new()
+	match status:
+		"peace":
+			row.add_child(_diplomacy_button("Declare war", "war", faction, "Their allies will join them. Right-click their armies to attack; stand on their town for %d turns to take it." % Content.rule("siege_turns")))
+			row.add_child(_diplomacy_button("Offer alliance", "alliance", faction, "They accept if you share an enemy or you are the stronger. Allies join when the other is attacked."))
+		"war":
+			row.add_child(_diplomacy_button("Offer peace", "peace", faction, "They accept after %d turns of war, unless they are clearly the stronger." % Content.rule("peace_min_war_turns")))
+		"alliance":
+			row.add_child(_diplomacy_button("End alliance", "end_alliance", faction, "Returns to plain peace."))
+	_selection.add_child(row)
+
+
+func _diplomacy_button(text: String, action: String, faction: String, tip: String) -> Button:
+	var button := _button(text, func() -> void: diplomacy_requested.emit(action, faction))
+	button.tooltip_text = tip
+	return button
 
 
 func _emit_units(_count: int) -> void:
