@@ -8,7 +8,20 @@
 			"owner": "rome",
 			"settlement_of": "roma",
 			"general": "Lucius Junius Brutus",
-			"units": ["hoplites", "hoplites", "leves", "equites"]
+			"units": [
+				"hoplites",
+				"hoplites",
+				"leves",
+				"equites"
+			]
+		}
+	],
+	"cities": [
+		{
+			"owner": "rome",
+			"name": "Roma",
+			"settlement_of": "roma",
+			"population": 3
 		}
 	]
 }

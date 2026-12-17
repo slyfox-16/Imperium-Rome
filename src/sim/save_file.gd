@@ -11,6 +11,7 @@ const Campaign := preload("res://src/sim/campaign.gd")
 ## Version a save is at -> name of the function that lifts it one version.
 const MIGRATIONS := {
 	1: "_from_1",
+	2: "_from_2",
 }
 
 
@@ -60,3 +61,12 @@ static func _from_1(data: Dictionary) -> Dictionary:
 		if data.has(key):
 			fresh[key] = data[key]
 	return fresh
+
+
+# Version 3 added cities and stockpiles; a version 2 save gets the starting
+# cities of a fresh campaign.
+static func _from_2(data: Dictionary) -> Dictionary:
+	var fresh: Dictionary = Campaign.new_campaign().to_dict()
+	for key in ["cities", "next_city_id", "stockpiles"]:
+		data[key] = fresh[key]
+	return data

@@ -1,0 +1,14 @@
+{
+	"forum": {
+		"name": "Forum",
+		"cost": 30
+	},
+	"military_camp": {
+		"name": "Military camp",
+		"cost": 30
+	},
+	"temple_precinct": {
+		"name": "Temple precinct",
+		"cost": 30
+	}
+}

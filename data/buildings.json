@@ -1,0 +1,53 @@
+{
+	"market": {
+		"name": "Market",
+		"district": "forum",
+		"cost": 25,
+		"yields": {
+			"wealth": 3
+		}
+	},
+	"curia": {
+		"name": "Curia",
+		"district": "forum",
+		"cost": 35,
+		"yields": {
+			"culture": 2,
+			"public_order": 1
+		}
+	},
+	"barracks": {
+		"name": "Barracks",
+		"district": "military_camp",
+		"cost": 25,
+		"yields": {
+			"production": 1
+		}
+	},
+	"granary": {
+		"name": "Granary",
+		"district": "military_camp",
+		"cost": 20,
+		"yields": {
+			"food": 2
+		}
+	},
+	"altar": {
+		"name": "Altar",
+		"district": "temple_precinct",
+		"cost": 15,
+		"yields": {
+			"favor": 2
+		}
+	},
+	"temple": {
+		"name": "Temple",
+		"district": "temple_precinct",
+		"cost": 40,
+		"yields": {
+			"favor": 3,
+			"culture": 1,
+			"public_order": 1
+		}
+	}
+}

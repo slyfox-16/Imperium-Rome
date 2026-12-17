@@ -4,5 +4,27 @@
 	"river_crossing_move_cost": 1,
 	"river_crossing_defence": 25,
 	"settlement_sight": 2,
-	"stack_sight": 2
+	"stack_sight": 2,
+	"city_sight": 3,
+	"city_reach": 2,
+	"food_per_citizen": 2,
+	"growth_base": 10,
+	"growth_per_citizen": 5,
+	"city_centre_min_yields": {
+		"food": 2,
+		"production": 1
+	},
+	"city_base_yields": {
+		"food": 2,
+		"production": 2,
+		"science": 1,
+		"culture": 1,
+		"public_order": 6
+	},
+	"city_yields_per_citizen": {
+		"wealth": 1,
+		"science": 1,
+		"public_order": -1
+	},
+	"idle_production_to_wealth_percent": 50
 }

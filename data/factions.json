@@ -1,0 +1,58 @@
+{
+	"rome": {
+		"name": "Rome",
+		"color": "#b3261e"
+	},
+	"latins": {
+		"name": "Latin League",
+		"color": "#d9a441"
+	},
+	"volsci": {
+		"name": "Volsci",
+		"color": "#3f7d4e"
+	},
+	"hernici": {
+		"name": "Hernici",
+		"color": "#8a6d3b"
+	},
+	"aequi": {
+		"name": "Aequi",
+		"color": "#6b7a8f"
+	},
+	"sabines": {
+		"name": "Sabines",
+		"color": "#c97b3a"
+	},
+	"veii": {
+		"name": "Veii",
+		"color": "#5b3f8c"
+	},
+	"falisci": {
+		"name": "Falisci",
+		"color": "#8c5b7a"
+	},
+	"caere": {
+		"name": "Caere",
+		"color": "#2f7f86"
+	},
+	"tarquinii": {
+		"name": "Tarquinii",
+		"color": "#34558b"
+	},
+	"volsinii": {
+		"name": "Volsinii",
+		"color": "#7a8c3a"
+	},
+	"umbri": {
+		"name": "Umbri",
+		"color": "#a05a4a"
+	},
+	"aurunci": {
+		"name": "Aurunci",
+		"color": "#5a8c7a"
+	},
+	"campani": {
+		"name": "Campani",
+		"color": "#b0559a"
+	}
+}

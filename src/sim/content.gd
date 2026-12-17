@@ -42,5 +42,22 @@ static func units() -> Dictionary:
 	return load_json(UNITS_PATH)
 
 
+static func buildings() -> Dictionary:
+	return load_json("res://data/buildings.json")
+
+
+static func districts() -> Dictionary:
+	return load_json("res://data/districts.json")
+
+
+static func factions() -> Dictionary:
+	return load_json("res://data/factions.json")
+
+
+static func rules() -> Dictionary:
+	return load_json(RULES_PATH)
+
+
+## A whole-number rule from `data/rules.json`.
 static func rule(name: String) -> int:
-	return int(load_json(RULES_PATH)[name])
+	return int(rules()[name])

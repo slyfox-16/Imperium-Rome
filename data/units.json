@@ -1,6 +1,30 @@
 {
-	"hoplites": {"name": "Hoplites of the classis", "line": "heavy_infantry", "strength": 30, "moves": 4},
-	"leves": {"name": "Leves", "line": "light_infantry", "strength": 15, "moves": 4},
-	"equites": {"name": "Equites", "line": "cavalry", "strength": 25, "moves": 6},
-	"funditores": {"name": "Funditores", "line": "missile", "strength": 12, "moves": 4}
+	"hoplites": {
+		"name": "Hoplites of the classis",
+		"line": "heavy_infantry",
+		"strength": 30,
+		"moves": 4,
+		"cost": 30
+	},
+	"leves": {
+		"name": "Leves",
+		"line": "light_infantry",
+		"strength": 15,
+		"moves": 4,
+		"cost": 15
+	},
+	"equites": {
+		"name": "Equites",
+		"line": "cavalry",
+		"strength": 25,
+		"moves": 6,
+		"cost": 40
+	},
+	"funditores": {
+		"name": "Funditores",
+		"line": "missile",
+		"strength": 12,
+		"moves": 4,
+		"cost": 15
+	}
 }
