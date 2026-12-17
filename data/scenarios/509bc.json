@@ -1,0 +1,14 @@
+{
+	"name": "The young Republic",
+	"year": -509,
+	"map": "res://data/maps/central_italy.json",
+	"player": "rome",
+	"stacks": [
+		{
+			"owner": "rome",
+			"settlement_of": "roma",
+			"general": "Lucius Junius Brutus",
+			"units": ["hoplites", "hoplites", "leves", "equites"]
+		}
+	]
+}

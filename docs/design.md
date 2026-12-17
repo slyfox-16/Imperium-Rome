@@ -64,6 +64,31 @@ once the core loop is playable; two turns a year halves it.
 - The full extent exists from the first playable build. Detail and content are
   filled in outward from central Italy.
 
+### Map rules
+
+| Terrain | Movement cost | Defence |
+| --- | --- | --- |
+| Plains, desert | 1 | 0% |
+| Hills, forest | 2 | +25% |
+| Marsh | 2 | -10% |
+| Mountains | 3 | +50% |
+| Coast, sea | Closed to land units | |
+
+All values are *(tune)* and live in `data/terrain.json` and `data/rules.json`.
+
+- Coast is shallow water: any sea hex that touches land.
+- Crossing a river costs 1 extra movement point, and gives the defender +25%.
+- A region has a name, an owner and one settlement hex. A hex belongs to at
+  most one region.
+- Sight is 2 hexes from a stack and 2 from the settlement of a region the
+  faction owns. A hex that drops out of sight stays explored: its terrain is
+  known, the stacks on it are not.
+- The map is stored as a rectangle in odd-r offset rows; the rules use axial
+  coordinates. Map files in `data/maps/` are written by hand as one string
+  per row.
+- Until the geography pipeline exists, the game uses a hand-drawn 14 by 12
+  map of central Italy with the Tiber as its only river and no lakes.
+
 ## 4. Cities and districts
 
 A city occupies a centre tile and works the tiles around it. Buildings go into
@@ -134,7 +159,17 @@ Both trees include boosts: a concrete deed that halves a node's cost, such as
 ## 7. Armies and combat
 
 - A stack is up to 6 units *(tune)* on one tile, led by a general. A stack
-  without a general fights at a penalty.
+  without a general fights at a penalty of 25% of its strength *(tune)*.
+- A tile holds one stack. Splitting a stack means moving some of its units
+  to another tile, with or without the general. Moving onto a friendly stack
+  merges into it, unless that would pass the cap or put two generals in one
+  stack.
+- A stack moves at the pace of its slowest unit: infantry 4 movement points a
+  turn, cavalry 6 *(tune)*. Units that have not yet moved this turn can
+  always take one step, whatever it costs.
+- Units pass through friendly stacks. They cannot pass through or enter a
+  tile held by another faction's stack; entering one becomes an attack once
+  combat exists.
 - Unit lines: heavy infantry, light infantry, cavalry, missile, siege, ships.
 - Combat is resolved on the map. Inputs: unit strength and experience, stack
   composition, terrain, river crossings, supply state, season, general's
@@ -266,6 +301,9 @@ Each records the date reached, for comparison with history.
   no nodes, rendering or input. `src/ui/` reads state and sends commands.
 - **State is one object** that serializes to a dictionary, which gives saving
   and loading and makes turns reproducible.
+- **Saves are JSON files** of that dictionary with a `save_version`. An older
+  save is brought up to date one version at a time before it loads; a save
+  from a newer game is refused.
 - **Content is data.** Units, buildings, trees, great people, deities and
   events live in `data/` files, not in code.
 - **Randomness is seeded** so a turn can be replayed exactly in a test.

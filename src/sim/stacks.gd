@@ -1,0 +1,198 @@
+extends RefCounted
+## Rules for stacks: groups of units that share a hex under one general.
+##
+## A hex holds at most one stack, and a stack holds at most `stack_cap` units
+## plus an optional general. Splitting a stack means moving some of its units
+## to another hex; merging means moving onto a friendly stack.
+##
+## Stacks are plain dictionaries stored in `GameState.stacks` by id:
+##   {id, owner, hex: Vector2i, general: String, units: [{type, health, moves_left}]}
+## An empty `general` means the stack has none.
+
+const Hex := preload("res://src/sim/hex.gd")
+const Content := preload("res://src/sim/content.gd")
+const Pathfinder := preload("res://src/sim/pathfinder.gd")
+const Fog := preload("res://src/sim/fog.gd")
+
+
+## Adds a stack and returns its id, or -1 when the hex cannot take it.
+static func create(state: RefCounted, owner: String, hex: Vector2i, unit_types: Array, general: String = "") -> int:
+	if not state.map.is_land(hex) or at(state, hex) != -1:
+		return -1
+	if unit_types.is_empty() or unit_types.size() > Content.rule("stack_cap"):
+		return -1
+	var units: Array = []
+	for type in unit_types:
+		if not Content.units().has(type):
+			return -1
+		units.append({"type": type, "health": 100, "moves_left": int(Content.units()[type]["moves"])})
+	var id: int = state.next_stack_id
+	state.next_stack_id += 1
+	state.stacks[id] = {"id": id, "owner": owner, "hex": hex, "general": general, "units": units}
+	Fog.update(state, owner)
+	return id
+
+
+## Id of the stack on a hex, or -1.
+static func at(state: RefCounted, hex: Vector2i) -> int:
+	for id in state.stacks:
+		if state.stacks[id]["hex"] == hex:
+			return id
+	return -1
+
+
+## Movement points the listed units can still spend together: the lowest
+## among them.
+static func moves_left(units: Array) -> int:
+	if units.is_empty():
+		return 0
+	var lowest := 1 << 30
+	for unit in units:
+		lowest = mini(lowest, int(unit["moves_left"]))
+	return lowest
+
+
+## Percent added to the strength of every unit in the stack. A stack with no
+## general fights at a penalty.
+static func strength_modifier(stack: Dictionary) -> int:
+	return 0 if stack["general"] != "" else Content.rule("no_general_strength_percent")
+
+
+## Gives every unit its full movement again. Called at the start of a turn.
+static func refresh_moves(state: RefCounted) -> void:
+	for id in state.stacks:
+		for unit in state.stacks[id]["units"]:
+			unit["moves_left"] = int(Content.units()[unit["type"]]["moves"])
+
+
+## Moves a stack, or part of it, toward `destination` along the cheapest
+## route, as far as its movement points allow.
+##
+## `unit_indices` picks the units that go; empty means all of them. Moving
+## only some units splits the stack. `take_general` decides whether the
+## general goes with a partial move; when every unit moves, the general always
+## goes. Ending on a friendly stack merges into it.
+##
+## A step is allowed when the units can pay for it. Units that have not moved
+## this turn may always take one step, whatever it costs.
+##
+## Returns {ok, error, stack_id, hex, arrived}: the id and hex of the stack
+## the units are in afterwards, and whether they reached the destination.
+static func move(state: RefCounted, stack_id: int, destination: Vector2i, unit_indices: Array = [], take_general: bool = true) -> Dictionary:
+	if not state.stacks.has(stack_id):
+		return _fail("no such stack")
+	var stack: Dictionary = state.stacks[stack_id]
+	var origin: Vector2i = stack["hex"]
+	var all_units: Array = stack["units"]
+
+	var indices: Array = []
+	for value in unit_indices:
+		var index := int(value)
+		if index < 0 or index >= all_units.size() or indices.has(index):
+			return _fail("bad unit selection")
+		indices.append(index)
+	if indices.is_empty():
+		indices = range(all_units.size())
+	var whole := indices.size() == all_units.size()
+	var with_general: bool = stack["general"] != "" and (whole or take_general)
+	var moving: Array = []
+	for index in indices:
+		moving.append(all_units[index])
+	if moving.is_empty():
+		return _fail("nothing to move")
+	if destination == origin:
+		return _fail("already there")
+
+	var blocked := {}
+	for id in state.stacks:
+		if state.stacks[id]["owner"] != stack["owner"]:
+			blocked[state.stacks[id]["hex"]] = true
+	if blocked.has(destination):
+		return _fail("enemy stack in the way")
+	var path: Array[Vector2i] = Pathfinder.find_path(state.map, origin, destination, blocked)["path"]
+	if path.is_empty():
+		return _fail("no route")
+
+	# How far along the path the units can pay to go.
+	var budget := moves_left(moving)
+	var fresh := _is_fresh(moving)
+	var spent := 0
+	var reach := 0
+	for i in range(1, path.size()):
+		var cost: int = state.map.move_cost(path[i - 1], path[i])
+		if spent + cost > budget:
+			if i == 1 and fresh:
+				spent = budget
+				reach = 1
+			break
+		spent += cost
+		reach = i
+	# The units cannot stop on a friendly stack they may not merge with.
+	while reach > 0 and not _can_stop(state, path[reach], moving.size(), with_general):
+		reach -= 1
+		spent = _path_cost(state, path, reach)
+	if reach == 0:
+		var stuck := path.size() > 1 and at(state, path[1]) != -1
+		return _fail("stack would be too large" if stuck else "not enough movement")
+
+	for unit in moving:
+		unit["moves_left"] = maxi(0, int(unit["moves_left"]) - spent)
+	var general: String = stack["general"] if with_general else ""
+	if whole:
+		state.stacks.erase(stack_id)
+	else:
+		indices.sort()
+		indices.reverse()
+		for index in indices:
+			all_units.remove_at(index)
+		if with_general:
+			stack["general"] = ""
+
+	var stop: Vector2i = path[reach]
+	var target_id := at(state, stop)
+	if target_id != -1:
+		var target: Dictionary = state.stacks[target_id]
+		target["units"].append_array(moving)
+		if general != "":
+			target["general"] = general
+	elif whole:
+		target_id = stack_id
+		stack["hex"] = stop
+		state.stacks[stack_id] = stack
+	else:
+		target_id = state.next_stack_id
+		state.next_stack_id += 1
+		state.stacks[target_id] = {
+			"id": target_id, "owner": stack["owner"], "hex": stop,
+			"general": general, "units": moving,
+		}
+	Fog.update(state, stack["owner"])
+	return {"ok": true, "error": "", "stack_id": target_id, "hex": stop, "arrived": stop == destination}
+
+
+static func _fail(error: String) -> Dictionary:
+	return {"ok": false, "error": error, "stack_id": -1, "hex": Vector2i.ZERO, "arrived": false}
+
+
+static func _is_fresh(moving: Array) -> bool:
+	for unit in moving:
+		if int(unit["moves_left"]) < int(Content.units()[unit["type"]]["moves"]):
+			return false
+	return true
+
+
+static func _path_cost(state: RefCounted, path: Array[Vector2i], steps: int) -> int:
+	var total := 0
+	for i in range(1, steps + 1):
+		total += state.map.move_cost(path[i - 1], path[i])
+	return total
+
+
+static func _can_stop(state: RefCounted, hex: Vector2i, unit_count: int, with_general: bool) -> bool:
+	var other := at(state, hex)
+	if other == -1:
+		return true
+	var target: Dictionary = state.stacks[other]
+	if target["units"].size() + unit_count > Content.rule("stack_cap"):
+		return false
+	return not (with_general and target["general"] != "")

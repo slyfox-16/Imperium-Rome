@@ -1,0 +1,8 @@
+{
+	"stack_cap": 6,
+	"no_general_strength_percent": -25,
+	"river_crossing_move_cost": 1,
+	"river_crossing_defence": 25,
+	"settlement_sight": 2,
+	"stack_sight": 2
+}
