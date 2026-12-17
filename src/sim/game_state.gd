@@ -11,9 +11,10 @@ const Fog := preload("res://src/sim/fog.gd")
 const Cities := preload("res://src/sim/cities.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const AI := preload("res://src/sim/ai.gd")
+const Trees := preload("res://src/sim/trees.gd")
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const MAX_LOG := 60
 
 ## Years are negative for BC, so -509 is 509 BC. There is no year 0.
@@ -32,6 +33,8 @@ var cities: Dictionary = {}
 var next_city_id: int = 1
 ## Wealth, science, culture and favor held by each faction that has a city.
 var stockpiles: Dictionary = {}
+## Progress in the tech and culture trees per faction. See trees.gd.
+var research: Dictionary = {}
 ## Wars and alliances between factions. See diplomacy.gd.
 var relations: Dictionary = {}
 ## Sieges under way by region id: {by, turns}. See combat.gd.
@@ -79,6 +82,7 @@ func add_log(text: String) -> void:
 func end_turn() -> void:
 	AI.run(self)
 	Cities.end_turn(self)
+	Trees.end_turn(self)
 	Combat.advance_sieges(self)
 	turn += 1
 	season_index += 1
@@ -142,6 +146,7 @@ func to_dict() -> Dictionary:
 		"cities": city_list,
 		"next_city_id": next_city_id,
 		"stockpiles": stockpiles.duplicate(true),
+		"research": research.duplicate(true),
 		"relations": relations.duplicate(true),
 		"sieges": sieges.duplicate(true),
 		"battles": battles.duplicate(true),
@@ -204,6 +209,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 		state.stockpiles[faction] = {}
 		for key in saved_stockpiles[faction]:
 			state.stockpiles[faction][key] = int(saved_stockpiles[faction][key])
+	state.research = _whole_numbers(data.get("research", {}))
 	var saved_relations: Dictionary = data.get("relations", {})
 	for key in saved_relations:
 		state.relations[key] = {"status": str(saved_relations[key]["status"]), "since": int(saved_relations[key]["since"])}

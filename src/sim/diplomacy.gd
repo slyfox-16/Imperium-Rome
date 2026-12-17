@@ -6,6 +6,7 @@ extends RefCounted
 ## is the turn the status began.
 
 const Content := preload("res://src/sim/content.gd")
+const Trees := preload("res://src/sim/trees.gd")
 
 const PEACE := "peace"
 const WAR := "war"
@@ -95,6 +96,8 @@ static func form_alliance(state: RefCounted, a: String, b: String) -> Dictionary
 		return {"ok": false, "error": "only factions at peace can ally"}
 	_set_status(state, a, b, ALLIANCE)
 	state.add_log("%s and %s are now allies." % [name_of(a), name_of(b)])
+	Trees.record(state, a, "alliance_formed")
+	Trees.record(state, b, "alliance_formed")
 	return {"ok": true, "error": ""}
 
 

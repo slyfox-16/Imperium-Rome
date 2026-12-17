@@ -12,6 +12,26 @@ The design is in [docs/design.md](docs/design.md).
 2. Open Godot, choose Import, and select `project.godot` in this folder.
 3. Press Play.
 
+## Run the built app
+
+Every change to `main` builds a Mac app for Apple Silicon, so the game can be
+played without Godot.
+
+1. On GitHub, open the Actions tab, pick the latest green "macOS build" run
+   and download the `ImperiumRome-macOS` artifact.
+2. Unzip it, twice if needed, until you have `Imperium- Rome.app`.
+3. The app is not signed by a registered Apple developer, so macOS blocks it
+   the first time. Clear that with:
+
+   ```sh
+   xattr -dr com.apple.quarantine "Imperium- Rome.app"
+   ```
+
+   Then open it as usual.
+
+To build it yourself, install the export templates from Godot's Editor menu
+(Manage Export Templates) and choose Project, Export, macOS.
+
 ## Controls
 
 | Action | Input |
@@ -23,6 +43,7 @@ The design is in [docs/design.md](docs/design.md).
 | Move the selected army | Right-click a tile. Untick units first to split the army. |
 | Attack | Right-click an enemy army next to yours, or farther off to march on it. You must be at war. |
 | War, peace and alliance | Select another people's land or army and use the buttons in the panel. |
+| Choose what to research | The Technology and Culture buttons in the top bar |
 | End the turn | Enter |
 | Save and load | F5 and F9 |
 | Clear the selection | Escape |

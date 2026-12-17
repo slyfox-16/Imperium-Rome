@@ -12,6 +12,7 @@ const Stacks := preload("res://src/sim/stacks.gd")
 const Cities := preload("res://src/sim/cities.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
+const Trees := preload("res://src/sim/trees.gd")
 
 const UNIT_CHOICES: Array[String] = ["hoplites", "leves", "hoplites", "equites", "funditores"]
 
@@ -25,6 +26,7 @@ static func run(state: RefCounted) -> void:
 
 static func run_faction(state: RefCounted, faction: String) -> void:
 	_decide_war_and_peace(state, faction)
+	_choose_research(state, faction)
 	_fill_queues(state, faction)
 	_move_armies(state, faction)
 
@@ -51,6 +53,19 @@ static func _decide_war_and_peace(state: RefCounted, faction: String) -> void:
 			return
 
 
+# Works on the cheapest node open to it in each tree.
+static func _choose_research(state: RefCounted, faction: String) -> void:
+	for tree in Trees.TREES:
+		if Trees.progress(state, faction, tree)["current"] != "":
+			continue
+		var options: Array = []
+		for node in Trees.available(state, faction, tree):
+			options.append([Trees.cost(state, faction, tree, node), node])
+		options.sort()
+		if not options.is_empty():
+			Trees.choose(state, faction, tree, options[0][1])
+
+
 static func _fill_queues(state: RefCounted, faction: String) -> void:
 	var at_war := not Diplomacy.enemies_of(state, faction).is_empty()
 	var wanted := Content.rule("ai_units_at_war") if at_war else Content.rule("ai_units_at_peace")
@@ -65,9 +80,13 @@ static func _fill_queues(state: RefCounted, faction: String) -> void:
 		if city["owner"] != faction or not city["queue"].is_empty():
 			continue
 		if units < wanted:
-			var pick: String = UNIT_CHOICES[state.random_int(0, UNIT_CHOICES.size() - 1)]
-			Cities.enqueue(state, city_id, {"kind": "unit", "id": pick})
-			units += 1
+			# Starts at a random unit type and takes the first one it may build.
+			var first: int = state.random_int(0, UNIT_CHOICES.size() - 1)
+			for step in UNIT_CHOICES.size():
+				var pick: String = UNIT_CHOICES[(first + step) % UNIT_CHOICES.size()]
+				if Cities.enqueue(state, city_id, {"kind": "unit", "id": pick})["ok"]:
+					units += 1
+					break
 		elif not _queue_improvement(state, city_id, city):
 			pass
 

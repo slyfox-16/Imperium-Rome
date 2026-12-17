@@ -1,0 +1,81 @@
+{
+	"sacred_law": {
+		"name": "Sacred law",
+		"cost": 20,
+		"requires": [],
+		"unlocks": {
+			"building": [
+				"temple"
+			]
+		},
+		"boost": {
+			"event": "building_built:altar",
+			"count": 1,
+			"text": "Build an altar"
+		},
+		"note": "The pontiffs fix the rites each god is owed."
+	},
+	"senate_procedure": {
+		"name": "Senate procedure",
+		"cost": 25,
+		"requires": [],
+		"unlocks": {
+			"building": [
+				"curia"
+			]
+		},
+		"boost": {
+			"event": "alliance_formed",
+			"count": 1,
+			"text": "Form an alliance"
+		},
+		"note": "Rules for who speaks, who votes and what binds the magistrates."
+	},
+	"triumphal_rites": {
+		"name": "Triumphal rites",
+		"cost": 40,
+		"requires": [],
+		"city_yields": {
+			"favor": 1
+		},
+		"boost": {
+			"event": "settlement_captured",
+			"count": 1,
+			"text": "Take a settlement"
+		},
+		"note": "A victorious general gives thanks on the Capitol."
+	},
+	"public_games": {
+		"name": "Public games",
+		"cost": 35,
+		"requires": [
+			"sacred_law"
+		],
+		"city_yields": {
+			"culture": 1,
+			"public_order": 1
+		},
+		"boost": {
+			"event": "building_built:temple",
+			"count": 1,
+			"text": "Build a temple"
+		},
+		"note": "Races and games held for the gods and the crowd."
+	},
+	"census": {
+		"name": "Census",
+		"cost": 40,
+		"requires": [
+			"senate_procedure"
+		],
+		"city_yields": {
+			"wealth": 2
+		},
+		"boost": {
+			"event": "population",
+			"count": 5,
+			"text": "Reach 5 citizens in a city"
+		},
+		"note": "Every citizen counted, classed and taxed by property."
+	}
+}

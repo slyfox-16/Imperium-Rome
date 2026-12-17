@@ -33,6 +33,13 @@ func _hex(col: int, row: int = 0) -> Vector2i:
 	return Hex.offset_to_axial(col, row)
 
 
+func _logged(state: GameState, text: String) -> bool:
+	for entry in state.log:
+		if entry["text"] == text:
+			return true
+	return false
+
+
 func _percent(list: Array, side: String) -> int:
 	var total := 0
 	for modifier in list:
@@ -94,7 +101,7 @@ func test_a_much_stronger_attacker_wins_routs_and_advances() -> void:
 	if state.stacks.has(veii):
 		expect_eq(Hex.distance(state.stacks[veii]["hex"], _hex(2, 1)), 2, "the beaten stack fell back away from the attacker")
 	expect_eq(state.battles.size(), 1, "report kept")
-	expect_eq(state.log[-1]["text"], "Rome defeated Veii in Etruria.", "logged")
+	expect_true(_logged(state, "Rome defeated Veii in Etruria."), "logged")
 
 
 func test_a_weak_attacker_is_repulsed() -> void:
@@ -180,7 +187,7 @@ func test_a_siege_takes_turns_and_captures_the_region_and_city() -> void:
 	expect_eq(state.cities[city]["owner"], "rome", "the city changes hands")
 	expect_true(state.cities[city]["queue"].is_empty(), "its queue is dropped")
 	expect_true(not state.sieges.has("etruria"), "siege over")
-	expect_eq(state.log[-1]["text"], "Rome took Veii from Veii.", "logged")
+	expect_true(_logged(state, "Rome took Veii from Veii."), "logged")
 
 
 func test_a_siege_ends_when_the_besieger_leaves_or_peace_is_made() -> void:

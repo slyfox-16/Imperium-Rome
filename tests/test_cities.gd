@@ -173,13 +173,13 @@ func test_districts_go_on_their_own_tile_within_reach() -> void:
 func test_buildings_need_their_district() -> void:
 	var state := _state(2)
 	var city: Dictionary = state.cities[1]
-	expect_eq(Cities.enqueue(state, 1, {"kind": "building", "id": "market"})["error"], "needs a forum", "no forum yet")
-	Cities.enqueue(state, 1, {"kind": "district", "id": "forum", "hex": _hex(2, 2)})
-	expect_true(Cities.enqueue(state, 1, {"kind": "building", "id": "market"})["ok"], "queued behind its district")
-	expect_eq(Cities.enqueue(state, 1, {"kind": "building", "id": "market"})["error"], "already has this building", "only one market")
+	expect_eq(Cities.enqueue(state, 1, {"kind": "building", "id": "barracks"})["error"], "needs a military camp", "no camp yet")
+	Cities.enqueue(state, 1, {"kind": "district", "id": "military_camp", "hex": _hex(2, 2)})
+	expect_true(Cities.enqueue(state, 1, {"kind": "building", "id": "barracks"})["ok"], "queued behind its district")
+	expect_eq(Cities.enqueue(state, 1, {"kind": "building", "id": "barracks"})["error"], "already has this building", "only one barracks")
 	for i in 11:
 		state.end_turn()
-	expect_true(city["buildings"].has("market"), "55 production builds forum and market")
+	expect_true(city["buildings"].has("barracks"), "55 production builds camp and barracks")
 	expect_true(city["queue"].is_empty(), "queue done")
 
 	Cities.enqueue(state, 1, {"kind": "district", "id": "temple_precinct", "hex": _hex(4, 3)})

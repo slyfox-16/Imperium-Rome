@@ -1,0 +1,119 @@
+{
+	"sling_drill": {
+		"name": "Sling drill",
+		"cost": 20,
+		"requires": [],
+		"unlocks": {
+			"unit": [
+				"funditores"
+			]
+		},
+		"boost": {
+			"event": "district_built:military_camp",
+			"count": 1,
+			"text": "Build a military camp"
+		},
+		"note": "Shepherds and hunters drilled to fight with the sling."
+	},
+	"horse_breeding": {
+		"name": "Horse breeding",
+		"cost": 25,
+		"requires": [],
+		"unlocks": {
+			"unit": [
+				"equites"
+			]
+		},
+		"boost": {
+			"event": "battle_won",
+			"count": 1,
+			"text": "Win a battle"
+		},
+		"note": "Studs that keep the cavalry class mounted."
+	},
+	"weights_and_measures": {
+		"name": "Weights and measures",
+		"cost": 25,
+		"requires": [],
+		"unlocks": {
+			"building": [
+				"market"
+			]
+		},
+		"boost": {
+			"event": "district_built:forum",
+			"count": 1,
+			"text": "Build a forum"
+		},
+		"note": "Standard weights make a market worth trusting."
+	},
+	"grain_storage": {
+		"name": "Grain storage",
+		"cost": 30,
+		"requires": [],
+		"unlocks": {
+			"building": [
+				"granary"
+			]
+		},
+		"boost": {
+			"event": "population",
+			"count": 4,
+			"text": "Reach 4 citizens in a city"
+		},
+		"note": "Raised, dry stores that carry a city through a bad harvest."
+	},
+	"iron_working": {
+		"name": "Iron working",
+		"cost": 45,
+		"requires": [
+			"sling_drill"
+		],
+		"unlocks": {
+			"building": [
+				"armory"
+			]
+		},
+		"boost": {
+			"event": "building_built:barracks",
+			"count": 1,
+			"text": "Build a barracks"
+		},
+		"note": "Iron blades and fittings in place of bronze."
+	},
+	"two_field_farming": {
+		"name": "Two-field farming",
+		"cost": 40,
+		"requires": [
+			"grain_storage"
+		],
+		"city_yields": {
+			"food": 1
+		},
+		"boost": {
+			"event": "building_built:granary",
+			"count": 1,
+			"text": "Build a granary"
+		},
+		"note": "Half the land rests each year and yields more the next."
+	},
+	"coinage": {
+		"name": "Coinage",
+		"cost": 70,
+		"requires": [
+			"weights_and_measures",
+			"iron_working"
+		],
+		"unlocks": {
+			"building": [
+				"mint"
+			]
+		},
+		"boost": {
+			"event": "building_built:market",
+			"count": 1,
+			"text": "Build a market"
+		},
+		"note": "Struck bronze replaces rough lumps weighed at every sale."
+	}
+}

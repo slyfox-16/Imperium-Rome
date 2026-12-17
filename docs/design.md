@@ -188,6 +188,30 @@ Two separate trees, each advanced by its own yield.
 Both trees include boosts: a concrete deed that halves a node's cost, such as
 "fight a naval battle" for a seafaring tech.
 
+### Tree rules
+
+- Nodes are content in `data/tech_tree.json` and `data/culture_tree.json`.
+  A node has a cost, the nodes it requires, what it gives and a boost.
+- A faction picks one node to work on in each tree. Science and culture
+  pile up in its stockpile, and at the end of a turn the node is completed
+  if the stockpile covers its cost. What is left over is kept.
+- A node gives either new things to build (units, buildings, districts) or
+  a yield added to every city. Anything no node unlocks can be built from
+  the start.
+- A boost is earned by a deed, at any time before the node is complete, and
+  halves its cost for good.
+- Each faction learns for itself. Computer factions work on the cheapest
+  node open to them.
+
+First tech branches: sling drill (slingers) then iron working (armory);
+horse breeding (cavalry); weights and measures (market) then, with iron
+working, coinage (mint); grain storage (granary) then two-field farming
+(+1 food in every city).
+
+First culture branches: sacred law (temple) then public games (+1 culture
+and +1 public order in every city); senate procedure (curia) then census
+(+2 wealth in every city); triumphal rites (+1 favor in every city).
+
 ## 7. Armies and combat
 
 - A stack is up to 6 units *(tune)* on one tile, led by a general. A stack

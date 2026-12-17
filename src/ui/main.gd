@@ -8,6 +8,7 @@ const Stacks := preload("res://src/sim/stacks.gd")
 const Cities := preload("res://src/sim/cities.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
+const Trees := preload("res://src/sim/trees.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const SaveFile := preload("res://src/sim/save_file.gd")
 const MapView := preload("res://src/ui/map_view.gd")
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_hud.cancel_requested.connect(_on_cancel_requested)
 	_hud.units_chosen.connect(_on_units_chosen)
 	_hud.diplomacy_requested.connect(_on_diplomacy_requested)
+	_hud.research_requested.connect(_on_research_requested)
 	_hud.save_pressed.connect(_save)
 	_hud.load_pressed.connect(_load)
 	_start(Campaign.new_campaign(randi()))
@@ -169,6 +171,13 @@ func _on_build_requested(item: Dictionary) -> void:
 		var result := Cities.enqueue(_state, city_id, item)
 		if not result["ok"]:
 			_hud.show_message("Cannot build that: %s." % result["error"])
+	_refresh()
+
+
+func _on_research_requested(tree: String, node: String) -> void:
+	var result := Trees.choose(_state, _state.player, tree, node)
+	if not result["ok"]:
+		_hud.show_message("Cannot work on that: %s." % result["error"])
 	_refresh()
 
 
