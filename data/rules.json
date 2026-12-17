@@ -126,6 +126,7 @@
 	"romanize_percent_per_turn": 2,
 	"foreign_percent_per_order": 25,
 	"supply_turns": 4,
+	"sea_moves": 8,
 	"supply_range": 2,
 	"supply_attrition": 10,
 	"forage_units_per_food": 2,

@@ -99,8 +99,11 @@ static func refresh_moves(state: RefCounted) -> void:
 		for id_of_region in state.sieges:
 			if state.sieges[id_of_region]["by"] == stack["owner"] and Hex.distance(stack["hex"], state.map.regions[id_of_region]["settlement"]) == 1:
 				heal = 0
+		var afloat: bool = not state.map.is_land(stack["hex"])
+		if afloat:
+			heal = 0
 		for unit in stack["units"]:
-			unit["moves_left"] = maxi(1, int(Content.units()[unit["type"]]["moves"]) - slowed)
+			unit["moves_left"] = Content.rule("sea_moves") if afloat else maxi(1, int(Content.units()[unit["type"]]["moves"]) - slowed)
 			if int(unit.get("supplies", 1)) > 0 or Content.units()[unit["type"]].has("carries"):
 				unit["health"] = int(unit["health"]) + Population.replace_losses(state, stack["owner"], unit, heal)
 
@@ -152,17 +155,33 @@ static func move(state: RefCounted, stack_id: int, destination: Vector2i, unit_i
 			blocked[state.stacks[id]["hex"]] = true
 	if blocked.has(destination):
 		return _fail("enemy stack in the way")
-	var path: Array[Vector2i] = Pathfinder.find_path(state.map, origin, destination, blocked, search_limit)["path"]
+	var budget := moves_left(moving)
+	var path: Array[Vector2i] = []
+	var from_water: bool = not state.map.is_land(origin)
+	var to_water: bool = state.map.has(destination) and not state.map.is_land(destination)
+	if from_water and to_water:
+		path = Pathfinder.find_sea_path(state.map, origin, destination, blocked)
+	elif from_water or to_water:
+		# Going aboard and going ashore are one step each, and take the
+		# rest of the turn.
+		if Hex.distance(origin, destination) != 1:
+			return _fail("sail next to the shore first" if from_water else "march to the shore and embark onto the water next to the army")
+		if to_water and state.season() == "winter":
+			return _fail("no fleet puts to sea in winter")
+		if budget <= 0:
+			return _fail("not enough movement")
+		path = [origin, destination]
+	else:
+		path = Pathfinder.find_path(state.map, origin, destination, blocked, search_limit)["path"]
 	if path.is_empty():
 		return _fail("no route")
 
 	# How far along the path the units can pay to go.
-	var budget := moves_left(moving)
 	var fresh := _is_fresh(moving)
 	var spent := 0
 	var reach := 0
 	for i in range(1, path.size()):
-		var cost: int = state.map.move_cost(path[i - 1], path[i])
+		var cost: int = _step_cost(state, path[i - 1], path[i], budget)
 		if spent + cost > budget:
 			if i == 1 and fresh:
 				spent = budget
@@ -230,8 +249,25 @@ static func _is_fresh(moving: Array) -> bool:
 static func _path_cost(state: RefCounted, path: Array[Vector2i], steps: int) -> int:
 	var total := 0
 	for i in range(1, steps + 1):
-		total += state.map.move_cost(path[i - 1], path[i])
+		total += _step_cost(state, path[i - 1], path[i], 0)
 	return total
+
+
+## Whether a stack is aboard ship: it stands on water.
+static func is_at_sea(state: RefCounted, stack: Dictionary) -> bool:
+	return not state.map.is_land(stack["hex"])
+
+
+# What a step costs: the terrain's cost on land, 1 from water to water, and
+# everything the units have left (`all_moves`) to go aboard or ashore.
+static func _step_cost(state: RefCounted, from: Vector2i, to: Vector2i, all_moves: int) -> int:
+	var from_land: bool = state.map.is_land(from)
+	var to_land: bool = state.map.is_land(to)
+	if from_land and to_land:
+		return state.map.move_cost(from, to)
+	if not from_land and not to_land:
+		return 1
+	return maxi(1, all_moves)
 
 
 static func _can_stop(state: RefCounted, hex: Vector2i, unit_count: int, with_general: bool) -> bool:

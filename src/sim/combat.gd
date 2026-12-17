@@ -43,6 +43,8 @@ static func attack(state: RefCounted, stack_id: int, target: Vector2i, unit_indi
 		return _fail("not at war with %s" % Diplomacy.name_of(defender["owner"]))
 
 	var origin: Vector2i = stack["hex"]
+	if not state.map.is_land(origin) or not state.map.is_land(target):
+		return _fail("armies aboard ship cannot fight")
 	if Hex.distance(origin, target) > 1:
 		var blocked := {}
 		for id in state.stacks:
@@ -240,7 +242,7 @@ static func advance_sieges(state: RefCounted) -> void:
 		# The camp suffers too: hunger and disease in the siege lines.
 		for hex in Hex.neighbors(place):
 			var id := Stacks.at(state, hex)
-			if id == -1 or state.stacks[id]["owner"] != besieger:
+			if id == -1 or state.stacks[id]["owner"] != besieger or not state.map.is_land(hex):
 				continue
 			for unit in state.stacks[id]["units"]:
 				unit["health"] = maxi(1, int(unit["health"]) - Content.rule("siege_besieger_attrition"))
@@ -257,7 +259,8 @@ static func besieger_of(state: RefCounted, region_id: String) -> String:
 	var around := {}
 	for hex in Hex.neighbors(place):
 		var id := Stacks.at(state, hex)
-		if id == -1:
+		# An army aboard ship besieges nobody.
+		if id == -1 or not state.map.is_land(hex):
 			continue
 		var stack: Dictionary = state.stacks[id]
 		if Diplomacy.at_war(state, stack["owner"], region["owner"]):

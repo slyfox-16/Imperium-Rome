@@ -561,8 +561,12 @@ func _fill_stack(state: RefCounted, stack: Dictionary, chosen_units: Array) -> v
 		box.toggled.connect(func(_on: bool) -> void: _emit_units(stack["units"].size()))
 		box.set_meta("unit_index", index)
 		_selection.add_child(box)
-	if mine:
-		var hint := _line("Right-click a tile to move the ticked units there,\nor an enemy army to attack it.\n%d of %d units fit in one army." % [stack["units"].size(), Content.rule("stack_cap")])
+	if mine and Stacks.is_at_sea(state, stack):
+		var afloat := _line("Aboard ship. Right-click water to sail, or the shore\nnext to the fleet to land. Landing ends the turn's movement.\nThere is nothing to forage at sea.")
+		afloat.add_theme_color_override("font_color", Color("9fd3ff"))
+		_selection.add_child(afloat)
+	elif mine:
+		var hint := _line("Right-click a tile to move the ticked units there,\nor an enemy army to attack it.\nRight-click the water next to the army to embark%s.\n%d of %d units fit in one army." % ["" if state.season() != "winter" else " (not in winter)", stack["units"].size(), Content.rule("stack_cap")])
 		hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
 		_selection.add_child(hint)
 

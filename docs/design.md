@@ -397,6 +397,26 @@ All numbers are *(tune)* and live in `data/rules.json`.
 - **Reports.** Every battle leaves a report with both powers, the modifiers
   and each unit's health before and after. The game keeps the last 20.
 
+### Sea crossing rules
+
+Implemented in `src/sim/stacks.gd`, tested in `tests/test_sea.gd`. An army
+needs no separate fleet: ships are assumed wherever it meets the shore.
+
+- **Embarking.** An army on land moves onto a water hex next to it. This uses
+  all the movement it has left. No army embarks in winter.
+- **Sailing.** Afloat, every unit has `sea_moves` (8) each turn and every
+  water hex costs 1. The route is found over water only
+  (`Pathfinder.find_sea_path`). The winter penalty does not apply at sea.
+- **Landing.** An army afloat moves onto a land hex next to it. This uses all
+  the movement it has left. To reach a place inland the army first sails to
+  the water beside the shore, lands, and marches on the next turn.
+- **Afloat.** An army aboard ship cannot attack or be attacked, does not
+  besiege, does not heal, and cannot forage, so it eats its carried supplies
+  (a baggage train extends the voyage).
+- **Not built yet.** Computer players never sail. There are no warships, sea
+  battles, blockades or sea supply lines.
+
+
 ### Army reforms
 
 Reforms change who can be recruited. They fire from pressure in the game, not

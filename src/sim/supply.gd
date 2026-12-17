@@ -47,7 +47,8 @@ static func in_supply(state: RefCounted, stack: Dictionary) -> bool:
 ## Units a hex can feed by foraging this season.
 static func forage_capacity(state: RefCounted, hex: Vector2i) -> int:
 	var terrain: String = state.map.terrain_at(hex)
-	if terrain == "":
+	# Nothing to forage aboard ship.
+	if terrain == "" or not state.map.is_land(hex):
 		return 0
 	var food := int(Content.terrain()[terrain]["yields"].get("food", 0))
 	var units: int = food * Content.rule("forage_units_per_food")
