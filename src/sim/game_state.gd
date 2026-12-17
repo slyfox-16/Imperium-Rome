@@ -24,6 +24,7 @@ const Emergence := preload("res://src/sim/emergence.gd")
 const Government := preload("res://src/sim/government.gd")
 const Milestones := preload("res://src/sim/milestones.gd")
 const Treaties := preload("res://src/sim/treaties.gd")
+const Tutorial := preload("res://src/sim/tutorial.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Content := preload("res://src/sim/content.gd")
 
@@ -129,6 +130,7 @@ func end_turn() -> void:
 	Religion.end_turn(self)
 	Incorporation.pay_tribute(self)
 	Treaties.end_turn(self)
+	Tutorial.end_turn(self)
 	Economy.end_turn(self)
 	turn += 1
 	season_index += 1

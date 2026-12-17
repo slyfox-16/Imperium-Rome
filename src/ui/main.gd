@@ -11,6 +11,7 @@ const Cities := preload("res://src/sim/cities.gd")
 const Combat := preload("res://src/sim/combat.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Treaties := preload("res://src/sim/treaties.gd")
+const Tutorial := preload("res://src/sim/tutorial.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Economy := preload("res://src/sim/economy.gd")
 const Senate := preload("res://src/sim/senate.gd")
@@ -218,6 +219,8 @@ func _on_command_requested(action: String, argument: Variant) -> void:
 			result = Incorporation.promote(_state, int(argument))
 		"event_choice":
 			result = Events.choose(_state, int(argument))
+		"advisor":
+			Tutorial.set_off(_state, not bool(argument))
 		"empire":
 			result = Government.proclaim_empire(_state, me)
 			_map_view.refresh()

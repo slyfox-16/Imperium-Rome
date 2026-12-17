@@ -35,6 +35,8 @@ const Events := preload("res://src/sim/events.gd")
 const Milestones := preload("res://src/sim/milestones.gd")
 const Government := preload("res://src/sim/government.gd")
 const RepublicPanel := preload("res://src/ui/republic_panel.gd")
+const EncyclopediaPanel := preload("res://src/ui/encyclopedia_panel.gd")
+const Tutorial := preload("res://src/sim/tutorial.gd")
 
 const TREE_TITLES := {"tech": "Technology", "culture": "Culture"}
 
@@ -60,6 +62,9 @@ var _state: RefCounted
 var _battle := VBoxContainer.new()
 var _battle_panel := PanelContainer.new()
 var _republic := RepublicPanel.new()
+var _encyclopedia := EncyclopediaPanel.new()
+var _advisor := VBoxContainer.new()
+var _advisor_panel := PanelContainer.new()
 var _republic_button: Button
 var _chronicle := VBoxContainer.new()
 var _chronicle_panel := PanelContainer.new()
@@ -96,6 +101,9 @@ func _ready() -> void:
 	var chronicle_button := _button("Chronicle", _toggle_chronicle)
 	chronicle_button.tooltip_text = "The deeds of the Roman people, and when Rome did them in history."
 	bar.add_child(chronicle_button)
+	var encyclopedia_button := _button("Encyclopedia", _toggle_encyclopedia)
+	encyclopedia_button.tooltip_text = "Every unit, building, god, great person and kind of terrain."
+	bar.add_child(encyclopedia_button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -152,6 +160,22 @@ func _ready() -> void:
 	_republic.visible = false
 	_republic.command.connect(func(action: String, argument: Variant) -> void: command_requested.emit(action, argument))
 	add_child(_republic)
+	_encyclopedia.theme = screen_theme
+	_encyclopedia.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_encyclopedia.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_encyclopedia.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_encyclopedia.visible = false
+	_encyclopedia.command.connect(func(action: String, argument: Variant) -> void: command_requested.emit(action, argument))
+	add_child(_encyclopedia)
+	# The advisor sits under the top bar, in the middle.
+	_advisor_panel.theme = theme
+	_advisor_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_advisor_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_advisor_panel.position += Vector2(0, 58)
+	_advisor_panel.custom_minimum_size = Vector2(520, 0)
+	_advisor_panel.add_child(_advisor)
+	_advisor_panel.visible = false
+	add_child(_advisor_panel)
 
 	_chronicle_panel.theme = screen_theme
 	_chronicle_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -181,6 +205,7 @@ func _ready() -> void:
 	# The windows that open over everything else are drawn last.
 	move_child(_tree_panel, -1)
 	move_child(_republic, -1)
+	move_child(_encyclopedia, -1)
 	move_child(_chronicle_panel, -1)
 	move_child(_event_panel, -1)
 	move_child(_battle_panel, -1)
@@ -252,6 +277,8 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 	_republic_button.text = "Empire" if Government.is_empire(state, state.player) else "Republic"
 	_fill_chronicle(state)
 	_republic.fill(state, stack_id if stack_id != -1 and state.stacks[stack_id]["owner"] == state.player else -1)
+	_encyclopedia.fill(state)
+	_fill_advisor(state)
 	_fill_event(state)
 	var news := PackedStringArray()
 	for entry in state.log:
@@ -276,16 +303,43 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 
 ## Closes the tree and Republic screens. Returns whether one was open.
 func close_screens() -> bool:
-	var was_open := _open_tree != "" or _republic.visible or _chronicle_panel.visible
+	var was_open := _open_tree != "" or _republic.visible or _chronicle_panel.visible or _encyclopedia.visible
 	_open_tree = ""
 	_republic.visible = false
+	_encyclopedia.visible = false
 	_chronicle_panel.visible = false
 	_tree_panel.visible = false
 	return was_open
 
 
+func _toggle_encyclopedia() -> void:
+	var opening := not _encyclopedia.visible
+	close_screens()
+	if opening:
+		_encyclopedia.open()
+
+
+# The advisor's current step, while the player still has first steps to take.
+func _fill_advisor(state: RefCounted) -> void:
+	_clear(_advisor)
+	var step := Tutorial.current(state)
+	_advisor_panel.visible = not step.is_empty()
+	if step.is_empty():
+		return
+	_advisor.add_child(_heading("Advisor (%d of %d): %s" % [Tutorial.taken(state) + 1, Tutorial.steps().size(), step["title"]]))
+	var text := _line(step["text"])
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(500, 0)
+	_advisor.add_child(text)
+	var hide_button := _button("Hide the advisor", func() -> void: command_requested.emit("advisor", false))
+	hide_button.tooltip_text = "Bring it back from the Encyclopedia."
+	hide_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_advisor.add_child(hide_button)
+
+
 func _toggle_republic() -> void:
 	_republic.visible = not _republic.visible
+	_encyclopedia.visible = false
 	_chronicle_panel.visible = false
 	_open_tree = ""
 	_tree_panel.visible = false
@@ -293,6 +347,7 @@ func _toggle_republic() -> void:
 
 func _toggle_chronicle() -> void:
 	_chronicle_panel.visible = not _chronicle_panel.visible
+	_encyclopedia.visible = false
 	_republic.visible = false
 	_open_tree = ""
 	_tree_panel.visible = false

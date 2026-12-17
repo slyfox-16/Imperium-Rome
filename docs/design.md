@@ -897,6 +897,17 @@ screen shows the list with both dates.
   seen and not the size of the map.
 - **Everything in `src/sim/` is tested** headless, and the AI can play whole
   games without a window for balance checks.
+- **The advisor.** `src/sim/tutorial.gd` with the steps in
+  `data/tutorial.json`: ten first steps (choose research, use the build
+  queue, end the turn, build a district, choose a patron god, raise an army
+  of six, make an agreement with a neighbor, go to war, take a city, read
+  the Chronicle). Each step has a condition on the state; the advisor shows
+  the first step whose condition does not hold yet, and steps already taken
+  are remembered at the end of each turn so they do not come back. The
+  player can hide the advisor and bring it back from the Encyclopedia.
+- **The Encyclopedia** (`src/ui/encyclopedia_panel.gd`) lists every unit,
+  building, district, god, great person and kind of terrain straight from
+  the data files, with what unlocks each.
 - **Balance games.** `tools/balance/run_games.gd` plays whole games with
   every power run by the computer and prints a report: turn time, wars,
   powers left, city sizes, treasuries, nodes known and which powers
