@@ -188,7 +188,7 @@ static func dequeue(state: RefCounted, city_id: int, index: int) -> bool:
 
 
 ## True while an enemy army lays siege to the city. A besieged city builds
-## nothing.
+## at `siege_production_percent` of its usual speed.
 static func is_besieged(state: RefCounted, city: Dictionary) -> bool:
 	var region := Territory.region_of(state, city)
 	return region != "" and state.sieges.has(region)
@@ -205,9 +205,11 @@ static func end_turn(state: RefCounted) -> void:
 		for key in STOCKPILED:
 			stockpile[key] += income[key]
 		_grow(state, city, income)
+		var production: int = income["production"]
 		if is_besieged(state, city):
-			continue
-		_build(state, city, income["production"], stockpile)
+			@warning_ignore("integer_division")
+			production = production * Content.rule("siege_production_percent") / 100
+		_build(state, city, production, stockpile)
 	for faction in state.fog:
 		Fog.update(state, faction)
 

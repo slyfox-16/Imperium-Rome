@@ -119,6 +119,10 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 		"attacker": clampi(base * defence_power / attack_power, low, high),
 		"defender": clampi(base * attack_power / defence_power, low, high),
 	}
+	# Storming a defended settlement costs the attacker extra, win or lose.
+	for modifier in modifier_list:
+		if str(modifier["label"]).begins_with("Defending "):
+			losses["attacker"] += Content.rule("storm_extra_loss")
 	var loser_side := "defender" if attacker_won else "attacker"
 	var routed: bool = maxi(attack_power, defence_power) * 100 >= mini(attack_power, defence_power) * Content.rule("rout_ratio_percent")
 	losses[loser_side] += _count(winner, "cavalry") * Content.rule("pursuit_loss_per_cavalry")
@@ -178,9 +182,11 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 ## An enemy stack that stands on a settlement takes it, along with the region
 ## and any city there. Enemy stacks next to a settlement lay siege to it when
 ## they have at least as many units as the garrison: the garrison then loses
-## `siege_attrition` health a turn and does not heal, and the city builds
-## nothing. The siege ends when the besiegers leave, are outnumbered or make
-## peace.
+## `siege_attrition` health a turn, down to `siege_health_floor` and no
+## further, and does not heal, and the city builds nothing. The besiegers
+## lose `siege_besieger_attrition` a turn and do not heal either. A siege
+## weakens a town but never takes it: it has to be stormed. The siege ends
+## when the besiegers leave, are outnumbered or make peace.
 static func advance_sieges(state: RefCounted) -> void:
 	var region_ids: Array = state.map.regions.keys()
 	region_ids.sort()
@@ -202,15 +208,15 @@ static func advance_sieges(state: RefCounted) -> void:
 		state.sieges[region_id] = siege
 		if holder != -1:
 			var garrison: Dictionary = state.stacks[holder]
-			var survivors: Array = []
 			for unit in garrison["units"]:
-				unit["health"] = int(unit["health"]) - Content.rule("siege_attrition")
-				if unit["health"] > 0:
-					survivors.append(unit)
-			garrison["units"] = survivors
-			if survivors.is_empty():
-				state.stacks.erase(holder)
-				state.add_log("The garrison of %s starved." % region["settlement_name"])
+				var worn := int(unit["health"]) - Content.rule("siege_attrition")
+				unit["health"] = mini(int(unit["health"]), maxi(worn, Content.rule("siege_health_floor")))
+		# The camp suffers too: hunger and disease in the siege lines.
+		for id in state.stacks:
+			var stack: Dictionary = state.stacks[id]
+			if stack["owner"] == besieger and Hex.distance(stack["hex"], place) == 1:
+				for unit in stack["units"]:
+					unit["health"] = maxi(1, int(unit["health"]) - Content.rule("siege_besieger_attrition"))
 
 
 ## The faction laying siege to a region's settlement, or "": the enemy of the

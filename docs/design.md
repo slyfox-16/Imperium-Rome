@@ -290,7 +290,8 @@ All numbers are *(tune)* and live in `data/rules.json`.
 | Missile troops against a stack with none | +10% |
 | Defender's terrain | As in the map rules |
 | Attacked across a river | Defender +25% |
-| Defending its own settlement | Defender +25% |
+| Defending its own settlement | Defender +50% |
+| Storming a defended settlement | Attacker loses 10 more health, win or lose |
 
 - **Losses.** Each side's units lose health: 25% times the enemy's power
   over its own, between 5% and 90%, give or take 5 points a unit. A unit at
@@ -306,10 +307,13 @@ All numbers are *(tune)* and live in `data/rules.json`.
   and 5 elsewhere.
 - **Sieges.** Enemy stacks next to a settlement besiege it when they have at
   least as many units as the garrison. Each turn of siege the garrison loses
-  10 health *(tune)* and does not recover, and the city builds nothing. A
-  garrison that reaches no health is gone. Moving away, being outnumbered or
-  making peace lifts the siege. So a town that is too strong to storm is
-  worn down first and stormed later.
+  5 health, down to 50 and no further, and does not recover; the city builds
+  at half speed. The besiegers lose 2 health a turn and do not recover
+  either. All values are *(tune)*. Moving away, being outnumbered or making
+  peace lifts the siege. A siege weakens a town but never takes it: the
+  garrison has to be beaten in battle. The aim is that a full army of 6
+  takes a neighboring town in a few turns, and that the 4 units Rome starts
+  with cannot.
 - **Taking a settlement.** A stack that ends the turn on an enemy settlement
   takes it: the region and any city there change hands, and the city's build
   queue is lost.
