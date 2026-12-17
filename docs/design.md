@@ -437,6 +437,33 @@ Reforms are in `data/reforms.json` and happen only to Rome, in order.
 - Crises arrive from the state of the game: land reform when proletarii swell
   and plebeians shrink, the Social War when allies are denied citizenship.
 
+### Senate rules
+
+What is built so far. The cursus honorum, laws and the two parties' own
+votes are not built yet; `populares` is tracked for the later crises.
+
+- Rome has a Senate from the start. Its **support** runs from 0 to 100 and
+  starts at 60.
+- Support changes with events: a battle won +3, a battle lost -5, a city
+  taken +8, a city lost -15. Once a year: -1 while at war, +2 at peace
+  while below 60, -1 under high taxes, +1 under low taxes. High taxes also
+  add 1 to the populares each year and low taxes remove 1.
+- **War needs the Senate.** Rome can declare war only with support of 40 or
+  more, unless a dictator is in office.
+- **Eight leading senators** are tracked, each with an age, a skill of 1 to
+  5 and an ambition of 1 to 5. Each year they age; past 60 each has a 1 in 5
+  chance to die, and new men fill the gaps.
+- **Two consuls** are chosen at the end of each winter: the most ambitious
+  senators aged 42 or more, never the same men two years running. They take
+  command of Rome's two largest armies, except armies led by someone who is
+  no senator, such as a great general. An army led by a consul fights 2%
+  better for each point of his skill.
+- **A dictator** can be named when an enemy army stands within 3 hexes of a
+  Roman city. For 2 turns (six months) every Roman army fights 15% better
+  and war needs no vote. Twenty turns must pass before the next one.
+- **A triumph** can be held for each city taken. It costs 20 wealth and
+  gives 15 culture, 5 favor and 10 support.
+
 ### Transition to Empire
 
 The player may move to an Empire once a general or statesman is powerful

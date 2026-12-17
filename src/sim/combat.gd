@@ -19,6 +19,7 @@ const Incorporation := preload("res://src/sim/incorporation.gd")
 const Religion := preload("res://src/sim/religion.gd")
 const Reforms := preload("res://src/sim/reforms.gd")
 const GreatPeople := preload("res://src/sim/great_people.gd")
+const Senate := preload("res://src/sim/senate.gd")
 
 const MAX_REPORTS := 20
 
@@ -80,6 +81,9 @@ static func modifiers(state: RefCounted, attacker: Dictionary, defender: Diction
 			var person: Dictionary = GreatPeople.people()[leader]
 			var bonus := int(person.get("strength_percent", 0)) + (int(person.get("defence_percent", 0)) if pair[0] == "defender" else 0)
 			list.append({"side": pair[0], "label": "Led by %s" % person["name"], "percent": bonus})
+		var office := Senate.stack_bonus(state, own)
+		if not office.is_empty():
+			list.append({"side": pair[0], "label": office["label"], "percent": office["percent"]})
 		if Reforms.stack_percent(state, own) != 0:
 			list.append({"side": pair[0], "label": "Reformed legions", "percent": Reforms.stack_percent(state, own)})
 		if Stacks.strength_modifier(own) != 0:
@@ -188,6 +192,8 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 	state.add_log("%s defeated %s %s." % [victor, beaten, report["place"]])
 	Trees.record(state, report[report["winner"]], "battle_won")
 	Reforms.record(state, report["defender" if attacker_won else "attacker"], "battles_lost")
+	Senate.record(state, report[report["winner"]], "battle_won")
+	Senate.record(state, report["defender" if attacker_won else "attacker"], "battle_lost")
 	for faction in state.fog:
 		Fog.update(state, faction)
 	return report
@@ -260,6 +266,8 @@ static func besieger_of(state: RefCounted, region_id: String) -> String:
 static func _capture(state: RefCounted, region_id: String, by: String) -> void:
 	var region: Dictionary = state.map.regions[region_id]
 	state.add_log("%s took %s from %s." % [Diplomacy.name_of(by), region["settlement_name"], Diplomacy.name_of(region["owner"])])
+	Senate.record(state, by, "city_taken")
+	Senate.record(state, region["owner"], "city_lost")
 	region["owner"] = by
 	state.sieges.erase(region_id)
 	Trees.record(state, by, "settlement_captured")

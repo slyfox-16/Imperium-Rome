@@ -7,6 +7,7 @@ const Content := preload("res://src/sim/content.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Cities := preload("res://src/sim/cities.gd")
 const Fog := preload("res://src/sim/fog.gd")
+const Senate := preload("res://src/sim/senate.gd")
 
 const DEFAULT_SCENARIO := "res://data/scenarios/509bc.json"
 
@@ -30,5 +31,6 @@ static func new_campaign(random_seed: int = 0, scenario_path: String = DEFAULT_S
 		var hex: Vector2i = state.map.regions[str(entry["settlement_of"])]["settlement"]
 		Cities.found(state, str(entry["owner"]), str(entry["name"]), hex, int(entry.get("population", 1)))
 	state.world["great_people"] = {}
+	Senate.found(state, state.player)
 	Fog.track(state, state.player)
 	return state
