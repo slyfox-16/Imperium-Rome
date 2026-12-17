@@ -75,6 +75,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _start(state: GameState) -> void:
 	_state = state
+	_hud.reset_reminders()
 	_selected = MapView.NO_HEX
 	_placing = ""
 	_map_view.setup(_state)
@@ -249,6 +250,9 @@ func _on_research_requested(tree: String, node: String) -> void:
 	var result := Trees.choose(_state, _state.player, tree, node)
 	if not result["ok"]:
 		_hud.show_message("Cannot work on that: %s." % result["error"])
+	else:
+		# The choice is made: close the window, and the other tree may ask next.
+		_hud.close_screens()
 	_refresh()
 
 

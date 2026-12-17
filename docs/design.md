@@ -897,6 +897,11 @@ screen shows the list with both dates.
   seen and not the size of the map.
 - **Everything in `src/sim/` is tested** headless, and the AI can play whole
   games without a window for balance checks.
+- **Research reminder.** The tree window opens by itself when a tree has
+  nothing in hand and something to pick: on the first turn and whenever a
+  node has just been completed. It asks once a turn for each tree, waits
+  for battle reports and events to be read, and closes when a node is
+  picked.
 - **The advisor.** `src/sim/tutorial.gd` with the steps in
   `data/tutorial.json`: ten first steps (choose research, use the build
   queue, end the turn, build a district, choose a patron god, raise an army

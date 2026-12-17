@@ -58,6 +58,8 @@ var _tree := VBoxContainer.new()
 var _tree_panel := PanelContainer.new()
 ## The tree whose screen is open, or "".
 var _open_tree := ""
+# Turn on which each tree last opened by itself to ask for a choice.
+var _asked_on := {}
 var _state: RefCounted
 var _battle := VBoxContainer.new()
 var _battle_panel := PanelContainer.new()
@@ -231,6 +233,10 @@ func show_battles(reports: Array) -> void:
 	_clear(_battle)
 	_battle_panel.visible = not reports.is_empty()
 	if reports.is_empty():
+		# With the reports read, a tree that waits for a choice may ask.
+		if _state != null:
+			_ask_for_research(_state)
+			_fill_tree(_state)
 		return
 	var report: Dictionary = reports[0]
 	var winner: String = report[report["winner"]]
@@ -273,6 +279,7 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 	_date.tooltip_text = "Food from the land this season: %d%%.%s" % [int(Content.rules()["season_food_percent"][state.season()]), "\nWinter: armies march %d slower and forage half as much." % Content.rule("winter_move_penalty") if state.season() == "winter" else ""]
 	_date.mouse_filter = Control.MOUSE_FILTER_STOP
 	_fill_tree_buttons(state)
+	_ask_for_research(state)
 	_fill_tree(state)
 	_republic_button.text = "Empire" if Government.is_empire(state, state.player) else "Republic"
 	_fill_chronicle(state)
@@ -419,6 +426,27 @@ func _fill_event(state: RefCounted) -> void:
 	_event.add_child(hint)
 
 
+# Opens a tree by itself when nothing is being worked on in it: on the first
+# turn and whenever a node has just been completed. It asks once a turn for
+# each tree, and waits while another window is open.
+func _ask_for_research(state: RefCounted) -> void:
+	if _open_tree != "" or _republic.visible or _chronicle_panel.visible or _encyclopedia.visible or _battle_panel.visible or Events.pending(state) != "":
+		return
+	for tree in Trees.TREES:
+		if int(_asked_on.get(tree, -1)) == state.turn:
+			continue
+		if Trees.progress(state, state.player, tree)["current"] == "" and not Trees.available(state, state.player, tree).is_empty():
+			_asked_on[tree] = state.turn
+			_open_tree = tree
+			return
+
+
+## Forgets which trees have asked this turn, for a new or loaded game.
+func reset_reminders() -> void:
+	_asked_on.clear()
+	_open_tree = ""
+
+
 func _toggle_tree(tree: String) -> void:
 	_open_tree = "" if _open_tree == tree else tree
 	_republic.visible = false
@@ -463,7 +491,12 @@ func _fill_tree(state: RefCounted) -> void:
 	var open := Trees.available(state, state.player, tree)
 	var pool: String = Trees.YIELD_OF[tree]
 	_tree.add_child(_heading("%s   (%d %s in hand)" % [TREE_TITLES[tree], state.stockpiles.get(state.player, {}).get(pool, 0), pool]))
-	_tree.add_child(_line("Pick what to work on. A node is paid for from your %s once you hold enough." % pool))
+	if mine["current"] == "" and not open.is_empty():
+		var last: String = "" if mine["done"].is_empty() else "%s is complete. " % all[mine["done"][-1]]["name"]
+		var notice := _line("%sNothing is being worked on: pick the next node." % last)
+		notice.add_theme_color_override("font_color", Color("ffe45c"))
+		_tree.add_child(notice)
+	_tree.add_child(_line("A node is paid for from your %s once you hold enough. Close to decide later." % pool))
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 18)
 	var by_depth := {}
