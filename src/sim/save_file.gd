@@ -13,6 +13,7 @@ const MIGRATIONS := {
 	1: "_from_1",
 	2: "_from_2",
 	3: "_from_3",
+	4: "_from_4",
 }
 
 
@@ -80,4 +81,11 @@ static func _from_3(data: Dictionary) -> Dictionary:
 		data[key] = data.get(key, {})
 	for key in ["battles", "log"]:
 		data[key] = data.get(key, [])
+	return data
+
+
+# Version 5 added the tech and culture trees. Nobody has learned anything
+# yet, so units and buildings that now need a node stay locked until then.
+static func _from_4(data: Dictionary) -> Dictionary:
+	data["research"] = data.get("research", {})
 	return data

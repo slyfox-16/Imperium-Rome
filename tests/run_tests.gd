@@ -19,7 +19,7 @@ func _init() -> void:
 	files.sort()
 	for file in files:
 		var script: GDScript = load(TEST_DIR + "/" + file)
-		if script == null:
+		if script == null or not script.can_instantiate():
 			print("FAIL  %s could not be loaded" % file)
 			failures += 1
 			continue

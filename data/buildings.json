@@ -49,5 +49,21 @@
 			"culture": 1,
 			"public_order": 1
 		}
+	},
+	"armory": {
+		"name": "Armory",
+		"district": "military_camp",
+		"cost": 40,
+		"yields": {
+			"production": 2
+		}
+	},
+	"mint": {
+		"name": "Mint",
+		"district": "forum",
+		"cost": 50,
+		"yields": {
+			"wealth": 4
+		}
 	}
 }

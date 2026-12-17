@@ -12,6 +12,7 @@ const Hex := preload("res://src/sim/hex.gd")
 const Content := preload("res://src/sim/content.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Fog := preload("res://src/sim/fog.gd")
+const Trees := preload("res://src/sim/trees.gd")
 
 const YIELDS: Array[String] = ["food", "production", "wealth", "science", "culture", "favor", "public_order"]
 ## Yields that pile up in the faction's stockpile each turn.
@@ -31,6 +32,7 @@ static func found(state: RefCounted, owner: String, name: String, hex: Vector2i,
 	}
 	if not state.stockpiles.has(owner):
 		state.stockpiles[owner] = _zero(STOCKPILED)
+	Trees.record_level(state, owner, "population", maxi(1, population))
 	Fog.update(state, owner)
 	return id
 
@@ -85,6 +87,8 @@ static func yield_sources(state: RefCounted, city: Dictionary) -> Array:
 	for building in city["buildings"]:
 		var def: Dictionary = Content.buildings()[building]
 		sources.append({"label": def["name"], "yields": _filled(def["yields"], 1)})
+	for bonus in Trees.city_bonuses(state, city["owner"]):
+		sources.append({"label": bonus["label"], "yields": _filled(bonus["yields"], 1)})
 	return sources
 
 
@@ -119,6 +123,9 @@ static func queue_error(state: RefCounted, city: Dictionary, item: Dictionary) -
 	if cost_of(item) < 0:
 		return "unknown item"
 	var id: String = item["id"]
+	var locked := Trees.locked_by(state, city["owner"], item["kind"], id)
+	if locked != "":
+		return "needs %s" % locked
 	match item["kind"]:
 		"district":
 			if city["districts"].has(id) or _queued(city, "district", id):
@@ -191,6 +198,7 @@ static func _grow(state: RefCounted, city: Dictionary, income: Dictionary) -> vo
 	if city["food_stored"] >= growth_threshold(city):
 		city["food_stored"] -= growth_threshold(city)
 		city["population"] += 1
+		Trees.record_level(state, city["owner"], "population", int(city["population"]))
 	elif city["food_stored"] < 0:
 		city["food_stored"] = 0
 		city["population"] = maxi(1, int(city["population"]) - 1)
@@ -218,8 +226,10 @@ static func _complete(state: RefCounted, city: Dictionary, item: Dictionary) -> 
 	match item["kind"]:
 		"district":
 			city["districts"][item["id"]] = item["hex"]
+			Trees.record(state, city["owner"], "district_built:%s" % item["id"])
 		"building":
 			city["buildings"].append(item["id"])
+			Trees.record(state, city["owner"], "building_built:%s" % item["id"])
 		"unit":
 			var stack_id := Stacks.at(state, city["hex"])
 			if stack_id == -1:

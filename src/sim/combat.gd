@@ -12,6 +12,7 @@ const Stacks := preload("res://src/sim/stacks.gd")
 const Pathfinder := preload("res://src/sim/pathfinder.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Fog := preload("res://src/sim/fog.gd")
+const Trees := preload("res://src/sim/trees.gd")
 
 const MAX_REPORTS := 20
 
@@ -166,6 +167,7 @@ static func resolve(state: RefCounted, attacker_id: int, defender_id: int) -> Di
 	var victor: String = Diplomacy.name_of(report[report["winner"]])
 	var beaten: String = Diplomacy.name_of(report["defender" if attacker_won else "attacker"])
 	state.add_log("%s defeated %s %s." % [victor, beaten, report["place"]])
+	Trees.record(state, report[report["winner"]], "battle_won")
 	for faction in state.fog:
 		Fog.update(state, faction)
 	return report
@@ -200,6 +202,7 @@ static func _capture(state: RefCounted, region_id: String, by: String) -> void:
 	state.add_log("%s took %s from %s." % [Diplomacy.name_of(by), region["settlement_name"], Diplomacy.name_of(region["owner"])])
 	region["owner"] = by
 	state.sieges.erase(region_id)
+	Trees.record(state, by, "settlement_captured")
 	for id in state.cities:
 		var city: Dictionary = state.cities[id]
 		if city["hex"] == region["settlement"]:
