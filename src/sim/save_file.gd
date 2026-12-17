@@ -1,0 +1,62 @@
+extends RefCounted
+## Writes a campaign to a file and reads it back.
+##
+## A save is the dictionary from GameState.to_dict() as JSON. It carries a
+## `save_version`; older saves are brought up to date one version at a time
+## by the functions listed in MIGRATIONS before they are loaded.
+
+const GameState := preload("res://src/sim/game_state.gd")
+const Campaign := preload("res://src/sim/campaign.gd")
+
+## Version a save is at -> name of the function that lifts it one version.
+const MIGRATIONS := {
+	1: "_from_1",
+}
+
+
+static func save(state: GameState, path: String) -> Error:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(JSON.stringify(state.to_dict()))
+	file.close()
+	return OK
+
+
+## The saved campaign, or null when the file is missing, unreadable or from a
+## newer version of the game.
+static func load_state(path: String) -> GameState:
+	if not FileAccess.file_exists(path):
+		return null
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return null
+	var current: Dictionary = migrate(json.data)
+	if current.is_empty():
+		return null
+	return GameState.from_dict(current)
+
+
+## Brings save data up to the current version. Returns an empty dictionary
+## when that is not possible.
+static func migrate(data: Dictionary) -> Dictionary:
+	var version := int(data.get("save_version", 0))
+	while version < GameState.SAVE_VERSION:
+		if not MIGRATIONS.has(version):
+			return {}
+		data = Callable(load("res://src/sim/save_file.gd"), MIGRATIONS[version]).call(data)
+		version += 1
+		data["save_version"] = version
+	if version != GameState.SAVE_VERSION:
+		return {}
+	return data
+
+
+# Version 1 held only the calendar. Version 2 added the map, stacks, fog and
+# the random sequence; a version 1 save gets those from a fresh campaign.
+static func _from_1(data: Dictionary) -> Dictionary:
+	var fresh: Dictionary = Campaign.new_campaign().to_dict()
+	for key in ["year", "season_index", "turn"]:
+		if data.has(key):
+			fresh[key] = data[key]
+	return fresh

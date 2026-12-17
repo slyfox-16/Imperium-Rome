@@ -1,0 +1,207 @@
+extends RefCounted
+## The campaign map: terrain per hex, rivers on hex edges, and regions.
+##
+## The map is a rectangle of `width` by `height` hexes in odd-r offset layout.
+## Callers use axial coordinates everywhere; offset coordinates are only the
+## storage order.
+
+const Hex := preload("res://src/sim/hex.gd")
+const Content := preload("res://src/sim/content.gd")
+
+const IMPASSABLE := -1
+const NO_REGION := -1
+
+var width: int = 0
+var height: int = 0
+
+## Region details by id: name, owner, settlement_name, settlement (Vector2i).
+var regions: Dictionary = {}
+
+var _terrain := PackedByteArray()  # one-letter terrain code per hex
+var _region := PackedInt32Array()  # index into _region_ids, or NO_REGION
+var _region_ids: Array[String] = []
+var _rivers: Dictionary = {}  # Hex.edge_key -> true
+
+
+func resize(new_width: int, new_height: int, terrain_id: String = "sea") -> void:
+	width = new_width
+	height = new_height
+	_terrain.resize(width * height)
+	_terrain.fill(_code_of(terrain_id))
+	_region.resize(width * height)
+	_region.fill(NO_REGION)
+	_rivers.clear()
+	regions.clear()
+	_region_ids.clear()
+
+
+func has(hex: Vector2i) -> bool:
+	var offset := Hex.axial_to_offset(hex)
+	return offset.x >= 0 and offset.x < width and offset.y >= 0 and offset.y < height
+
+
+## Position of a hex in the per-hex arrays, or -1 when it is off the map.
+func index_of(hex: Vector2i) -> int:
+	var offset := Hex.axial_to_offset(hex)
+	if offset.x < 0 or offset.x >= width or offset.y < 0 or offset.y >= height:
+		return -1
+	return offset.y * width + offset.x
+
+
+func hex_at_index(index: int) -> Vector2i:
+	@warning_ignore("integer_division")
+	return Hex.offset_to_axial(index % width, index / width)
+
+
+func all_hexes() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for index in width * height:
+		result.append(hex_at_index(index))
+	return result
+
+
+## Terrain id of a hex, such as "hills". Empty when the hex is off the map.
+func terrain_at(hex: Vector2i) -> String:
+	var index := index_of(hex)
+	if index < 0:
+		return ""
+	return Content.terrain_ids_by_code()[char(_terrain[index])]
+
+
+func set_terrain(hex: Vector2i, terrain_id: String) -> void:
+	var index := index_of(hex)
+	if index >= 0:
+		_terrain[index] = _code_of(terrain_id)
+
+
+func is_land(hex: Vector2i) -> bool:
+	var id := terrain_at(hex)
+	return id != "" and Content.terrain()[id]["kind"] == "land"
+
+
+## Defence bonus of the terrain in percent.
+func defence_at(hex: Vector2i) -> int:
+	var id := terrain_at(hex)
+	return 0 if id == "" else int(Content.terrain()[id]["defence"])
+
+
+func set_river(a: Vector2i, b: Vector2i, present: bool = true) -> void:
+	var key := Hex.edge_key(a, b)
+	if key.z < 0:
+		return
+	if present:
+		_rivers[key] = true
+	else:
+		_rivers.erase(key)
+
+
+## True when a river runs along the edge between two adjacent hexes.
+func has_river(a: Vector2i, b: Vector2i) -> bool:
+	return _rivers.has(Hex.edge_key(a, b))
+
+
+## Movement points a land unit spends to step from `from` into the adjacent
+## hex `to`, or IMPASSABLE. The cost is the terrain entered plus a surcharge
+## for crossing a river.
+func move_cost(from: Vector2i, to: Vector2i) -> int:
+	if Hex.direction_to(from, to) < 0 or not is_land(to):
+		return IMPASSABLE
+	var cost := int(Content.terrain()[terrain_at(to)]["move_cost"])
+	if has_river(from, to):
+		cost += Content.rule("river_crossing_move_cost")
+	return cost
+
+
+func add_region(id: String, details: Dictionary) -> void:
+	if not regions.has(id):
+		_region_ids.append(id)
+	regions[id] = details
+
+
+func set_region(hex: Vector2i, region_id: String) -> void:
+	var index := index_of(hex)
+	if index >= 0:
+		_region[index] = _region_ids.find(region_id)
+
+
+## Id of the region a hex belongs to, or "" for none.
+func region_at(hex: Vector2i) -> String:
+	var index := index_of(hex)
+	if index < 0 or _region[index] == NO_REGION:
+		return ""
+	return _region_ids[_region[index]]
+
+
+func hexes_of_region(region_id: String) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var wanted := _region_ids.find(region_id)
+	if wanted < 0:
+		return result
+	for index in _region.size():
+		if _region[index] == wanted:
+			result.append(hex_at_index(index))
+	return result
+
+
+## Owner of the region a hex belongs to, or "" when it has none.
+func owner_at(hex: Vector2i) -> String:
+	var id := region_at(hex)
+	return "" if id == "" else str(regions[id].get("owner", ""))
+
+
+func to_dict() -> Dictionary:
+	var terrain_rows: Array = []
+	for row in height:
+		terrain_rows.append(_terrain.slice(row * width, (row + 1) * width).get_string_from_ascii())
+	var region_list: Array = []
+	for id in _region_ids:
+		var details: Dictionary = regions[id]
+		var hexes: Array = []
+		for hex in hexes_of_region(id):
+			hexes.append([hex.x, hex.y])
+		region_list.append({
+			"id": id,
+			"name": details.get("name", id),
+			"owner": details.get("owner", ""),
+			"settlement_name": details.get("settlement_name", ""),
+			"settlement": [details["settlement"].x, details["settlement"].y],
+			"hexes": hexes,
+		})
+	var river_list: Array = []
+	for key in _rivers:
+		river_list.append([key.x, key.y, key.z])
+	river_list.sort()
+	return {
+		"width": width,
+		"height": height,
+		"terrain_rows": terrain_rows,
+		"regions": region_list,
+		"rivers": river_list,
+	}
+
+
+static func from_dict(data: Dictionary) -> RefCounted:
+	var map: RefCounted = load("res://src/sim/hex_map.gd").new()
+	map.resize(int(data.get("width", 0)), int(data.get("height", 0)))
+	var rows: Array = data.get("terrain_rows", [])
+	for row in mini(rows.size(), map.height):
+		var codes := str(rows[row]).to_ascii_buffer()
+		for col in mini(codes.size(), map.width):
+			map._terrain[row * map.width + col] = codes[col]
+	for entry in data.get("regions", []):
+		var settlement: Array = entry["settlement"]
+		map.add_region(str(entry["id"]), {
+			"name": str(entry.get("name", entry["id"])),
+			"owner": str(entry.get("owner", "")),
+			"settlement_name": str(entry.get("settlement_name", "")),
+			"settlement": Vector2i(int(settlement[0]), int(settlement[1])),
+		})
+		for pair in entry.get("hexes", []):
+			map.set_region(Vector2i(int(pair[0]), int(pair[1])), str(entry["id"]))
+	for edge in data.get("rivers", []):
+		map._rivers[Vector3i(int(edge[0]), int(edge[1]), int(edge[2]))] = true
+	return map
+
+
+func _code_of(terrain_id: String) -> int:
+	return str(Content.terrain()[terrain_id]["code"]).unicode_at(0)

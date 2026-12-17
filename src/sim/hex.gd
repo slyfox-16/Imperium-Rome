@@ -39,3 +39,34 @@ static func to_world(hex: Vector2i, size: float) -> Vector2:
 	var x := size * sqrt(3.0) * (hex.x + hex.y / 2.0)
 	var y := size * 1.5 * hex.y
 	return Vector2(x, y)
+
+
+## Index into DIRECTIONS of the step from `a` to the adjacent hex `b`, or -1
+## when the two are not neighbors.
+static func direction_to(a: Vector2i, b: Vector2i) -> int:
+	return DIRECTIONS.find(b - a)
+
+
+## Offset coordinates ("odd-r": odd rows sit half a hex to the right) are used
+## to store rectangular maps and to write map files by hand. Everything else
+## uses axial coordinates.
+static func offset_to_axial(col: int, row: int) -> Vector2i:
+	@warning_ignore("integer_division")
+	return Vector2i(col - (row - (row & 1)) / 2, row)
+
+
+static func axial_to_offset(hex: Vector2i) -> Vector2i:
+	@warning_ignore("integer_division")
+	return Vector2i(hex.x + (hex.y - (hex.y & 1)) / 2, hex.y)
+
+
+## One key for the edge shared by two adjacent hexes, the same whichever hex
+## comes first. Returns Vector3i(q, r, direction) with direction 0, 1 or 2, or
+## Vector3i(0, 0, -1) when the hexes are not neighbors.
+static func edge_key(a: Vector2i, b: Vector2i) -> Vector3i:
+	var direction := direction_to(a, b)
+	if direction < 0:
+		return Vector3i(0, 0, -1)
+	if direction >= 3:
+		return Vector3i(b.x, b.y, direction - 3)
+	return Vector3i(a.x, a.y, direction)

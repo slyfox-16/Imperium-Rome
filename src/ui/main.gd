@@ -3,8 +3,9 @@ extends Control
 ## prove the presentation layer can drive the simulation.
 
 const GameState := preload("res://src/sim/game_state.gd")
+const Campaign := preload("res://src/sim/campaign.gd")
 
-var _state := GameState.new()
+var _state: GameState = Campaign.new_campaign()
 
 @onready var _date_label: Label = %DateLabel
 @onready var _end_turn_button: Button = %EndTurnButton

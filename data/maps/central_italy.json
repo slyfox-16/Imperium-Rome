@@ -1,0 +1,59 @@
+{
+	"name": "Central Italy",
+	"note": "Hand-drawn placeholder at about 20 km per hex, from the Maremma and Umbria down to northern Campania. Rows are odd-r offset rows, north first. Sea next to land becomes coast when loaded. Lakes and every river but the Tiber are left out. Issue 2 replaces this with a map generated from real elevation and coastline data.",
+	"terrain_rows": [
+		"swhhhhhphmmhps",
+		"sphhpfhphmmhps",
+		"sspppfhhpmmmhp",
+		"sssphfphhhmmhp",
+		"sssshhphhmmmpm",
+		"ssssppphhmwmhm",
+		"sssssspphhmmmm",
+		"ssssspphhpmhmm",
+		"ssssssspphphhm",
+		"ssssssspwwhhph",
+		"ssssssssspphph",
+		"sssssssssssspp"
+	],
+	"region_rows": [
+		"...UUUMMM.....",
+		"...UUUMMM.....",
+		"..TTTTFSS.....",
+		"...TTTFSS.....",
+		"....CCFSS.....",
+		"....CEELAAA...",
+		"......RLLH....",
+		".....RLLVH....",
+		".......LVVHV..",
+		".......VVVVNNK",
+		".........VVNNN",
+		"............KK"
+	],
+	"regions": {
+		"R": {"id": "roma", "name": "Roma", "owner": "rome", "settlement_name": "Roma", "settlement": [6, 6]},
+		"L": {"id": "latium", "name": "Latium", "owner": "latins", "settlement_name": "Tusculum", "settlement": [7, 7]},
+		"V": {"id": "volsci", "name": "Volsci", "owner": "volsci", "settlement_name": "Antium", "settlement": [7, 9]},
+		"H": {"id": "hernici", "name": "Hernici", "owner": "hernici", "settlement_name": "Anagnia", "settlement": [9, 7]},
+		"A": {"id": "aequi", "name": "Aequi", "owner": "aequi", "settlement_name": "Carsioli", "settlement": [8, 5]},
+		"S": {"id": "sabina", "name": "Sabina", "owner": "sabines", "settlement_name": "Cures", "settlement": [7, 4]},
+		"E": {"id": "veii", "name": "Ager Veientanus", "owner": "veii", "settlement_name": "Veii", "settlement": [5, 5]},
+		"F": {"id": "falisci", "name": "Ager Faliscus", "owner": "falisci", "settlement_name": "Falerii", "settlement": [6, 3]},
+		"C": {"id": "caere", "name": "Caere", "owner": "caere", "settlement_name": "Caere", "settlement": [4, 5]},
+		"T": {"id": "tarquinii", "name": "Tarquinii", "owner": "tarquinii", "settlement_name": "Tarquinii", "settlement": [3, 3]},
+		"U": {"id": "volsinii", "name": "Volsinii", "owner": "volsinii", "settlement_name": "Volsinii", "settlement": [4, 1]},
+		"M": {"id": "umbria", "name": "Umbria", "owner": "umbri", "settlement_name": "Tuder", "settlement": [6, 0]},
+		"N": {"id": "aurunci", "name": "Aurunci", "owner": "aurunci", "settlement_name": "Suessa", "settlement": [13, 10]},
+		"K": {"id": "campania", "name": "Campania", "owner": "campani", "settlement_name": "Capua", "settlement": [13, 11]}
+	},
+	"rivers": [
+		{
+			"name": "Tiber",
+			"edges": [
+				[[6, 0], [7, 0]], [[6, 0], [6, 1]], [[5, 1], [6, 1]], [[5, 1], [6, 2]],
+				[[5, 2], [6, 2]], [[5, 3], [6, 2]], [[5, 3], [6, 3]], [[6, 3], [6, 4]],
+				[[6, 4], [7, 4]], [[6, 5], [7, 4]], [[6, 5], [7, 5]], [[6, 5], [7, 6]],
+				[[6, 5], [6, 6]], [[5, 5], [6, 6]]
+			]
+		}
+	]
+}
