@@ -1,0 +1,51 @@
+name: macOS build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.8-stable
+  TEMPLATE_DIR: 4.8.stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          rm godot.zip
+      - name: Restore the macOS export template
+        id: template
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-macos-template-${{ env.GODOT_VERSION }}
+      - name: Download the macOS export template
+        if: steps.template.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q templates.tpz templates/macos.zip
+          mkdir -p "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}"
+          mv templates/macos.zip "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}/"
+          rm templates.tpz
+      - name: Import project
+        run: "$RUNNER_TEMP/godot --headless --path . --import"
+      - name: Export the app
+        run: |
+          mkdir -p build
+          "$RUNNER_TEMP/godot" --headless --path . --export-release "macOS" build/ImperiumRome.zip
+          test -s build/ImperiumRome.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImperiumRome-macOS
+          path: build/ImperiumRome.zip

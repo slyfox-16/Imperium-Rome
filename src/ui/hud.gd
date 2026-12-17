@@ -9,6 +9,7 @@ signal cancel_requested(index: int)
 signal units_chosen(indices: Array)
 ## `action` is "war", "peace", "alliance" or "end_alliance".
 signal diplomacy_requested(action: String, faction: String)
+signal research_requested(tree: String, node: String)
 signal save_pressed
 signal load_pressed
 
@@ -18,6 +19,9 @@ const Cities := preload("res://src/sim/cities.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Diplomacy := preload("res://src/sim/diplomacy.gd")
+const Trees := preload("res://src/sim/trees.gd")
+
+const TREE_TITLES := {"tech": "Technology", "culture": "Culture"}
 
 const YIELD_NAMES := {
 	"food": "Food", "production": "Production", "wealth": "Wealth", "science": "Science",
@@ -32,6 +36,12 @@ var _selection_panel := PanelContainer.new()
 var _city := VBoxContainer.new()
 var _city_panel := PanelContainer.new()
 var _log := Label.new()
+var _tree_buttons := {}
+var _tree := VBoxContainer.new()
+var _tree_panel := PanelContainer.new()
+## The tree whose screen is open, or "".
+var _open_tree := ""
+var _state: RefCounted
 var _battle := VBoxContainer.new()
 var _battle_panel := PanelContainer.new()
 
@@ -50,19 +60,20 @@ func _ready() -> void:
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	add_child(top)
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 28)
+	bar.add_theme_constant_override("separation", 20)
 	top.add_child(bar)
-	var title := Label.new()
-	title.text = "  IMPERIUM: ROME"
-	bar.add_child(title)
 	bar.add_child(_date)
-	_stockpiles.add_theme_constant_override("separation", 22)
+	_stockpiles.add_theme_constant_override("separation", 18)
 	bar.add_child(_stockpiles)
+	for tree in Trees.TREES:
+		var button := _button("", func() -> void: _toggle_tree(tree))
+		_tree_buttons[tree] = button
+		bar.add_child(button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
-	bar.add_child(_button("Save (F5)", func() -> void: save_pressed.emit()))
-	bar.add_child(_button("Load (F9)", func() -> void: load_pressed.emit()))
+	bar.add_child(_button("Save", func() -> void: save_pressed.emit()))
+	bar.add_child(_button("Load", func() -> void: load_pressed.emit()))
 
 	_selection_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_selection_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -93,6 +104,14 @@ func _ready() -> void:
 	_battle_panel.visible = false
 	add_child(_battle_panel)
 
+	_tree_panel.theme = theme
+	_tree_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_tree_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_tree_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_tree_panel.add_child(_tree)
+	_tree_panel.visible = false
+	add_child(_tree_panel)
+
 	var end_turn := _button("End turn (Enter)", func() -> void: end_turn_pressed.emit())
 	end_turn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	end_turn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -100,6 +119,10 @@ func _ready() -> void:
 	end_turn.position += Vector2(-12, -12)
 	end_turn.custom_minimum_size = Vector2(220, 56)
 	add_child(end_turn)
+
+	# The windows that open over everything else are drawn last.
+	move_child(_tree_panel, -1)
+	move_child(_battle_panel, -1)
 
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_message.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -159,7 +182,10 @@ func show_battles(reports: Array) -> void:
 ## `city_id` what stands on it (-1 for none), `chosen_units` the units of the
 ## stack that will move, and `placing` the district waiting for a tile.
 func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_id: int, city_id: int, chosen_units: Array, placing: String) -> void:
+	_state = state
 	_date.text = "Turn %d   %s" % [state.turn, state.date_label()]
+	_fill_tree_buttons(state)
+	_fill_tree(state)
 	var news := PackedStringArray()
 	for entry in state.log:
 		if entry["turn"] >= state.turn - 1:
@@ -179,6 +205,112 @@ func refresh(state: RefCounted, selected: Vector2i, has_selection: bool, stack_i
 	_city_panel.visible = city_id != -1
 	if city_id != -1:
 		_fill_city(state, state.cities[city_id], placing)
+
+
+func _toggle_tree(tree: String) -> void:
+	_open_tree = "" if _open_tree == tree else tree
+	if _state != null:
+		_fill_tree(_state)
+
+
+func _turns_for(state: RefCounted, tree: String, node: String) -> int:
+	var pool: String = Trees.YIELD_OF[tree]
+	var income := 0
+	for id in state.cities:
+		if state.cities[id]["owner"] == state.player:
+			income += Cities.yields(state, state.cities[id])[pool]
+	var missing: int = Trees.cost(state, state.player, tree, node) - int(state.stockpiles.get(state.player, {}).get(pool, 0))
+	return maxi(1, ceili(float(missing) / maxf(income, 1.0)))
+
+
+func _fill_tree_buttons(state: RefCounted) -> void:
+	for tree in Trees.TREES:
+		var button: Button = _tree_buttons[tree]
+		var current: String = Trees.progress(state, state.player, tree)["current"]
+		button.remove_theme_color_override("font_color")
+		if current != "":
+			button.text = "%s: %s (%d turns)" % [TREE_TITLES[tree], Trees.nodes(tree)[current]["name"], _turns_for(state, tree, current)]
+		elif Trees.available(state, state.player, tree).is_empty():
+			button.text = "%s: all known" % TREE_TITLES[tree]
+		else:
+			button.text = "%s: choose" % TREE_TITLES[tree]
+			button.add_theme_color_override("font_color", Color("ffe45c"))
+
+
+# The tree screen: one column per step of depth, a button per node.
+func _fill_tree(state: RefCounted) -> void:
+	_clear(_tree)
+	_tree_panel.visible = _open_tree != ""
+	if _open_tree == "":
+		return
+	var tree := _open_tree
+	var all := Trees.nodes(tree)
+	var mine := Trees.progress(state, state.player, tree)
+	var open := Trees.available(state, state.player, tree)
+	var pool: String = Trees.YIELD_OF[tree]
+	_tree.add_child(_heading("%s   (%d %s in hand)" % [TREE_TITLES[tree], state.stockpiles.get(state.player, {}).get(pool, 0), pool]))
+	_tree.add_child(_line("Pick what to work on. A node is paid for from your %s once you hold enough." % pool))
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 18)
+	var by_depth := {}
+	for id in all:
+		var depth := _depth(all, id)
+		if not by_depth.has(depth):
+			by_depth[depth] = []
+		by_depth[depth].append(id)
+	var depths := by_depth.keys()
+	depths.sort()
+	for depth in depths:
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 10)
+		for id in by_depth[depth]:
+			var node: Dictionary = all[id]
+			var status := "locked"
+			if mine["done"].has(id):
+				status = "known"
+			elif mine["current"] == id:
+				status = "working on it, %d turns" % _turns_for(state, tree, id)
+			elif open.has(id):
+				status = "%d turns" % _turns_for(state, tree, id)
+			var boosted: bool = mine["boosted"].has(id)
+			var price := "%d %s" % [Trees.cost(state, state.player, tree, id), pool]
+			var button := _button("%s\n%s%s\n%s" % [node["name"], price, " (halved)" if boosted else "", status], func() -> void: research_requested.emit(tree, id))
+			button.custom_minimum_size = Vector2(230, 0)
+			button.disabled = not open.has(id)
+			button.tooltip_text = _node_tooltip(all, node, boosted)
+			if mine["current"] == id:
+				button.add_theme_color_override("font_color", Color("ffe45c"))
+			column.add_child(button)
+		columns.add_child(column)
+	_tree.add_child(columns)
+	_tree.add_child(_button("Close", func() -> void: _toggle_tree(tree)))
+
+
+func _depth(all: Dictionary, id: String) -> int:
+	var deepest := 0
+	for needed in all[id]["requires"]:
+		deepest = maxi(deepest, _depth(all, needed) + 1)
+	return deepest
+
+
+func _node_tooltip(all: Dictionary, node: Dictionary, boosted: bool) -> String:
+	var lines := PackedStringArray([node["note"]])
+	var tables := {"unit": Content.units(), "building": Content.buildings(), "district": Content.districts()}
+	for kind in node.get("unlocks", {}):
+		for item in node["unlocks"][kind]:
+			lines.append("Unlocks the %s %s." % [kind, tables[kind][item]["name"]])
+	if node.has("city_yields"):
+		var parts := PackedStringArray()
+		for key in node["city_yields"]:
+			parts.append("%s %s" % [_signed(int(node["city_yields"][key])), YIELD_NAMES[key].to_lower()])
+		lines.append("Every city: %s." % ", ".join(parts))
+	var needs := PackedStringArray()
+	for needed in node["requires"]:
+		needs.append(all[needed]["name"])
+	if not needs.is_empty():
+		lines.append("Needs %s." % " and ".join(needs))
+	lines.append("Boost%s: %s to halve the cost." % [" earned" if boosted else "", str(node["boost"]["text"]).to_lower()])
+	return "\n".join(lines)
 
 
 func _fill_stockpiles(state: RefCounted) -> void:
