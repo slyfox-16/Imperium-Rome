@@ -14,6 +14,127 @@
 				"leves",
 				"equites"
 			]
+		},
+		{
+			"owner": "latins",
+			"settlement_of": "latium",
+			"general": "Latin dictator",
+			"units": [
+				"hoplites",
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "volsci",
+			"settlement_of": "volsci",
+			"general": "Volscian war chief",
+			"units": [
+				"hoplites",
+				"leves",
+				"leves"
+			]
+		},
+		{
+			"owner": "hernici",
+			"settlement_of": "hernici",
+			"general": "Hernican war chief",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "aequi",
+			"settlement_of": "aequi",
+			"general": "Aequian war chief",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "sabines",
+			"settlement_of": "sabina",
+			"general": "Sabine war chief",
+			"units": [
+				"hoplites",
+				"leves",
+				"equites"
+			]
+		},
+		{
+			"owner": "veii",
+			"settlement_of": "veii",
+			"general": "King of Veii",
+			"units": [
+				"hoplites",
+				"hoplites",
+				"equites"
+			]
+		},
+		{
+			"owner": "falisci",
+			"settlement_of": "falisci",
+			"general": "Faliscan war chief",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "caere",
+			"settlement_of": "caere",
+			"general": "Zilath of Caere",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "tarquinii",
+			"settlement_of": "tarquinii",
+			"general": "Zilath of Tarquinii",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "volsinii",
+			"settlement_of": "volsinii",
+			"general": "Zilath of Volsinii",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "umbri",
+			"settlement_of": "umbria",
+			"general": "Umbrian war chief",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "aurunci",
+			"settlement_of": "aurunci",
+			"general": "Auruncan war chief",
+			"units": [
+				"hoplites",
+				"leves"
+			]
+		},
+		{
+			"owner": "campani",
+			"settlement_of": "campania",
+			"general": "Meddix of Capua",
+			"units": [
+				"hoplites",
+				"leves"
+			]
 		}
 	],
 	"cities": [
@@ -22,6 +143,84 @@
 			"name": "Roma",
 			"settlement_of": "roma",
 			"population": 3
+		},
+		{
+			"owner": "latins",
+			"name": "Tusculum",
+			"settlement_of": "latium",
+			"population": 2
+		},
+		{
+			"owner": "volsci",
+			"name": "Antium",
+			"settlement_of": "volsci",
+			"population": 2
+		},
+		{
+			"owner": "hernici",
+			"name": "Anagnia",
+			"settlement_of": "hernici",
+			"population": 2
+		},
+		{
+			"owner": "aequi",
+			"name": "Carsioli",
+			"settlement_of": "aequi",
+			"population": 2
+		},
+		{
+			"owner": "sabines",
+			"name": "Cures",
+			"settlement_of": "sabina",
+			"population": 2
+		},
+		{
+			"owner": "veii",
+			"name": "Veii",
+			"settlement_of": "veii",
+			"population": 2
+		},
+		{
+			"owner": "falisci",
+			"name": "Falerii",
+			"settlement_of": "falisci",
+			"population": 2
+		},
+		{
+			"owner": "caere",
+			"name": "Caere",
+			"settlement_of": "caere",
+			"population": 2
+		},
+		{
+			"owner": "tarquinii",
+			"name": "Tarquinii",
+			"settlement_of": "tarquinii",
+			"population": 2
+		},
+		{
+			"owner": "volsinii",
+			"name": "Volsinii",
+			"settlement_of": "volsinii",
+			"population": 2
+		},
+		{
+			"owner": "umbri",
+			"name": "Tuder",
+			"settlement_of": "umbria",
+			"population": 2
+		},
+		{
+			"owner": "aurunci",
+			"name": "Suessa",
+			"settlement_of": "aurunci",
+			"population": 2
+		},
+		{
+			"owner": "campani",
+			"name": "Capua",
+			"settlement_of": "campania",
+			"population": 2
 		}
 	]
 }

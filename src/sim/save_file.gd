@@ -12,6 +12,7 @@ const Campaign := preload("res://src/sim/campaign.gd")
 const MIGRATIONS := {
 	1: "_from_1",
 	2: "_from_2",
+	3: "_from_3",
 }
 
 
@@ -69,4 +70,14 @@ static func _from_2(data: Dictionary) -> Dictionary:
 	var fresh: Dictionary = Campaign.new_campaign().to_dict()
 	for key in ["cities", "next_city_id", "stockpiles"]:
 		data[key] = fresh[key]
+	return data
+
+
+# Version 4 added wars, sieges, battle reports and the event log, which all
+# start empty. The neighbors' cities and armies only exist in new campaigns.
+static func _from_3(data: Dictionary) -> Dictionary:
+	for key in ["relations", "sieges"]:
+		data[key] = data.get(key, {})
+	for key in ["battles", "log"]:
+		data[key] = data.get(key, [])
 	return data

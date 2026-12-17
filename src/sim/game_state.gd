@@ -9,9 +9,12 @@ const HexMap := preload("res://src/sim/hex_map.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Cities := preload("res://src/sim/cities.gd")
+const Combat := preload("res://src/sim/combat.gd")
+const AI := preload("res://src/sim/ai.gd")
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
+const MAX_LOG := 60
 
 ## Years are negative for BC, so -509 is 509 BC. There is no year 0.
 var year: int = -509
@@ -29,6 +32,14 @@ var cities: Dictionary = {}
 var next_city_id: int = 1
 ## Wealth, science, culture and favor held by each faction that has a city.
 var stockpiles: Dictionary = {}
+## Wars and alliances between factions. See diplomacy.gd.
+var relations: Dictionary = {}
+## Sieges under way by region id: {by, turns}. See combat.gd.
+var sieges: Dictionary = {}
+## Reports of the most recent battles, oldest first. See combat.gd.
+var battles: Array = []
+## Recent events as {turn, text}, oldest first.
+var log: Array = []
 ## Fog of war values per tracked faction. See fog.gd.
 var fog: Dictionary = {}
 
@@ -56,9 +67,19 @@ func random_int(low: int, high: int) -> int:
 	return _rng.randi_range(low, high)
 
 
-## Advance one turn. One turn is one season, so four turns make a year.
+## Records an event for the player to read.
+func add_log(text: String) -> void:
+	log.append({"turn": turn, "text": text})
+	while log.size() > MAX_LOG:
+		log.remove_at(0)
+
+
+## Advance one turn. One turn is one season, so four turns make a year. The
+## computer players move first, then cities produce and sieges advance.
 func end_turn() -> void:
+	AI.run(self)
 	Cities.end_turn(self)
+	Combat.advance_sieges(self)
 	turn += 1
 	season_index += 1
 	if season_index >= SEASONS.size():
@@ -121,6 +142,10 @@ func to_dict() -> Dictionary:
 		"cities": city_list,
 		"next_city_id": next_city_id,
 		"stockpiles": stockpiles.duplicate(true),
+		"relations": relations.duplicate(true),
+		"sieges": sieges.duplicate(true),
+		"battles": battles.duplicate(true),
+		"log": log.duplicate(true),
 		"fog": fog_rows,
 	}
 
@@ -179,6 +204,14 @@ static func from_dict(data: Dictionary) -> RefCounted:
 		state.stockpiles[faction] = {}
 		for key in saved_stockpiles[faction]:
 			state.stockpiles[faction][key] = int(saved_stockpiles[faction][key])
+	var saved_relations: Dictionary = data.get("relations", {})
+	for key in saved_relations:
+		state.relations[key] = {"status": str(saved_relations[key]["status"]), "since": int(saved_relations[key]["since"])}
+	var saved_sieges: Dictionary = data.get("sieges", {})
+	for key in saved_sieges:
+		state.sieges[key] = {"by": str(saved_sieges[key]["by"]), "turns": int(saved_sieges[key]["turns"])}
+	state.battles = _whole_numbers(data.get("battles", []))
+	state.log = _whole_numbers(data.get("log", []))
 	var fog_rows: Dictionary = data.get("fog", {})
 	for faction in fog_rows:
 		var text := str(fog_rows[faction])
@@ -192,3 +225,21 @@ static func from_dict(data: Dictionary) -> RefCounted:
 
 static func _hex(pair: Array) -> Vector2i:
 	return Vector2i(int(pair[0]), int(pair[1]))
+
+
+# JSON turns every number into a float. The numbers in reports and the log
+# are all whole, so this turns them back.
+static func _whole_numbers(value: Variant) -> Variant:
+	if value is float:
+		return int(value)
+	if value is Array:
+		var list: Array = []
+		for item in value:
+			list.append(_whole_numbers(item))
+		return list
+	if value is Dictionary:
+		var result := {}
+		for key in value:
+			result[key] = _whole_numbers(value[key])
+		return result
+	return value
