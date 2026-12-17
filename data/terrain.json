@@ -1,10 +1,84 @@
 {
-	"plains": {"code": "p", "name": "Plains", "kind": "land", "move_cost": 1, "defence": 0},
-	"hills": {"code": "h", "name": "Hills", "kind": "land", "move_cost": 2, "defence": 25},
-	"mountains": {"code": "m", "name": "Mountains", "kind": "land", "move_cost": 3, "defence": 50},
-	"forest": {"code": "f", "name": "Forest", "kind": "land", "move_cost": 2, "defence": 25},
-	"marsh": {"code": "w", "name": "Marsh", "kind": "land", "move_cost": 2, "defence": -10},
-	"desert": {"code": "d", "name": "Desert", "kind": "land", "move_cost": 1, "defence": 0},
-	"coast": {"code": "c", "name": "Coast", "kind": "water", "move_cost": 1, "defence": 0},
-	"sea": {"code": "s", "name": "Sea", "kind": "water", "move_cost": 1, "defence": 0}
+	"plains": {
+		"code": "p",
+		"name": "Plains",
+		"kind": "land",
+		"move_cost": 1,
+		"defence": 0,
+		"yields": {
+			"food": 2,
+			"production": 1
+		}
+	},
+	"hills": {
+		"code": "h",
+		"name": "Hills",
+		"kind": "land",
+		"move_cost": 2,
+		"defence": 25,
+		"yields": {
+			"food": 1,
+			"production": 2
+		}
+	},
+	"mountains": {
+		"code": "m",
+		"name": "Mountains",
+		"kind": "land",
+		"move_cost": 3,
+		"defence": 50,
+		"yields": {
+			"production": 1
+		}
+	},
+	"forest": {
+		"code": "f",
+		"name": "Forest",
+		"kind": "land",
+		"move_cost": 2,
+		"defence": 25,
+		"yields": {
+			"food": 1,
+			"production": 2
+		}
+	},
+	"marsh": {
+		"code": "w",
+		"name": "Marsh",
+		"kind": "land",
+		"move_cost": 2,
+		"defence": -10,
+		"yields": {
+			"food": 1
+		}
+	},
+	"desert": {
+		"code": "d",
+		"name": "Desert",
+		"kind": "land",
+		"move_cost": 1,
+		"defence": 0,
+		"yields": {}
+	},
+	"coast": {
+		"code": "c",
+		"name": "Coast",
+		"kind": "water",
+		"move_cost": 1,
+		"defence": 0,
+		"yields": {
+			"food": 1,
+			"wealth": 1
+		}
+	},
+	"sea": {
+		"code": "s",
+		"name": "Sea",
+		"kind": "water",
+		"move_cost": 1,
+		"defence": 0,
+		"yields": {
+			"food": 1
+		}
+	}
 }

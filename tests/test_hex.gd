@@ -41,3 +41,11 @@ func test_edge_key_is_the_same_from_both_sides() -> void:
 	for b in Hex.neighbors(a):
 		expect_eq(Hex.edge_key(a, b), Hex.edge_key(b, a), "edge to %s" % b)
 	expect_eq(Hex.edge_key(a, Vector2i(5, 5)).z, -1, "not neighbors")
+
+
+func test_from_world_finds_the_hex_under_a_point() -> void:
+	for hex in Hex.in_range(Vector2i(2, -1), 3):
+		var centre := Hex.to_world(hex, 2.0)
+		expect_eq(Hex.from_world(centre, 2.0), hex, "centre of %s" % hex)
+		expect_eq(Hex.from_world(centre + Vector2(0.9, 0.7), 2.0), hex, "off centre in %s" % hex)
+		expect_eq(Hex.from_world(centre + Vector2(-1.5, -0.4), 2.0), hex, "near the west edge of %s" % hex)

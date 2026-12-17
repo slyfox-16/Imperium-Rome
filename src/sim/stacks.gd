@@ -25,12 +25,17 @@ static func create(state: RefCounted, owner: String, hex: Vector2i, unit_types: 
 	for type in unit_types:
 		if not Content.units().has(type):
 			return -1
-		units.append({"type": type, "health": 100, "moves_left": int(Content.units()[type]["moves"])})
+		units.append(new_unit(type))
 	var id: int = state.next_stack_id
 	state.next_stack_id += 1
 	state.stacks[id] = {"id": id, "owner": owner, "hex": hex, "general": general, "units": units}
 	Fog.update(state, owner)
 	return id
+
+
+## A fresh unit of a type from `data/units.json`.
+static func new_unit(type: String) -> Dictionary:
+	return {"type": type, "health": 100, "moves_left": int(Content.units()[type]["moves"])}
 
 
 ## Id of the stack on a hex, or -1.

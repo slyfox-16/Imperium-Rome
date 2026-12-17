@@ -12,6 +12,22 @@ The design is in [docs/design.md](docs/design.md).
 2. Open Godot, choose Import, and select `project.godot` in this folder.
 3. Press Play.
 
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Move the camera | W A S D or arrow keys, or drag with the middle mouse button, or a two-finger scroll |
+| Rotate | Q and E |
+| Zoom | Mouse wheel or pinch |
+| Select a tile, army or city | Left-click |
+| Move the selected army | Right-click a tile. Untick units first to split the army. |
+| End the turn | Enter |
+| Save and load | F5 and F9 |
+| Clear the selection | Escape |
+
+Hover over a number in the top bar or the city panel to see where it comes
+from.
+
 ## Run the tests
 
 ```sh

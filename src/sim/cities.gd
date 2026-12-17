@@ -1,0 +1,279 @@
+extends RefCounted
+## Rules for cities: yields, growth, districts and the build queue.
+##
+## Cities are plain dictionaries stored in `GameState.cities` by id:
+##   {id, name, owner, hex: Vector2i, population, food_stored,
+##    production_stored, districts: {district id: Vector2i}, buildings: [ids],
+##    queue: [{kind, id, hex}]}
+## A queue item's kind is "district", "building" or "unit"; only districts
+## use `hex`.
+
+const Hex := preload("res://src/sim/hex.gd")
+const Content := preload("res://src/sim/content.gd")
+const Stacks := preload("res://src/sim/stacks.gd")
+const Fog := preload("res://src/sim/fog.gd")
+
+const YIELDS: Array[String] = ["food", "production", "wealth", "science", "culture", "favor", "public_order"]
+## Yields that pile up in the faction's stockpile each turn.
+const STOCKPILED: Array[String] = ["wealth", "science", "culture", "favor"]
+
+
+## Adds a city and returns its id, or -1 when the hex cannot take one.
+static func found(state: RefCounted, owner: String, name: String, hex: Vector2i, population: int = 1) -> int:
+	if not state.map.is_land(hex) or at(state, hex) != -1:
+		return -1
+	var id: int = state.next_city_id
+	state.next_city_id += 1
+	state.cities[id] = {
+		"id": id, "name": name, "owner": owner, "hex": hex,
+		"population": maxi(1, population), "food_stored": 0, "production_stored": 0,
+		"districts": {}, "buildings": [], "queue": [],
+	}
+	if not state.stockpiles.has(owner):
+		state.stockpiles[owner] = _zero(STOCKPILED)
+	Fog.update(state, owner)
+	return id
+
+
+## Id of the city whose centre is on a hex, or -1.
+static func at(state: RefCounted, hex: Vector2i) -> int:
+	for id in state.cities:
+		if state.cities[id]["hex"] == hex:
+			return id
+	return -1
+
+
+## The tiles the citizens work: the best tiles within reach, one per citizen.
+## A city can work tiles of its owner's regions and tiles in no region, but
+## not its own centre or a district.
+static func worked_tiles(state: RefCounted, city: Dictionary) -> Array[Vector2i]:
+	var candidates: Array = []
+	for hex in Hex.in_range(city["hex"], Content.rule("city_reach")):
+		if hex == city["hex"] or not _is_workable(state, city, hex):
+			continue
+		var yields := _terrain_yields(state, hex)
+		var score: int = yields["food"] * 3 + yields["production"] * 2 + yields["wealth"]
+		candidates.append([-score, state.map.index_of(hex), hex])
+	candidates.sort()
+	var result: Array[Vector2i] = []
+	for entry in candidates.slice(0, int(city["population"])):
+		result.append(entry[2])
+	return result
+
+
+## Where a city's yields come from, as a list of {label, yields}. The
+## interface shows this list; `yields()` adds it up.
+static func yield_sources(state: RefCounted, city: Dictionary) -> Array:
+	var sources: Array = []
+	var centre := _terrain_yields(state, city["hex"])
+	var minimum: Dictionary = Content.rules()["city_centre_min_yields"]
+	for key in minimum:
+		centre[key] = maxi(centre[key], int(minimum[key]))
+	sources.append({"label": "City centre", "yields": centre})
+
+	var tiles := worked_tiles(state, city)
+	var land := _zero(YIELDS)
+	for hex in tiles:
+		_add(land, _terrain_yields(state, hex))
+	sources.append({"label": "Worked tiles (%d)" % tiles.size(), "yields": land})
+
+	sources.append({"label": "The city itself", "yields": _filled(Content.rules()["city_base_yields"], 1)})
+	sources.append({
+		"label": "Citizens (%d)" % city["population"],
+		"yields": _filled(Content.rules()["city_yields_per_citizen"], int(city["population"])),
+	})
+	for building in city["buildings"]:
+		var def: Dictionary = Content.buildings()[building]
+		sources.append({"label": def["name"], "yields": _filled(def["yields"], 1)})
+	return sources
+
+
+## Total yields of a city per turn. Public order is a level, not an income.
+static func yields(state: RefCounted, city: Dictionary) -> Dictionary:
+	var total := _zero(YIELDS)
+	for source in yield_sources(state, city):
+		_add(total, source["yields"])
+	return total
+
+
+## Food left each turn after the citizens have eaten.
+static func food_surplus(state: RefCounted, city: Dictionary) -> int:
+	return yields(state, city)["food"] - int(city["population"]) * Content.rule("food_per_citizen")
+
+
+## Food a city must store to gain a citizen.
+static func growth_threshold(city: Dictionary) -> int:
+	return Content.rule("growth_base") + Content.rule("growth_per_citizen") * int(city["population"])
+
+
+## Production needed for a queue item, or -1 when it is unknown.
+static func cost_of(item: Dictionary) -> int:
+	var table := _table(str(item.get("kind", "")))
+	if not table.has(item.get("id", "")):
+		return -1
+	return int(table[item["id"]]["cost"])
+
+
+## Why an item cannot be added to a city's queue, or "" when it can.
+static func queue_error(state: RefCounted, city: Dictionary, item: Dictionary) -> String:
+	if cost_of(item) < 0:
+		return "unknown item"
+	var id: String = item["id"]
+	match item["kind"]:
+		"district":
+			if city["districts"].has(id) or _queued(city, "district", id):
+				return "already has this district"
+			var hex: Vector2i = item.get("hex", city["hex"])
+			if hex == city["hex"] or Hex.distance(hex, city["hex"]) > Content.rule("city_reach"):
+				return "not within the city's reach"
+			if not state.map.is_land(hex) or not _is_workable(state, city, hex):
+				return "tile cannot take a district"
+			for queued in city["queue"]:
+				if queued["kind"] == "district" and queued["hex"] == hex:
+					return "tile cannot take a district"
+		"building":
+			if city["buildings"].has(id) or _queued(city, "building", id):
+				return "already has this building"
+			var district: String = Content.buildings()[id]["district"]
+			if not city["districts"].has(district) and not _queued(city, "district", district):
+				return "needs a %s" % str(Content.districts()[district]["name"]).to_lower()
+	return ""
+
+
+## Adds an item to the end of a city's build queue.
+## Returns {ok, error}.
+static func enqueue(state: RefCounted, city_id: int, item: Dictionary) -> Dictionary:
+	if not state.cities.has(city_id):
+		return {"ok": false, "error": "no such city"}
+	var city: Dictionary = state.cities[city_id]
+	var error := queue_error(state, city, item)
+	if error != "":
+		return {"ok": false, "error": error}
+	var entry := {"kind": item["kind"], "id": item["id"], "hex": item.get("hex", city["hex"])}
+	city["queue"].append(entry)
+	return {"ok": true, "error": ""}
+
+
+## Removes the item at `index` from a city's queue, along with any building
+## that was waiting for a district removed this way.
+static func dequeue(state: RefCounted, city_id: int, index: int) -> bool:
+	if not state.cities.has(city_id):
+		return false
+	var city: Dictionary = state.cities[city_id]
+	if index < 0 or index >= city["queue"].size():
+		return false
+	var removed: Dictionary = city["queue"][index]
+	city["queue"].remove_at(index)
+	if removed["kind"] == "district":
+		city["queue"] = city["queue"].filter(func(item: Dictionary) -> bool:
+			return item["kind"] != "building" or Content.buildings()[item["id"]]["district"] != removed["id"])
+	return true
+
+
+## One turn for every city: stockpiles, growth and the build queue.
+static func end_turn(state: RefCounted) -> void:
+	var ids: Array = state.cities.keys()
+	ids.sort()
+	for id in ids:
+		var city: Dictionary = state.cities[id]
+		var income := yields(state, city)
+		var stockpile: Dictionary = state.stockpiles[city["owner"]]
+		for key in STOCKPILED:
+			stockpile[key] += income[key]
+		_grow(state, city, income)
+		_build(state, city, income["production"], stockpile)
+	for faction in state.fog:
+		Fog.update(state, faction)
+
+
+static func _grow(state: RefCounted, city: Dictionary, income: Dictionary) -> void:
+	city["food_stored"] += income["food"] - int(city["population"]) * Content.rule("food_per_citizen")
+	if city["food_stored"] >= growth_threshold(city):
+		city["food_stored"] -= growth_threshold(city)
+		city["population"] += 1
+	elif city["food_stored"] < 0:
+		city["food_stored"] = 0
+		city["population"] = maxi(1, int(city["population"]) - 1)
+
+
+static func _build(state: RefCounted, city: Dictionary, production: int, stockpile: Dictionary) -> void:
+	var queue: Array = city["queue"]
+	if queue.is_empty():
+		@warning_ignore("integer_division")
+		stockpile["wealth"] += production * Content.rule("idle_production_to_wealth_percent") / 100
+		return
+	city["production_stored"] += production
+	while not queue.is_empty():
+		var item: Dictionary = queue[0]
+		var cost := cost_of(item)
+		if city["production_stored"] < cost or not _complete(state, city, item):
+			break
+		city["production_stored"] -= cost
+		queue.remove_at(0)
+
+
+# Puts a finished item into the world. False when it has to wait, as a unit
+# does while the stack on the city is full.
+static func _complete(state: RefCounted, city: Dictionary, item: Dictionary) -> bool:
+	match item["kind"]:
+		"district":
+			city["districts"][item["id"]] = item["hex"]
+		"building":
+			city["buildings"].append(item["id"])
+		"unit":
+			var stack_id := Stacks.at(state, city["hex"])
+			if stack_id == -1:
+				return Stacks.create(state, city["owner"], city["hex"], [item["id"]]) != -1
+			var stack: Dictionary = state.stacks[stack_id]
+			if stack["owner"] != city["owner"] or stack["units"].size() >= Content.rule("stack_cap"):
+				return false
+			stack["units"].append(Stacks.new_unit(item["id"]))
+	return true
+
+
+static func _is_workable(state: RefCounted, city: Dictionary, hex: Vector2i) -> bool:
+	if not state.map.has(hex) or city["districts"].values().has(hex):
+		return false
+	var owner: String = state.map.owner_at(hex)
+	return owner == "" or owner == city["owner"]
+
+
+static func _queued(city: Dictionary, kind: String, id: String) -> bool:
+	for item in city["queue"]:
+		if item["kind"] == kind and item["id"] == id:
+			return true
+	return false
+
+
+static func _table(kind: String) -> Dictionary:
+	match kind:
+		"district":
+			return Content.districts()
+		"building":
+			return Content.buildings()
+		"unit":
+			return Content.units()
+	return {}
+
+
+static func _terrain_yields(state: RefCounted, hex: Vector2i) -> Dictionary:
+	return _filled(Content.terrain()[state.map.terrain_at(hex)]["yields"], 1)
+
+
+static func _zero(keys: Array[String]) -> Dictionary:
+	var result := {}
+	for key in keys:
+		result[key] = 0
+	return result
+
+
+static func _filled(partial: Dictionary, times: int) -> Dictionary:
+	var result := _zero(YIELDS)
+	for key in partial:
+		result[key] = int(partial[key]) * times
+	return result
+
+
+static func _add(total: Dictionary, extra: Dictionary) -> void:
+	for key in extra:
+		total[key] += extra[key]

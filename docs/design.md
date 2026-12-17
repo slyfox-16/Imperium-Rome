@@ -107,6 +107,38 @@ districts, each placed on its own tile within the city's reach.
 
 City yields: food, production, wealth, science, culture, favor, public order.
 
+### City rules
+
+All numbers are *(tune)* and live in `data/rules.json`, `data/terrain.json`,
+`data/districts.json` and `data/buildings.json`.
+
+- **Reach.** A city works tiles within 2 hexes of its centre: one tile per
+  citizen, the best first. It can use tiles of its owner's regions and tiles
+  in no region, but not another people's land.
+- **Tile yields.** Plains 2 food 1 production; hills and forest 1 food
+  2 production; mountains 1 production; marsh 1 food; coast 1 food 1 wealth;
+  sea 1 food. The centre tile gives at least 2 food and 1 production.
+- **Other yields.** The city itself gives 2 food, 2 production, 1 science,
+  1 culture and 6 public order. Each citizen gives 1 wealth and 1 science and
+  costs 1 public order. Buildings add their own yields.
+- **Growth.** Each citizen eats 2 food. The surplus is stored, and at
+  10 + 5 per citizen stored the city gains a citizen. A city that cannot feed
+  itself loses one.
+- **Stockpiles.** Wealth, science, culture and favor from all of a faction's
+  cities pile up each turn. Public order is a level, not an income; its
+  effects come with step 3.
+- **Build queue.** Production is spent on the first item in the queue: a
+  unit, a district or a building. A finished unit joins the stack on the
+  city, and waits if that stack is full. A city with an empty queue turns
+  half of its production into wealth.
+- **Districts.** One of each kind per city, on a land tile of its own within
+  reach. A district tile is no longer worked. A building needs its district
+  built or ahead of it in the queue.
+- **Sight.** A city sees 3 hexes.
+
+First districts and buildings: forum (market, curia), military camp
+(barracks, granary), temple precinct (altar, temple).
+
 ## 5. Economy
 
 ### Population
@@ -307,6 +339,10 @@ Each records the date reached, for comparison with history.
 - **Content is data.** Units, buildings, trees, great people, deities and
   events live in `data/` files, not in code.
 - **Randomness is seeded** so a turn can be replayed exactly in a test.
+- **The map view is built in code.** Terrain, towns, districts and armies
+  are low-poly meshes generated from the game state, drawn under a tilted
+  camera that pans, zooms and rotates. Unexplored land is blank; explored
+  land out of sight is dimmed.
 - **Everything in `src/sim/` is tested** headless, and the AI can play whole
   games without a window for balance checks.
 

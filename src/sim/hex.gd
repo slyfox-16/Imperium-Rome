@@ -70,3 +70,21 @@ static func edge_key(a: Vector2i, b: Vector2i) -> Vector3i:
 	if direction >= 3:
 		return Vector3i(b.x, b.y, direction - 3)
 	return Vector3i(a.x, a.y, direction)
+
+
+## The hex that contains a point in world units; the inverse of to_world().
+static func from_world(point: Vector2, size: float) -> Vector2i:
+	var q := (sqrt(3.0) / 3.0 * point.x - point.y / 3.0) / size
+	var r := (2.0 / 3.0 * point.y) / size
+	var s := -q - r
+	var rq := roundf(q)
+	var rr := roundf(r)
+	var rs := roundf(s)
+	var dq := absf(rq - q)
+	var dr := absf(rr - r)
+	var ds := absf(rs - s)
+	if dq > dr and dq > ds:
+		rq = -rr - rs
+	elif dr > ds:
+		rr = -rq - rs
+	return Vector2i(int(rq), int(rr))

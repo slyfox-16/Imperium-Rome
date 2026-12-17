@@ -18,7 +18,7 @@ static func track(state: RefCounted, faction: String) -> void:
 
 
 ## Recomputes what a tracked faction sees: hexes within sight of the
-## settlements of its regions and of its stacks. Hexes that drop out of sight
+## settlements of its regions, of its cities and of its stacks. Hexes that drop out of sight
 ## stay explored. Does nothing for a faction that is not tracked.
 static func update(state: RefCounted, faction: String) -> void:
 	if not state.fog.has(faction):
@@ -31,6 +31,9 @@ static func update(state: RefCounted, faction: String) -> void:
 	for id in map.regions:
 		if map.regions[id]["owner"] == faction:
 			_reveal(map, values, map.regions[id]["settlement"], Content.rule("settlement_sight"))
+	for id in state.cities:
+		if state.cities[id]["owner"] == faction:
+			_reveal(map, values, state.cities[id]["hex"], Content.rule("city_sight"))
 	for id in state.stacks:
 		if state.stacks[id]["owner"] == faction:
 			_reveal(map, values, state.stacks[id]["hex"], Content.rule("stack_sight"))
