@@ -69,7 +69,7 @@ static func strength_modifier(stack: Dictionary) -> int:
 ## Start of a turn: every unit gets its full movement back and recovers some
 ## health, more on land its faction owns than anywhere else. The garrison of
 ## a besieged settlement recovers nothing, and neither do its besiegers or
-## units that have run out of supplies. In winter every unit has
+## units that have run out of supplies or of pay. In winter every unit has
 ## `winter_move_penalty` fewer movement points. Recovered health is men
 ## drawn from the unit's class in its home city, and stops when that runs dry.
 static func refresh_moves(state: RefCounted) -> void:
@@ -82,6 +82,8 @@ static func refresh_moves(state: RefCounted) -> void:
 		var heal := Content.rule("heal_at_home") if at_home else Content.rule("heal_abroad")
 		var region: String = state.map.region_at(stack["hex"])
 		if state.sieges.has(region) and state.map.regions[region]["settlement"] == stack["hex"] and state.sieges[region]["by"] != stack["owner"]:
+			heal = 0
+		if bool(state.realm.get(stack["owner"], {}).get("unpaid", false)):
 			heal = 0
 		for id_of_region in state.sieges:
 			if state.sieges[id_of_region]["by"] == stack["owner"] and Hex.distance(stack["hex"], state.map.regions[id_of_region]["settlement"]) == 1:

@@ -55,6 +55,19 @@
 	"ai_threat_range": 3,
 	"peace_min_war_turns": 4,
 	"ai_player_grace_turns": 12,
+	"tax_levels": {
+		"low": {"wealth_percent": -50, "food": 1, "public_order": 1},
+		"normal": {"wealth_percent": 0, "food": 0, "public_order": 0},
+		"high": {"wealth_percent": 50, "food": -1, "public_order": -2}
+	},
+	"trade_range": 12,
+	"trade_route_wealth": 1,
+	"trade_route_foreign_bonus": 1,
+	"free_units_per_city": 4,
+	"upkeep_per_unit": 1,
+	"unpaid_attrition": 5,
+	"plunder_per_citizen": 10,
+	"unrest_production_percent": 50,
 	"heads_per_citizen": 1000,
 	"class_share_percent": {
 		"patricians": 5,

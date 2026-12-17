@@ -15,6 +15,7 @@ const Fog := preload("res://src/sim/fog.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Territory := preload("res://src/sim/territory.gd")
 const Population := preload("res://src/sim/population.gd")
+const Economy := preload("res://src/sim/economy.gd")
 
 const YIELDS: Array[String] = ["food", "production", "wealth", "science", "culture", "favor", "public_order"]
 ## Yields that pile up in the faction's stockpile each turn.
@@ -106,6 +107,20 @@ static func yield_sources(state: RefCounted, city: Dictionary) -> Array:
 		sources.append({"label": def["name"], "yields": _filled(def["yields"], 1)})
 	for bonus in Trees.city_bonuses(state, city["owner"]):
 		sources.append({"label": bonus["label"], "yields": _filled(bonus["yields"], 1)})
+	var routes := Economy.trade_routes(state, city)
+	if not routes.is_empty():
+		var trade := _zero(YIELDS)
+		var names := PackedStringArray()
+		for route in routes:
+			trade["wealth"] += int(route["wealth"])
+			names.append(str(route["name"]))
+		sources.append({"label": "Trade with %s" % ", ".join(names), "yields": trade})
+	var before_tax := _zero(YIELDS)
+	for source in sources:
+		_add(before_tax, source["yields"])
+	var tax := Economy.tax_effect(state, city["owner"], before_tax["wealth"])
+	if tax["wealth"] != 0 or tax["food"] != 0 or tax["public_order"] != 0:
+		sources.append({"label": "Taxes: %s" % Economy.tax_of(state, city["owner"]), "yields": _filled(tax, 1)})
 	sources.append_array(_class_sources(city, sources))
 	return sources
 
@@ -255,6 +270,10 @@ static func end_turn(state: RefCounted) -> void:
 		_grow(state, city, income)
 		Population.end_turn(city)
 		var production: int = income["production"]
+		if income["public_order"] < 0:
+			# Unrest: riots and strikes slow all work.
+			@warning_ignore("integer_division")
+			production = production * Content.rule("unrest_production_percent") / 100
 		if is_besieged(state, city):
 			@warning_ignore("integer_division")
 			production = production * Content.rule("siege_production_percent") / 100

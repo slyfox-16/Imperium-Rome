@@ -14,6 +14,7 @@ const Diplomacy := preload("res://src/sim/diplomacy.gd")
 const Fog := preload("res://src/sim/fog.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Population := preload("res://src/sim/population.gd")
+const Economy := preload("res://src/sim/economy.gd")
 
 const MAX_REPORTS := 20
 
@@ -252,11 +253,13 @@ static func _capture(state: RefCounted, region_id: String, by: String) -> void:
 		var city: Dictionary = state.cities[id]
 		if city["hex"] == region["settlement"]:
 			city["owner"] = by
+			if not state.stockpiles.has(by):
+				state.stockpiles[by] = {"wealth": 0, "science": 0, "culture": 0, "favor": 0}
+			var loot := Economy.plunder(state, city, by)
+			state.add_log("%s plundered %d wealth from %s." % [Diplomacy.name_of(by), loot, city["name"]])
 			Population.conquer(city)
 			city["queue"].clear()
 			city["production_stored"] = 0
-			if not state.stockpiles.has(by):
-				state.stockpiles[by] = {"wealth": 0, "science": 0, "culture": 0, "favor": 0}
 	for faction in state.fog:
 		Fog.update(state, faction)
 

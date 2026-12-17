@@ -13,10 +13,11 @@ const Combat := preload("res://src/sim/combat.gd")
 const AI := preload("res://src/sim/ai.gd")
 const Trees := preload("res://src/sim/trees.gd")
 const Supply := preload("res://src/sim/supply.gd")
+const Economy := preload("res://src/sim/economy.gd")
 const Content := preload("res://src/sim/content.gd")
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
 const MAX_LOG := 60
 
 ## Years are negative for BC, so -509 is 509 BC. There is no year 0.
@@ -39,6 +40,13 @@ var stockpiles: Dictionary = {}
 var research: Dictionary = {}
 ## Wars and alliances between factions. See diplomacy.gd.
 var relations: Dictionary = {}
+## Everything else a faction has decided or earned, by faction: tax level,
+## patron gods, the Senate and so on. Plain values only; each rule module
+## documents the keys it keeps here. Use `realm_of()`.
+var realm: Dictionary = {}
+## The same for things that belong to no faction, such as events that have
+## happened.
+var world: Dictionary = {}
 ## Sieges under way by region id: {by, turns}. See combat.gd.
 var sieges: Dictionary = {}
 ## Reports of the most recent battles, oldest first. See combat.gd.
@@ -55,6 +63,13 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	set_seed(0)
+
+
+## A faction's realm data, made empty on first use.
+func realm_of(faction: String) -> Dictionary:
+	if not realm.has(faction):
+		realm[faction] = {}
+	return realm[faction]
 
 
 func season() -> String:
@@ -89,6 +104,7 @@ func end_turn() -> void:
 	Trees.end_turn(self)
 	Combat.advance_sieges(self)
 	Supply.end_turn(self)
+	Economy.end_turn(self)
 	turn += 1
 	season_index += 1
 	if season_index >= SEASONS.size():
@@ -153,6 +169,8 @@ func to_dict() -> Dictionary:
 		"stockpiles": stockpiles.duplicate(true),
 		"research": research.duplicate(true),
 		"relations": relations.duplicate(true),
+		"realm": realm.duplicate(true),
+		"world": world.duplicate(true),
 		"sieges": sieges.duplicate(true),
 		"battles": battles.duplicate(true),
 		"log": log.duplicate(true),
@@ -225,6 +243,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	var saved_sieges: Dictionary = data.get("sieges", {})
 	for key in saved_sieges:
 		state.sieges[key] = {"by": str(saved_sieges[key]["by"]), "turns": int(saved_sieges[key]["turns"])}
+	state.realm = _whole_numbers(data.get("realm", {}))
+	state.world = _whole_numbers(data.get("world", {}))
 	state.battles = _whole_numbers(data.get("battles", []))
 	state.log = _whole_numbers(data.get("log", []))
 	var fog_rows: Dictionary = data.get("fog", {})
