@@ -45,6 +45,8 @@ var battles: Array = []
 var log: Array = []
 ## Fog of war values per tracked faction. See fog.gd.
 var fog: Dictionary = {}
+## Working list of the hexes each tracked faction sees now. Not saved.
+var fog_in_sight: Dictionary = {}
 
 var _rng := RandomNumberGenerator.new()
 

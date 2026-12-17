@@ -3,6 +3,8 @@ extends Node3D
 ## interface, and turns what the player does into commands for the rules.
 
 const GameState := preload("res://src/sim/game_state.gd")
+const Hex := preload("res://src/sim/hex.gd")
+const Content := preload("res://src/sim/content.gd")
 const Campaign := preload("res://src/sim/campaign.gd")
 const Stacks := preload("res://src/sim/stacks.gd")
 const Cities := preload("res://src/sim/cities.gd")
@@ -232,7 +234,7 @@ func _refresh() -> void:
 		reachable.erase(_selected)
 	elif _placing != "":
 		var city: Dictionary = _state.cities[_placing_city]
-		for hex in _state.map.all_hexes():
+		for hex in Hex.in_range(city["hex"], Content.rule("city_reach")):
 			if Cities.queue_error(_state, city, {"kind": "district", "id": _placing, "hex": hex}) == "":
 				reachable.append(hex)
 	_map_view.refresh()

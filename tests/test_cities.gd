@@ -196,7 +196,7 @@ func test_cities_see_and_survive_saving() -> void:
 	expect_eq(rome["population"], 3, "starting citizens")
 	expect_eq(Fog.at(state, "rome", rome["hex"] + Vector2i(3, 0)), Fog.VISIBLE, "cities see three hexes")
 	expect_true(Cities.food_surplus(state, rome) > 0, "Rome can grow")
-	Cities.enqueue(state, rome["id"], {"kind": "district", "id": "forum", "hex": state.map.regions["roma"]["settlement"] + Vector2i(-1, 1)})
+	Cities.enqueue(state, rome["id"], {"kind": "district", "id": "forum", "hex": _district_site(state, rome["id"], "forum")})
 	Cities.enqueue(state, rome["id"], {"kind": "building", "id": "market"})
 	Cities.enqueue(state, rome["id"], {"kind": "unit", "id": "leves"})
 	for i in 9:
@@ -204,3 +204,11 @@ func test_cities_see_and_survive_saving() -> void:
 	var copy = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	expect_eq(copy.to_dict(), state.to_dict(), "round trip with a district, a queue and stockpiles")
 	expect_true(not rome["districts"].is_empty(), "the forum was built before saving")
+
+
+# The first tile around a city that can take the district.
+func _district_site(state: GameState, city_id: int, district: String) -> Vector2i:
+	for hex in Hex.in_range(state.cities[city_id]["hex"], 2):
+		if Cities.queue_error(state, state.cities[city_id], {"kind": "district", "id": district, "hex": hex}) == "":
+			return hex
+	return state.cities[city_id]["hex"]

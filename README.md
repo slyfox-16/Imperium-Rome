@@ -67,6 +67,7 @@ On macOS the binary is usually
 | --- | --- |
 | `src/sim/` | Game rules. No nodes, rendering or input. |
 | `src/ui/` | Scenes and scripts that show the state and send commands. |
-| `data/` | Content: units, buildings, trees, great people, events. |
+| `data/` | Content: units, buildings, trees, great people, events, the map. |
+| `tools/geography/` | Builds the map from open geographic data. Not needed to play. |
 | `tests/` | Headless tests, one `test_*.gd` file per subject. |
 | `docs/` | Design documents. |

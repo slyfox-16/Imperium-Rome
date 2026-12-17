@@ -196,13 +196,14 @@ static func _settlements(state: RefCounted, faction: String) -> Array[Vector2i]:
 # Owners of the regions that touch this faction's regions.
 static func _neighbors(state: RefCounted, faction: String) -> Array[String]:
 	var found := {}
-	for hex in state.map.all_hexes():
-		if state.map.owner_at(hex) != faction:
+	for region_id in state.map.regions:
+		if state.map.regions[region_id]["owner"] != faction:
 			continue
-		for next in Hex.neighbors(hex):
-			var owner: String = state.map.owner_at(next)
-			if owner != "" and owner != faction:
-				found[owner] = true
+		for hex in state.map.hexes_of_region(region_id):
+			for next in Hex.neighbors(hex):
+				var owner: String = state.map.owner_at(next)
+				if owner != "" and owner != faction:
+					found[owner] = true
 	var result: Array[String] = []
 	result.assign(found.keys())
 	result.sort()

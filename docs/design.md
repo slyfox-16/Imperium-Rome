@@ -52,8 +52,8 @@ once the core loop is playable; two turns a year halves it.
 
 ## 3. The map
 
-- Pointy-top hexes on axial coordinates. One hex is about 20 km *(tune)*, which
-  puts the full extent near 300 by 180 hexes.
+- Pointy-top hexes on axial coordinates. One hex is 20 km across, which makes
+  the full extent 351 by 278 hexes.
 - Built from real geography: coastlines, mountains, rivers, climate.
 - Terrain types: plains, hills, mountains, forest, marsh, desert, coast, sea,
   with rivers on hex edges. Terrain sets movement cost, defence, food and
@@ -84,10 +84,32 @@ All values are *(tune)* and live in `data/terrain.json` and `data/rules.json`.
   faction owns. A hex that drops out of sight stays explored: its terrain is
   known, the stacks on it are not.
 - The map is stored as a rectangle in odd-r offset rows; the rules use axial
-  coordinates. Map files in `data/maps/` are written by hand as one string
-  per row.
-- Until the geography pipeline exists, the game uses a hand-drawn 14 by 12
-  map of central Italy with the Tiber as its only river and no lakes.
+  coordinates.
+
+### How the map is made
+
+`tools/geography/build_map.py` writes `data/maps/mediterranean.json` from open
+geographic data. Run it again after changing its settings or
+`tools/geography/settlements.json`. The game only reads the finished file.
+
+- The map is a rectangle on a Lambert conformal conic projection (central
+  meridian 30.5 E, standard parallels 28 N and 48 N), so shapes and distances
+  stay close to true from Britain to Bactria.
+- Sea is land below sea level that connects to the map edge, plus the large
+  lakes and the Caspian. Coastlines are today's, not those of 509 BC.
+- Mountains and hills come from measured height and from how much the height
+  varies inside a hex. The thresholds are *(tune)*.
+- Desert comes from named desert areas, with a hand-set box for Arabia.
+  Desert hexes along a river become plains, which gives Egypt its Nile valley.
+- Rivers are real courses snapped to hex edges. A short list of historically
+  important small rivers, such as the Tiber, is added by name.
+- Forest is a guess: a fixed scatter, thicker in the north (half the open land
+  above 45 N, a fifth above 37 N, little further south). Ancient forest cover
+  is not in the data. Marsh is placed by hand at known sites such as the
+  Pomptine marshes.
+- Regions grow outward from each settlement in `settlements.json` to at most
+  2 hexes, and a hex goes to the nearest settlement. Only central Italy has
+  settlements so far, so most of the map has no region yet.
 
 ## 4. Cities and districts
 
@@ -432,7 +454,9 @@ Each records the date reached, for comparison with history.
 - **The map view is built in code.** Terrain, towns, districts and armies
   are low-poly meshes generated from the game state, drawn under a tilted
   camera that pans, zooms and rotates. Unexplored land is blank; explored
-  land out of sight is dimmed.
+  land out of sight is dimmed. Terrain is drawn in blocks of 16 by 16 hexes
+  and only explored blocks exist, so the cost follows what the player has
+  seen and not the size of the map.
 - **Everything in `src/sim/` is tested** headless, and the AI can play whole
   games without a window for balance checks.
 

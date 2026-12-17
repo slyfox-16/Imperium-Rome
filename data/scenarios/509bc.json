@@ -1,7 +1,7 @@
 {
 	"name": "The young Republic",
 	"year": -509,
-	"map": "res://data/maps/central_italy.json",
+	"map": "res://data/maps/mediterranean.json",
 	"player": "rome",
 	"stacks": [
 		{

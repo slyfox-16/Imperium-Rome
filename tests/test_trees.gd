@@ -109,8 +109,7 @@ func test_a_boost_halves_the_cost() -> void:
 
 func test_deeds_in_play_earn_boosts() -> void:
 	var state := Campaign.new_campaign(2)
-	var rome: Vector2i = state.map.regions["roma"]["settlement"]
-	Cities.enqueue(state, 1, {"kind": "district", "id": "military_camp", "hex": rome + Vector2i(-1, 1)})
+	Cities.enqueue(state, 1, {"kind": "district", "id": "military_camp", "hex": _district_site(state, 1, "military_camp")})
 	for i in 8:
 		state.end_turn()
 	expect_true(Trees.progress(state, "rome", "tech")["boosted"].has("sling_drill"), "building a military camp")
@@ -134,3 +133,11 @@ func test_computer_players_research_and_progress_survives_saving() -> void:
 	var copy = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	expect_eq(copy.to_dict(), state.to_dict(), "round trip")
 	expect_eq(Trees.progress(copy, "veii", "tech")["done"], Trees.progress(state, "veii", "tech")["done"], "progress kept")
+
+
+# The first tile around a city that can take the district.
+func _district_site(state: GameState, city_id: int, district: String) -> Vector2i:
+	for hex in Hex.in_range(state.cities[city_id]["hex"], 2):
+		if Cities.queue_error(state, state.cities[city_id], {"kind": "district", "id": district, "hex": hex}) == "":
+			return hex
+	return state.cities[city_id]["hex"]

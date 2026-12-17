@@ -21,6 +21,7 @@ var _terrain := PackedByteArray()  # one-letter terrain code per hex
 var _region := PackedInt32Array()  # index into _region_ids, or NO_REGION
 var _region_ids: Array[String] = []
 var _rivers: Dictionary = {}  # Hex.edge_key -> true
+var _region_hexes: Dictionary = {}  # region id -> its hexes; rebuilt when empty
 
 
 func resize(new_width: int, new_height: int, terrain_id: String = "sea") -> void:
@@ -33,6 +34,7 @@ func resize(new_width: int, new_height: int, terrain_id: String = "sea") -> void
 	_rivers.clear()
 	regions.clear()
 	_region_ids.clear()
+	_region_hexes.clear()
 
 
 func has(hex: Vector2i) -> bool:
@@ -122,6 +124,7 @@ func set_region(hex: Vector2i, region_id: String) -> void:
 	var index := index_of(hex)
 	if index >= 0:
 		_region[index] = _region_ids.find(region_id)
+		_region_hexes.clear()
 
 
 ## Id of the region a hex belongs to, or "" for none.
@@ -133,14 +136,21 @@ func region_at(hex: Vector2i) -> String:
 
 
 func hexes_of_region(region_id: String) -> Array[Vector2i]:
+	if _region_hexes.is_empty():
+		for id in _region_ids:
+			_region_hexes[id] = [] as Array[Vector2i]
+		for index in _region.size():
+			if _region[index] != NO_REGION:
+				_region_hexes[_region_ids[_region[index]]].append(hex_at_index(index))
 	var result: Array[Vector2i] = []
-	var wanted := _region_ids.find(region_id)
-	if wanted < 0:
-		return result
-	for index in _region.size():
-		if _region[index] == wanted:
-			result.append(hex_at_index(index))
+	result.assign(_region_hexes.get(region_id, []))
 	return result
+
+
+## Every river edge as Vector3i(q, r, direction): the edge between hex
+## (q, r) and its neighbor in Hex.DIRECTIONS[direction].
+func river_edges() -> Array:
+	return _rivers.keys()
 
 
 ## Owner of the region a hex belongs to, or "" when it has none.
@@ -184,10 +194,11 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	var map: RefCounted = load("res://src/sim/hex_map.gd").new()
 	map.resize(int(data.get("width", 0)), int(data.get("height", 0)))
 	var rows: Array = data.get("terrain_rows", [])
-	for row in mini(rows.size(), map.height):
-		var codes := str(rows[row]).to_ascii_buffer()
-		for col in mini(codes.size(), map.width):
-			map._terrain[row * map.width + col] = codes[col]
+	var codes := PackedByteArray()
+	for row in rows:
+		codes.append_array(str(row).to_ascii_buffer())
+	if codes.size() == map.width * map.height:
+		map._terrain = codes
 	for entry in data.get("regions", []):
 		var settlement: Array = entry["settlement"]
 		map.add_region(str(entry["id"]), {
