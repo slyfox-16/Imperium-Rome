@@ -45,7 +45,7 @@ func test_every_people_has_a_roster() -> void:
 		if people != "italic" and people != "punic":
 			expect_true(auxiliaries >= 1, "%s offers an auxiliary" % people)
 	for id in units:
-		expect_true(not units[id].has("roster") or PEOPLES.has(units[id]["roster"]) or units[id]["roster"] == "roman", "%s names a known roster" % id)
+		expect_true(not units[id].has("roster") or PEOPLES.has(units[id]["roster"]) or ["roman", "hellenistic", "elephants", "parthian"].has(units[id]["roster"]), "%s names a known roster" % id)
 
 
 func test_every_faction_can_raise_an_army() -> void:
@@ -53,12 +53,12 @@ func test_every_faction_can_raise_an_army() -> void:
 	expect_true(factions.size() > 120, "well over a hundred peoples")
 	for id in factions:
 		expect_true(str(factions[id]["name"]) != "" and str(factions[id]["color"]).begins_with("#"), "%s has a name and a color" % id)
-		expect_true(Rosters.units_of(id).size() >= 2, "%s has units to raise" % id)
-		expect_eq(Rosters.garrison(id, 3).size(), 3, "%s can garrison a city" % id)
-	expect_true(Rosters.units_of("rome").has("hoplites"), "Rome raises the Italic levy")
-	expect_true(not Rosters.units_of("rome").has("legionaries"), "reform units are not in the first roster")
-	expect_true(Rosters.units_of("carthage").has("numidian_cavalry") and Rosters.units_of("carthage").has("sacred_band"), "Carthage has Punic and African units")
-	expect_true(not Rosters.garrison("carthage", 4).has("sacred_band"), "garrisons are not the costly units")
+		expect_true(Rosters.units_of(null, id).size() >= 2, "%s has units to raise" % id)
+		expect_eq(Rosters.garrison(null, id, 3).size(), 3, "%s can garrison a city" % id)
+	expect_true(Rosters.units_of(null, "rome").has("hoplites"), "Rome raises the Italic levy")
+	expect_true(not Rosters.units_of(null, "rome").has("legionaries"), "reform units are not in the first roster")
+	expect_true(Rosters.units_of(null, "carthage").has("numidian_cavalry") and Rosters.units_of(null, "carthage").has("sacred_band"), "Carthage has Punic and African units")
+	expect_true(not Rosters.garrison(null, "carthage", 4).has("sacred_band"), "garrisons are not the costly units")
 
 
 func test_a_people_raises_only_its_own_units() -> void:
@@ -77,8 +77,8 @@ func test_auxiliaries_come_from_the_foreigners_of_their_homeland() -> void:
 	var state := _state()
 	var city: Dictionary = state.cities[1]
 	expect_eq(Rosters.people_of(state, city), "celtic", "a city among Celts")
-	expect_eq(Rosters.class_of("rome", "noble_cavalry"), "foreigners", "auxiliaries are foreigners to Rome")
-	expect_eq(Rosters.class_of("arverni", "noble_cavalry"), "patricians", "and nobles at home")
+	expect_eq(Rosters.class_of(null, "rome", "noble_cavalry"), "foreigners", "auxiliaries are foreigners to Rome")
+	expect_eq(Rosters.class_of(null, "arverni", "noble_cavalry"), "patricians", "and nobles at home")
 	expect_eq(Cities.queue_error(state, city, {"kind": "unit", "id": "noble_cavalry"}), "not enough foreigners", "none while the city is all Roman")
 	Population.settle(city, 60)
 	var before: int = city["manpower"]["foreigners"]

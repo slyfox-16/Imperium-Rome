@@ -14,7 +14,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"samnites": {
 		"name": "Samnites",
@@ -22,7 +23,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"picentes": {
 		"name": "Picentes",
@@ -30,7 +32,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"pisae": {
 		"name": "Pisae",
@@ -38,7 +41,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"felsina": {
 		"name": "Felsina",
@@ -46,7 +50,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"ligures": {
 		"name": "Ligures",
@@ -54,7 +59,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"elea": {
 		"name": "Elea",
@@ -62,7 +68,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"taras": {
 		"name": "Taras",
@@ -70,7 +77,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"syracuse": {
 		"name": "Syracuse",
@@ -78,7 +86,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 120
 	},
 	"akragas": {
 		"name": "Akragas",
@@ -86,7 +95,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"veneti": {
 		"name": "Veneti",
@@ -94,7 +104,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"kroton": {
 		"name": "Kroton",
@@ -102,7 +113,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"carthage": {
 		"name": "Carthage",
@@ -120,7 +132,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"corsi": {
 		"name": "Corsi",
@@ -128,7 +141,8 @@
 		"rosters": [
 			"italic"
 		],
-		"leader": "Praetor"
+		"leader": "Praetor",
+		"aggression": 100
 	},
 	"raeti": {
 		"name": "Raeti",
@@ -136,7 +150,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"massalia": {
 		"name": "Massalia",
@@ -144,7 +159,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"emporion": {
 		"name": "Emporion",
@@ -152,7 +168,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"volcae": {
 		"name": "Volcae",
@@ -160,7 +177,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"arverni": {
 		"name": "Arverni",
@@ -168,7 +186,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"aedui": {
 		"name": "Aedui",
@@ -176,7 +195,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"sequani": {
 		"name": "Sequani",
@@ -184,7 +204,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"allobroges": {
 		"name": "Allobroges",
@@ -192,7 +213,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"pictones": {
 		"name": "Pictones",
@@ -200,7 +222,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"carnutes": {
 		"name": "Carnutes",
@@ -208,7 +231,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"remi": {
 		"name": "Remi",
@@ -216,7 +240,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"aquitani": {
 		"name": "Aquitani",
@@ -224,7 +249,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"aremorici": {
 		"name": "Aremorici",
@@ -232,7 +258,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"lexovii": {
 		"name": "Lexovii",
@@ -240,7 +267,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"menapii": {
 		"name": "Menapii",
@@ -248,7 +276,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"treveri": {
 		"name": "Treveri",
@@ -256,7 +285,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"catuvellauni": {
 		"name": "Catuvellauni",
@@ -264,7 +294,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"brigantes": {
 		"name": "Brigantes",
@@ -272,7 +303,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"iceni": {
 		"name": "Iceni",
@@ -280,7 +312,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"silures": {
 		"name": "Silures",
@@ -288,7 +321,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"votadini": {
 		"name": "Votadini",
@@ -296,7 +330,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"hiberni": {
 		"name": "Hiberni",
@@ -304,7 +339,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"frisii": {
 		"name": "Frisii",
@@ -312,7 +348,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"chauci": {
 		"name": "Chauci",
@@ -320,7 +357,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"cherusci": {
 		"name": "Cherusci",
@@ -328,7 +366,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"sugambri": {
 		"name": "Sugambri",
@@ -336,7 +375,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"hermunduri": {
 		"name": "Hermunduri",
@@ -344,7 +384,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"semnones": {
 		"name": "Semnones",
@@ -352,7 +393,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"langobardi": {
 		"name": "Langobardi",
@@ -360,7 +402,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"cimbri": {
 		"name": "Cimbri",
@@ -368,7 +411,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"gutones": {
 		"name": "Gutones",
@@ -376,7 +420,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"lugii": {
 		"name": "Lugii",
@@ -384,7 +429,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"aestii": {
 		"name": "Aestii",
@@ -392,7 +438,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"venedi": {
 		"name": "Venedi",
@@ -400,7 +447,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"boii": {
 		"name": "Boii",
@@ -408,7 +456,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"vindelici": {
 		"name": "Vindelici",
@@ -416,7 +465,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"norici": {
 		"name": "Norici",
@@ -424,7 +474,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"marcomanni": {
 		"name": "Marcomanni",
@@ -432,7 +483,8 @@
 		"rosters": [
 			"germanic"
 		],
-		"leader": "Warlord"
+		"leader": "Warlord",
+		"aggression": 120
 	},
 	"cotini": {
 		"name": "Cotini",
@@ -440,7 +492,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"gades": {
 		"name": "Gades",
@@ -448,7 +501,8 @@
 		"rosters": [
 			"punic"
 		],
-		"leader": "Shophet"
+		"leader": "Shophet",
+		"aggression": 60
 	},
 	"turdetani": {
 		"name": "Turdetani",
@@ -456,7 +510,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"mastieni": {
 		"name": "Mastieni",
@@ -464,7 +519,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"bastetani": {
 		"name": "Bastetani",
@@ -472,7 +528,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"edetani": {
 		"name": "Edetani",
@@ -480,7 +537,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"ilergetes": {
 		"name": "Ilergetes",
@@ -488,7 +546,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"carpetani": {
 		"name": "Carpetani",
@@ -496,7 +555,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"lusitani": {
 		"name": "Lusitani",
@@ -504,7 +564,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"conii": {
 		"name": "Conii",
@@ -512,7 +573,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"vettones": {
 		"name": "Vettones",
@@ -520,7 +582,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"celtiberi": {
 		"name": "Celtiberi",
@@ -528,7 +591,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"vaccaei": {
 		"name": "Vaccaei",
@@ -536,7 +600,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"gallaeci": {
 		"name": "Gallaeci",
@@ -544,7 +609,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"turduli": {
 		"name": "Turduli",
@@ -552,7 +618,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"astures": {
 		"name": "Astures",
@@ -560,7 +627,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"cantabri": {
 		"name": "Cantabri",
@@ -568,7 +636,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"vascones": {
 		"name": "Vascones",
@@ -576,7 +645,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"baleares": {
 		"name": "Baleares",
@@ -584,7 +654,8 @@
 		"rosters": [
 			"iberian"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 100
 	},
 	"massyli": {
 		"name": "Massyli",
@@ -592,7 +663,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"masaesyli": {
 		"name": "Masaesyli",
@@ -600,7 +672,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"mauri": {
 		"name": "Mauri",
@@ -608,7 +681,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"gaetuli": {
 		"name": "Gaetuli",
@@ -616,7 +690,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"garamantes": {
 		"name": "Garamantes",
@@ -624,7 +699,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"macae": {
 		"name": "Macae",
@@ -632,7 +708,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"nasamones": {
 		"name": "Nasamones",
@@ -640,7 +717,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"cyrene": {
 		"name": "Cyrene",
@@ -648,7 +726,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"ammonii": {
 		"name": "Ammonii",
@@ -656,7 +735,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"marmaridae": {
 		"name": "Marmaridae",
@@ -664,7 +744,8 @@
 		"rosters": [
 			"african"
 		],
-		"leader": "Aguellid"
+		"leader": "Aguellid",
+		"aggression": 90
 	},
 	"persia": {
 		"name": "Persia",
@@ -682,7 +763,8 @@
 		"rosters": [
 			"egyptian"
 		],
-		"leader": "Nomarch"
+		"leader": "Nomarch",
+		"aggression": 60
 	},
 	"qedar": {
 		"name": "Qedar",
@@ -690,7 +772,8 @@
 		"rosters": [
 			"arab"
 		],
-		"leader": "Sheikh"
+		"leader": "Sheikh",
+		"aggression": 80
 	},
 	"tayma": {
 		"name": "Tayma",
@@ -698,7 +781,8 @@
 		"rosters": [
 			"arab"
 		],
-		"leader": "Sheikh"
+		"leader": "Sheikh",
+		"aggression": 80
 	},
 	"yathrib": {
 		"name": "Yathrib",
@@ -706,7 +790,8 @@
 		"rosters": [
 			"arab"
 		],
-		"leader": "Sheikh"
+		"leader": "Sheikh",
+		"aggression": 80
 	},
 	"gerrha": {
 		"name": "Gerrha",
@@ -714,7 +799,8 @@
 		"rosters": [
 			"arab"
 		],
-		"leader": "Sheikh"
+		"leader": "Sheikh",
+		"aggression": 80
 	},
 	"edom": {
 		"name": "Edom",
@@ -722,7 +808,8 @@
 		"rosters": [
 			"arab"
 		],
-		"leader": "Sheikh"
+		"leader": "Sheikh",
+		"aggression": 80
 	},
 	"tyre": {
 		"name": "Tyre",
@@ -730,7 +817,8 @@
 		"rosters": [
 			"punic"
 		],
-		"leader": "Shophet"
+		"leader": "Shophet",
+		"aggression": 60
 	},
 	"cyprus": {
 		"name": "Cyprus",
@@ -738,7 +826,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"byzantion": {
 		"name": "Byzantion",
@@ -746,7 +835,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"heraclea": {
 		"name": "Heraclea Pontica",
@@ -754,7 +844,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"sinope": {
 		"name": "Sinope",
@@ -762,7 +853,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"trapezus": {
 		"name": "Trapezus",
@@ -770,7 +862,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"colchis": {
 		"name": "Colchis",
@@ -778,7 +871,8 @@
 		"rosters": [
 			"eastern"
 		],
-		"leader": "Governor"
+		"leader": "Governor",
+		"aggression": 70
 	},
 	"kartli": {
 		"name": "Kartli",
@@ -786,7 +880,8 @@
 		"rosters": [
 			"eastern"
 		],
-		"leader": "Governor"
+		"leader": "Governor",
+		"aggression": 70
 	},
 	"albani": {
 		"name": "Albani",
@@ -794,7 +889,8 @@
 		"rosters": [
 			"eastern"
 		],
-		"leader": "Governor"
+		"leader": "Governor",
+		"aggression": 70
 	},
 	"massagetae": {
 		"name": "Massagetae",
@@ -802,7 +898,8 @@
 		"rosters": [
 			"steppe"
 		],
-		"leader": "Khan"
+		"leader": "Khan",
+		"aggression": 150
 	},
 	"saka": {
 		"name": "Saka",
@@ -810,7 +907,8 @@
 		"rosters": [
 			"steppe"
 		],
-		"leader": "Khan"
+		"leader": "Khan",
+		"aggression": 150
 	},
 	"sauromatae": {
 		"name": "Sauromatae",
@@ -818,7 +916,8 @@
 		"rosters": [
 			"steppe"
 		],
-		"leader": "Khan"
+		"leader": "Khan",
+		"aggression": 150
 	},
 	"maeotae": {
 		"name": "Maeotae",
@@ -826,7 +925,8 @@
 		"rosters": [
 			"steppe"
 		],
-		"leader": "Khan"
+		"leader": "Khan",
+		"aggression": 150
 	},
 	"scythians": {
 		"name": "Scythians",
@@ -834,7 +934,8 @@
 		"rosters": [
 			"steppe"
 		],
-		"leader": "Khan"
+		"leader": "Khan",
+		"aggression": 150
 	},
 	"geloni": {
 		"name": "Geloni",
@@ -842,7 +943,8 @@
 		"rosters": [
 			"steppe"
 		],
-		"leader": "Khan"
+		"leader": "Khan",
+		"aggression": 150
 	},
 	"neuri": {
 		"name": "Neuri",
@@ -850,7 +952,8 @@
 		"rosters": [
 			"steppe"
 		],
-		"leader": "Khan"
+		"leader": "Khan",
+		"aggression": 150
 	},
 	"olbia": {
 		"name": "Olbia",
@@ -858,7 +961,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"tyras": {
 		"name": "Tyras",
@@ -866,7 +970,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"chersonesus": {
 		"name": "Chersonesus",
@@ -874,7 +979,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"bosporus": {
 		"name": "Bosporus",
@@ -882,7 +988,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"istros": {
 		"name": "Istros",
@@ -890,7 +997,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"apollonia_pontica": {
 		"name": "Apollonia Pontica",
@@ -898,7 +1006,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"odrysians": {
 		"name": "Odrysians",
@@ -906,7 +1015,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"getae": {
 		"name": "Getae",
@@ -914,7 +1024,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"triballi": {
 		"name": "Triballi",
@@ -922,7 +1033,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"serdi": {
 		"name": "Serdi",
@@ -930,7 +1042,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"dacians": {
 		"name": "Dacians",
@@ -938,7 +1051,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"agathyrsi": {
 		"name": "Agathyrsi",
@@ -946,7 +1060,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"abdera": {
 		"name": "Abdera",
@@ -954,7 +1069,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"ardiaei": {
 		"name": "Ardiaei",
@@ -962,7 +1078,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"dardani": {
 		"name": "Dardani",
@@ -970,7 +1087,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"autariatae": {
 		"name": "Autariatae",
@@ -978,7 +1096,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"liburni": {
 		"name": "Liburni",
@@ -986,7 +1105,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"delmatae": {
 		"name": "Delmatae",
@@ -994,7 +1114,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"histri": {
 		"name": "Histri",
@@ -1002,7 +1123,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"pannonii": {
 		"name": "Pannonii",
@@ -1010,7 +1132,8 @@
 		"rosters": [
 			"balkan"
 		],
-		"leader": "King"
+		"leader": "King",
+		"aggression": 110
 	},
 	"eravisci": {
 		"name": "Eravisci",
@@ -1018,7 +1141,8 @@
 		"rosters": [
 			"celtic"
 		],
-		"leader": "Chieftain"
+		"leader": "Chieftain",
+		"aggression": 120
 	},
 	"athens": {
 		"name": "Athens",
@@ -1026,7 +1150,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"sparta": {
 		"name": "Sparta",
@@ -1034,7 +1159,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 120
 	},
 	"macedon": {
 		"name": "Macedon",
@@ -1042,7 +1168,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 90
 	},
 	"epirus": {
 		"name": "Epirus",
@@ -1050,7 +1177,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"thessaly": {
 		"name": "Thessaly",
@@ -1058,7 +1186,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"apollonia": {
 		"name": "Apollonia",
@@ -1066,7 +1195,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"knossos": {
 		"name": "Knossos",
@@ -1074,7 +1204,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"rhodes": {
 		"name": "Rhodes",
@@ -1082,7 +1213,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"naxos": {
 		"name": "Naxos",
@@ -1090,7 +1222,8 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
 	},
 	"mytilene": {
 		"name": "Mytilene",
@@ -1098,6 +1231,127 @@
 		"rosters": [
 			"greek"
 		],
-		"leader": "Strategos"
+		"leader": "Strategos",
+		"aggression": 70
+	},
+	"ptolemies": {
+		"name": "Ptolemaic Egypt",
+		"color": "#c9a227",
+		"rosters": [
+			"hellenistic",
+			"egyptian",
+			"elephants"
+		],
+		"leader": "Strategos",
+		"aggression": 40
+	},
+	"seleucids": {
+		"name": "Seleucid Empire",
+		"color": "#7d4fa3",
+		"rosters": [
+			"hellenistic",
+			"eastern",
+			"persian",
+			"elephants"
+		],
+		"leader": "Strategos",
+		"aggression": 60
+	},
+	"pergamon": {
+		"name": "Pergamon",
+		"color": "#3d9c8f",
+		"rosters": [
+			"hellenistic",
+			"eastern"
+		],
+		"leader": "Strategos",
+		"aggression": 40
+	},
+	"galatians": {
+		"name": "Galatians",
+		"color": "#5f8f3a",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain",
+		"aggression": 150
+	},
+	"armenia": {
+		"name": "Armenia",
+		"color": "#a8552d",
+		"rosters": [
+			"eastern",
+			"parthian"
+		],
+		"leader": "King",
+		"aggression": 60
+	},
+	"cappadocia": {
+		"name": "Cappadocia",
+		"color": "#8a7a5c",
+		"rosters": [
+			"eastern"
+		],
+		"leader": "King",
+		"aggression": 40
+	},
+	"pontus": {
+		"name": "Pontus",
+		"color": "#2f6f9f",
+		"rosters": [
+			"eastern",
+			"hellenistic"
+		],
+		"leader": "King",
+		"aggression": 80
+	},
+	"atropatene": {
+		"name": "Atropatene",
+		"color": "#9f6f2f",
+		"rosters": [
+			"persian"
+		],
+		"leader": "King",
+		"aggression": 40
+	},
+	"parthians": {
+		"name": "Parthia",
+		"color": "#6b2d5c",
+		"rosters": [
+			"steppe",
+			"persian",
+			"parthian"
+		],
+		"leader": "King",
+		"aggression": 150
+	},
+	"greco_bactria": {
+		"name": "Greco-Bactria",
+		"color": "#4f7fbf",
+		"rosters": [
+			"hellenistic",
+			"persian",
+			"elephants"
+		],
+		"leader": "Strategos",
+		"aggression": 80
+	},
+	"boii_cisalpine": {
+		"name": "Boii of the Po",
+		"color": "#7a9a2a",
+		"rosters": [
+			"celtic"
+		],
+		"leader": "Chieftain",
+		"aggression": 250
+	},
+	"nabataea": {
+		"name": "Nabataea",
+		"color": "#c27a4a",
+		"rosters": [
+			"arab"
+		],
+		"leader": "King",
+		"aggression": 40
 	}
 }

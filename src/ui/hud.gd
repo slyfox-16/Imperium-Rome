@@ -632,7 +632,7 @@ func _fill_city(state: RefCounted, city: Dictionary, placing: String) -> void:
 			var button := _button("%s (%d)" % [table[id]["name"], table[id]["cost"]], func() -> void: build_requested.emit(item))
 			button.disabled = blocked != ""
 			button.tooltip_text = _item_tooltip(kind, table[id], blocked)
-			if kind == "unit" and not Rosters.is_own(city["owner"], id):
+			if kind == "unit" and not Rosters.is_own(state, city["owner"], id):
 				button.tooltip_text = button.tooltip_text.replace("Raised from %d %s." % [int(table[id].get("headcount", 0)), table[id].get("class", "")], "Auxiliaries of this land, raised from %d foreigners." % int(table[id].get("headcount", 0)))
 			choices.add_child(button)
 	# The list can be long: it scrolls instead of running off the screen.

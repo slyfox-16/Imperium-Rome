@@ -582,5 +582,55 @@
 		"headcount": 100,
 		"roster": "arab",
 		"auxiliary": true
+	},
+	"phalangites": {
+		"name": "Phalangites",
+		"line": "heavy_infantry",
+		"strength": 40,
+		"moves": 4,
+		"cost": 42,
+		"class": "plebeians",
+		"headcount": 150,
+		"roster": "hellenistic"
+	},
+	"companion_cavalry": {
+		"name": "Companion cavalry",
+		"line": "cavalry",
+		"strength": 36,
+		"moves": 6,
+		"cost": 55,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "hellenistic"
+	},
+	"thureophoroi": {
+		"name": "Thureophoroi",
+		"line": "light_infantry",
+		"strength": 24,
+		"moves": 4,
+		"cost": 22,
+		"class": "proletarii",
+		"headcount": 150,
+		"roster": "hellenistic"
+	},
+	"war_elephants": {
+		"name": "War elephants",
+		"line": "cavalry",
+		"strength": 40,
+		"moves": 4,
+		"cost": 70,
+		"class": "patricians",
+		"headcount": 30,
+		"roster": "elephants"
+	},
+	"cataphracts": {
+		"name": "Cataphracts",
+		"line": "cavalry",
+		"strength": 38,
+		"moves": 6,
+		"cost": 60,
+		"class": "patricians",
+		"headcount": 50,
+		"roster": "parthian"
 	}
 }

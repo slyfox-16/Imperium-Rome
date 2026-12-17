@@ -234,10 +234,10 @@ static func queue_error(state: RefCounted, city: Dictionary, item: Dictionary) -
 			var reform_error := Reforms.unit_error(state, city["owner"], id)
 			if reform_error != "":
 				return reform_error
-			var drawn_from := Rosters.class_of(city["owner"], id)
+			var drawn_from := Rosters.class_of(state, city["owner"], id)
 			var needed := int(def.get("headcount", 0))
 			for queued in city["queue"]:
-				if queued["kind"] == "unit" and Rosters.class_of(city["owner"], queued["id"]) == drawn_from:
+				if queued["kind"] == "unit" and Rosters.class_of(state, city["owner"], queued["id"]) == drawn_from:
 					needed += int(Content.units()[queued["id"]].get("headcount", 0))
 			if needed > int(city["manpower"].get(drawn_from, 0)):
 				return "not enough %s" % drawn_from
@@ -358,7 +358,7 @@ static func _complete(state: RefCounted, city: Dictionary, item: Dictionary) -> 
 				if holder["owner"] != city["owner"] or holder["units"].size() >= Content.rule("stack_cap"):
 					return false
 			# The men come from the unit's class; it waits while they are lacking.
-			if not Population.draw(city, Rosters.class_of(city["owner"], str(item["id"])), int(def.get("headcount", 0))):
+			if not Population.draw(city, Rosters.class_of(state, city["owner"], str(item["id"])), int(def.get("headcount", 0))):
 				return false
 			var unit := Stacks.new_unit(item["id"])
 			unit["home"] = int(city["id"])

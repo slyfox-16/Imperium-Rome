@@ -93,7 +93,7 @@ static func _decide_war_and_peace(state: RefCounted, faction: String, survey: Di
 	# Each people has its own appetite for war. One roll a turn decides
 	# whether it looks for a war at all; then it picks the weakest neighbor
 	# it is a match for.
-	var aggression := int(Content.factions().get(faction, {}).get("aggression", 100))
+	var aggression := int(state.realm.get(faction, {}).get("aggression", Content.factions().get(faction, {}).get("aggression", 100)))
 	if state.random_int(1, 10000) > Content.rule("ai_war_chance_percent") * aggression:
 		return
 	var prey := ""
@@ -129,7 +129,7 @@ static func _fill_queues(state: RefCounted, faction: String, survey: Dictionary)
 	var mine: Array = survey["cities"].get(faction, [])
 	var held := mine.size()
 	wanted += maxi(0, held - 1) * (Content.rule("ai_units_per_city_at_war") if at_war else Content.rule("ai_units_per_city_at_peace"))
-	var choices := Rosters.units_of(faction)
+	var choices := Rosters.units_of(state, faction)
 	if choices.is_empty():
 		return
 	var units := int(survey["units"].get(faction, 0))

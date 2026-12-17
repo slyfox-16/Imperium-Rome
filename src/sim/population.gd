@@ -105,7 +105,7 @@ static func replace_losses(state: RefCounted, owner: String, unit: Dictionary, w
 	if headcount <= 0:
 		return wanted
 	var city: Dictionary = state.cities[home]
-	var drawn_from := Rosters.class_of(owner, unit["type"])
+	var drawn_from := Rosters.class_of(state, owner, unit["type"])
 	var pool := int(city["manpower"].get(drawn_from, 0))
 	@warning_ignore("integer_division")
 	var affordable: int = mini(wanted, pool * 100 / headcount)

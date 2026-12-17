@@ -10,6 +10,7 @@ const Fog := preload("res://src/sim/fog.gd")
 const Senate := preload("res://src/sim/senate.gd")
 const Events := preload("res://src/sim/events.gd")
 const Rosters := preload("res://src/sim/rosters.gd")
+const Emergence := preload("res://src/sim/emergence.gd")
 
 const DEFAULT_SCENARIO := "res://data/scenarios/509bc.json"
 
@@ -34,6 +35,7 @@ static func new_campaign(random_seed: int = 0, scenario_path: String = DEFAULT_S
 		Cities.found(state, str(entry["owner"]), str(entry["name"]), hex, int(entry.get("population", 1)))
 	if bool(scenario.get("populate_regions", false)):
 		_populate(state)
+		Emergence.start(state)
 	else:
 		# A scenario that sets up only part of the map leaves the rest
 		# without owners.
@@ -64,4 +66,4 @@ static func _populate(state: GameState) -> void:
 			continue
 		if Stacks.at(state, hex) == -1:
 			var leader := str(Content.factions().get(owner, {}).get("leader", "Chieftain"))
-			Stacks.create(state, owner, hex, Rosters.garrison(owner, clampi(population + 1, 2, 4)), "%s of %s" % [leader, region["settlement_name"]])
+			Stacks.create(state, owner, hex, Rosters.garrison(state, owner, clampi(population + 1, 2, 4)), "%s of %s" % [leader, region["settlement_name"]])

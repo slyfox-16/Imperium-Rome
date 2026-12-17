@@ -607,6 +607,40 @@ Epirus as a power, Ptolemaic Egypt and the successor kingdoms emerge around
 Diplomatic actions: trade agreements, tribute, alliances, guarantees,
 non-aggression, demands, war and peace terms.
 
+### Later powers
+
+`data/emergences.json` is a schedule of moments at which the map changes
+without the player's doing. Each has a year and can hand regions to a
+faction, give it units, new rosters and a new appetite for war.
+
+| Year | What happens |
+| --- | --- |
+| 400 BC | Gauls take Felsina: the Boii of the Po, very warlike |
+| 359 BC | Macedon gains the Hellenistic roster (phalangites, Companions), Thessaly and an army |
+| 331 BC | Alexander: every Persian region goes to Macedon |
+| 323 BC | Ptolemy takes Egypt and Judea from Macedon |
+| 321 BC | Armenia and Atropatene become kingdoms |
+| 312 BC | Seleucus takes Asia from Syria to Bactria; the Nabataeans replace Edom |
+| 301 BC | Cappadocia becomes a kingdom |
+| 297 BC | Pyrrhus: Epirus gains a phalanx, elephants and a great appetite for war |
+| 281 BC | Pontus and Pergamon |
+| 278 BC | Galatians settle in Phrygia |
+| 250 BC | Greco-Bactria |
+| 247 BC | Parthia, with horse archers and cataphracts |
+| 237 BC | The Barcids take southern Spain for Carthage |
+
+- Nothing is ever taken from the player. A region the player holds is
+  skipped.
+- A successor takes a region only from its historical forerunner. If the
+  player or another power has changed history, for example by conquering
+  Egypt first, the moment passes with less effect or none.
+- A region changes hands with its city and the armies standing in it.
+- The player reads of each moment in the log.
+- Each faction has an **aggression** percent that scales its chance to look
+  for a war: tribes 100 to 120, steppe peoples 150, Greek cities 70,
+  Persia 10. A moment can change it.
+- The schedule runs only in the campaign of the whole map.
+
 ### First diplomacy rules
 
 - Two factions are at peace, at war or allied. Everyone starts at peace.
