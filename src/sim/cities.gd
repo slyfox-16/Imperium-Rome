@@ -17,6 +17,7 @@ const Territory := preload("res://src/sim/territory.gd")
 const Population := preload("res://src/sim/population.gd")
 const Economy := preload("res://src/sim/economy.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
+const Religion := preload("res://src/sim/religion.gd")
 
 const YIELDS: Array[String] = ["food", "production", "wealth", "science", "culture", "favor", "public_order"]
 ## Yields that pile up in the faction's stockpile each turn.
@@ -108,6 +109,8 @@ static func yield_sources(state: RefCounted, city: Dictionary) -> Array:
 		var def: Dictionary = Content.buildings()[building]
 		sources.append({"label": def["name"], "yields": _filled(def["yields"], 1)})
 	for bonus in Trees.city_bonuses(state, city["owner"]):
+		sources.append({"label": bonus["label"], "yields": _filled(bonus["yields"], 1)})
+	for bonus in Religion.city_bonuses(state, city["owner"]):
 		sources.append({"label": bonus["label"], "yields": _filled(bonus["yields"], 1)})
 	var routes := Economy.trade_routes(state, city)
 	if not routes.is_empty():

@@ -16,6 +16,7 @@ const Trees := preload("res://src/sim/trees.gd")
 const Population := preload("res://src/sim/population.gd")
 const Economy := preload("res://src/sim/economy.gd")
 const Incorporation := preload("res://src/sim/incorporation.gd")
+const Religion := preload("res://src/sim/religion.gd")
 
 const MAX_REPORTS := 20
 
@@ -70,6 +71,8 @@ static func modifiers(state: RefCounted, attacker: Dictionary, defender: Diction
 	var place: Vector2i = defender["hex"]
 	for pair in [["attacker", attacker, defender], ["defender", defender, attacker]]:
 		var own: Dictionary = pair[1]
+		if Religion.strength_percent(state, own["owner"]) != 0:
+			list.append({"side": pair[0], "label": "Favor of the gods", "percent": Religion.strength_percent(state, own["owner"])})
 		if Stacks.strength_modifier(own) != 0:
 			list.append({"side": pair[0], "label": "No general", "percent": Stacks.strength_modifier(own)})
 		if _count(own, "missile") > 0 and _count(pair[2], "missile") == 0:
