@@ -5,6 +5,18 @@
   "provisions": 192,
   "requisition": 12,
   "seed": 12,
+  "difficulties": {
+    "Settler": {"hunger_limit":0,"timber":110,"provisions":264,"requisition":8},
+    "Magistrate": {"hunger_limit":6,"timber":76,"provisions":216,"requisition":16},
+    "Frontier": {"hunger_limit":3,"timber":58,"provisions":156,"requisition":28}
+  },
+  "deposits": [
+    ["stone",-65,22], ["copper",78,53], ["tin",103,104], ["gold",-125,113],
+    ["gold",210,6], ["stone",154,82], ["copper",231,167], ["tin",171,-5],
+    ["stone",-237,64], ["tin",-178,13], ["copper",-145,42], ["gold",-236,186],
+    ["stone",20,173], ["gold",96,221], ["copper",-76,249], ["tin",-126,211],
+    ["gold",242,264], ["stone",174,236], ["tin",8,277], ["stone",-195,278]
+  ],
   "roads": [
     [[2, 64], [2, -27]], [[-62, 5], [62, 5]],
     [[-50, 25], [54, 25]], [[-26, 40], [-26, -20]]
@@ -21,7 +33,15 @@
     "granary": {"name":"Granary", "radius":6, "wood":6, "work":80, "description":"Carts collect field grain here. Protect twelve sacks for seed."},
     "mill": {"name":"Mill", "radius":5, "wood":4, "work":60, "staff":2, "description":"One household grinds four sacks a day. Each produces one batch of flour."},
     "oven": {"name":"Oven", "radius":5, "wood":4, "work":60, "staff":2, "description":"One household bakes four batches a day. Each batch feeds four families."},
+    "fishery": {"name":"Fishing wharf","radius":5,"wood":6,"work":64,"staff":2,"output":"fish","rate":16,"description":"Nets yield six fish per family per day. Carts bring the catch to the pantry."},
+    "quarry": {"name":"Quarry","radius":6,"wood":4,"work":84,"staff":2,"output":"stone","rate":32,"description":"Cut stone at a surveyed outcrop for public works. Carts deliver blocks to the yard."},
+    "mine": {"name":"Mine","radius":5,"wood":5,"work":72,"staff":2,"rate":48,"description":"Extract two ore per worker daily. Gold goes to the yard, copper and tin to the smith."},
+    "smith": {"name":"Bronze smith","radius":5,"wood":6,"work":72,"staff":2,"description":"One copper and one tin make a bronze tool. Tools travel to the yard for public works."},
+    "forester": {"name":"Woodcutters","radius":5,"wood":0,"work":72,"staff":2,"output":"logs","rate":32,"description":"Cut three logs per worker daily. A cart takes them to the yard to replenish timber."},
+    "port": {"name":"Trading harbor","radius":8,"wood":8,"work":128,"cost":{"stone":8,"catch":24},"description":"Build on the shore. Export a portion of the catch for gold and double the yield of fishing nets."},
+    "guild": {"name":"Smiths’ guild","radius":7,"wood":8,"work":128,"cost":{"stone":6,"tools":4},"description":"Bronze fittings speed all carts by a third and double the output of your smiths."},
+    "capitol": {"name":"Civic forum","radius":10,"wood":12,"work":144,"cost":{"stone":16,"tools":8,"gold":6},"description":"Complete both charters first. Found a municipal council and gain four new households."},
     "gate": {"name":"Sea gate", "radius":5, "description":"The harbor road leads down to the landing."},
-    "exit": {"name":"Road to Rome", "radius":3, "description":"Deliver the grain levy here by dusk on day 36."}
+    "exit": {"name":"Road to Rome", "radius":3, "description":"Deliver the grain levy by dusk on day 36 to earn one charter for a public work."}
   }
 }

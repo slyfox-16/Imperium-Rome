@@ -22,19 +22,25 @@ happens if it arrives late.*
 
 ## What you can play now
 
-[Launch and controls](../README.md) · [Godot screenshot](portus-aureus.png)
+[Launch and controls](../README.md) · [Choose a camp](coast.png) · [Regional survey](region.png)
 
-The current build covers [the first year](#the-first-playable-year) on one
-coastal map. The forum, supply yard, field, two courtyards, sea gate, inland
-exit and four roads are already in place. Each lot has one road entrance.
-Drivers collect actual loads from local stores, and available families build
-one supplied site at a time. Households are counted in crews. Pedestrians
-provide street activity and carts show the real simulation jobs.
+Choose a camp anywhere in the founding area on a 600 × 340 m coastal map.
+The yard and two tracks arrive with the founders. All homes, farms, industry
+and civic buildings are player decisions. New towns use the yard as the
+pantry. Older saves continue to collect food at their existing forum.
 
-The scene uses the established town in the painting as its starting point.
-The ships, landing and cisterns are scenery. Water, seaborne trade, named
-households, politics, combat and play beyond winter are future work. The
-following sections describe the full design.
+[Starting supplies, deadlines, famine rules and charter costs](../README.md#founding-a-settlement)
+cover the playable rules. Fishing outposts work along the coastal strip.
+Survey parties take one household away from work for a return trip and
+identify deposits within 92 m. A mine or quarry needs a road and a matching
+surveyed vein within 12 m. Carts take stone, gold and finished bronze tools
+to the yard. A timber crew supplies renewable construction wood.
+
+Timely deliveries unlock one civic charter per year. The harbor and guild
+can be built in either order. They unlock the civic forum and a larger town.
+The game continues after this milestone. The following sections describe
+the broader design. Named families, water distribution, armed conflict and
+a full maritime trade simulation remain future work.
 
 ## Founding the colony
 
@@ -438,22 +444,14 @@ loading deadline approaches. Keep the same geography at every zoom.
 
 ## The first playable year
 
-The first build tests a smaller question. Can you feed and house the founders
-through winter, keep seed for next year and supply Rome by road? Use one map,
-12 households, a standing crop, temporary shelter, a building stockpile,
-available carts and an opening food reserve. Place roads, houses, a farm,
-granary, milling yard and oven. Temporary camp water covers this first test.
+A year takes 48 days. Secure housing and food for the founding families,
+deliver Rome’s grain and retain seed. Each winter report leads into another
+spring unless the families have already abandoned the site. A short seed
+reserve at planting reduces each field’s next harvest cap from 144 to 72.
+The game retains unused charters and increases the levy by four sacks each
+spring, up to 64.
 
-- Assign crews to building, harvesting, hauling and production. Turn a harvest
-  into food at actual sites. Count requisition grain at the inland road exit.
-  Review food, remaining seed, deliveries, unmet needs and occupied homes
-  after winter. Allow retry from the autumn save.
-- Pause, play at 1× and 3×, inspect any wait, trace a trip and save or reload
-  mid-delivery. Mark unbuilt sites and show why a blocked site is waiting.
-- The first playable year ends with a report. Add the longer charter objectives
-  and continuing years with the water, market and public works systems.
-
-### Starting balance for playtests
+### Original prototype balance for comparison
 
 Use a compressed year of four 12-day seasons. At 1× a day lasts one minute.
 Start in spring. The figures below are adjustable game units. The purpose of
@@ -509,8 +507,9 @@ and contracts, then match new jobs. A dusk delivery counts for that day's
 meal. Reserve outputs before starting a recipe. A completed batch can never
 overflow a store or spend its inputs twice.
 
-Colony saves use format `colony-1` in `user://colony.json`. A second file
-at `user://colony-autumn.json` stores the most recent day 25 checkpoint.
+New saves use format `colony-2` in `user://frontier.json`. A second file
+at `user://frontier-autumn.json` stores the latest day 25 checkpoint.
+The loader also understands `colony-1` and credits an already delivered levy.
 Persist the clock, seed and random state, IDs, road edits, stocks, reservations,
 jobs, route progress, deadlines, household histories and pending decisions.
 Rebuild caches after load. Validate a temporary save before replacing the
@@ -524,11 +523,11 @@ Target a MacBook Pro with M4 Pro and 24 GB unified memory. The project uses
 Godot 4.8, GDScript and a native arm64 macOS export.
 [Engine configuration](../project.godot) · [Export preset](../export_presets.cfg)
 
-The first-year arm64 export ran on an M4 Pro at 1600 × 900 on Metal.
+The 0.4 arm64 export ran on an M4 Pro at 1600 × 900 on Metal.
 With 12 households at 3×, the [camera benchmark](../README.md#tests-and-measurement)
-averaged 120.0 FPS over 3,600 frames after warm-up. The median frame took
-8.34 ms and the 95th percentile took 9.42 ms. The simulation advanced 144
-ticks in 30.01 seconds. macOS reported a peak process footprint of 832 MB.
+averaged 118.4 FPS over 3,600 frames after warm-up. The median frame took
+8.34 ms and the 95th percentile took 9.46 ms. The simulation advanced 146
+ticks in 30.40 seconds. macOS reported a peak process footprint of 1.01 GB.
 This measures the current summer scene. It excludes startup and does not
 establish performance at the larger population target below.
 

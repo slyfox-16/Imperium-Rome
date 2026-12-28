@@ -52,6 +52,24 @@ func _play() -> void:
 	await process_frame
 	await process_frame
 	_check(game.state.tick == 0,"paused at launch")
+	_check(game.state.ready_to_found(),"empty coastline")
+	_button("Frontier")
+	_click(_world(0,0))
+	_check(game.stake == Vector2.ZERO,"mark camp")
+	_button("settle")
+	await process_frame
+	await process_frame
+	_check(game.state.level == "Frontier" and game.state.sites.size() == 2,"camp and road exit only")
+	await _capture("encampment")
+	_button("map")
+	await process_frame
+	await process_frame
+	_check(game.hud.map_open,"region map")
+	await _capture("region")
+	_click(_world(0,4))
+	await process_frame
+	await process_frame
+	_check(not game.hud.map_open,"zoom from region")
 	_button("help")
 	_check(game.hud.modal == "help","open guide")
 	await _capture("guide")
@@ -59,38 +77,43 @@ func _play() -> void:
 	_button("road")
 	await process_frame
 	await process_frame
-	_click(_world(2,36))
-	_click(_world(28,36))
-	_check(game.state.roads.size() == 5,"draw branch road")
+	_click(_world(10,30))
+	_click(_world(28,30))
+	_check(game.state.roads.size() == 3,"draw branch road")
 	_button("remove")
-	_click(_world(15,36))
-	_check(game.state.roads.size() == 4,"remove branch road")
+	_click(_world(15,30))
+	_check(game.state.roads.size() == 2,"remove branch road")
 	_button("mill")
-	_click(_world(13,-5))
+	_click(_world(0,19))
 	_button("undo")
-	_check(game.state.sites.size() == 7,"undo last plan")
+	_check(game.state.sites.size() == 2,"undo last plan")
+	_button("fishery")
+	_click(_world(10,-29))
+	_button("farm")
+	_click(_world(-26,-4))
 	_button("granary")
 	await process_frame
 	await process_frame
 	_check(game.tool == "granary","choose a plot")
 	await _capture("survey")
-	_click(_world(25,14))
+	_click(_world(-16,20))
 	_check(game.state.index_of("granary") >= 0,"place granary from camera ray")
 	_check(game.selected == game.state.index_of("granary"),"inspect foundation")
 	_button("priority")
 	_check(game.state.priority >= 0,"set priority")
 	await _capture("inspector")
-	for plan in [["mill",13,-5],["oven",-35,-4],["house",-37,14],["house",-50,14],["house",40,14],["house",54,14]]:
+	for plan in [["mill",0,19],["oven",20,0],["house",-30,20],["house",-44,20],["house",22,20],["house",35,20],["house",48,20],["house",-48,0]]:
 		if game.tool != plan[0]:
 			_button(plan[0])
 		_click(_world(plan[1],plan[2]))
-	_check(game.state.sites.size() == 14,"plan all seven buildings")
+	_check(game.state.sites.size() == 13,"plan eleven buildings")
 	_click(_world(0,0),MOUSE_BUTTON_RIGHT)
-	_click(_world(-10,15))
+	_click(_world(0,0))
 	_check(game.selected == game.state.index_of("yard"),"inspect yard")
 	_button("plus")
-	_check(game.state.sites[1].staff == 3,"add driver")
+	_check(game.state.sites[0].staff == 3,"add driver")
 	_button("minus")
+	_button("plus")
 	_button("ship")
 	_check(game.state.send_grain,"authorize levy")
 	_button("3")
@@ -118,8 +141,17 @@ func _play() -> void:
 	_check(not game.hud.labels.result.text.is_empty(),"show result")
 	_check(game.state.succeeded(),"meet all four objectives")
 	await _capture("report")
-	_button("restart")
+	_check(game.state.charters == 1,"charter awarded")
+	_button("spring")
+	_check(game.state.tick == 0 and game.state.year == 2,"continue into next year")
+	_button("survey")
+	await process_frame
+	await process_frame
+	_click(_world(100,100))
+	_check(not game.state.expedition.is_empty(),"dispatch from region")
+	_button("help")
+	_button("new")
 	_button("restart_now")
-	_check(game.state.tick == 0 and game.hud.modal == "","start over")
+	_check(game.state.ready_to_found() and game.hud.modal == "","start over")
 	print("Colony playthrough failures: ",problems)
 	quit(1 if problems else 0)

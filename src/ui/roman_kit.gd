@@ -181,7 +181,53 @@ func building(site: Dictionary, radius: float, tint: Color) -> void:
 			box(Vector3(0,0,s*radius*0.65),Vector3(radius*1.4,0.55,0.46),STONE)
 		return
 	match site.kind:
-		"forum": forum()
+		"forum","capitol": forum()
+		"fishery","port":
+			var port: bool = site.kind == "port"
+			var w := 5.6 if port else 2.6
+			var length := int(68+site.pos[1])
+			for i in length:
+				box(Vector3(0,0.06,-i),Vector3(w,0.21,0.98),OAK)
+				if i%4 == 0:
+					for side: int in [-1,1]:
+						cylinder(Vector3(side*w*0.46,-3,-i),0.15,0.15,3.88,WOOD,8,OAK)
+			room(Vector3(-1.35,0,1.1),5.2,3.8,2.7,tint)
+			for i in 5:
+				vessel(Vector3(2+i*0.32,0.1,3.1-i%2),0.82)
+			if port:
+				stall(Vector3(4.1,0,0.1),LINEN)
+				ship_at(Vector3(5,-1,-length+5))
+		"smith","guild":
+			room(-Z*1.66,8,4.4,3.17,tint)
+			cylinder(Vector3(2,0,1.6),1.33,0.78,2.81,RED,14,STONE)
+			cylinder(Vector3(2,2.81,1.6),0.76,0.43,2.6,Color("8e715c"),10,STONE)
+			box(Vector3(2,0.47,2.61),Vector3(1.14,1.3,0.25),SOLID,DARK)
+			box(Vector3(2,0.48,2.76),Vector3(0.76,0.51,0.19),SOLID,Color("ff7d24"))
+			for i in 4:
+				box(Vector3(-2.6,0.22*i,2),Vector3(1.65,0.2,1.22),OAK)
+			box(Vector3(-2.6,0.9,2),Vector3(1.21,0.24,0.46),SOLID,DARK)
+			if site.kind == "guild":
+				stall(Vector3(-2,0,4.3),RED)
+		"quarry","mine":
+			plane(Y*0.06,8.7,8.4,DIRT)
+			for i in 12:
+				box(Vector3((i%4)*1.8-2.7,0,-3+floori(i/4.0)),Vector3(1.78,3.6-floori(i/4.0),1.21),STONE,Color("ad9680"))
+			for i in 4:
+				box(Vector3(-3+i*0.87,0,2.3),Vector3(0.78,0.65,1.3),STONE)
+			for side: int in [-1,1]:
+				box(Vector3(side*1.33,0,0.32),Vector3(0.27,3.26,0.27),OAK)
+			box(Vector3(0,3.16,0.32),Vector3(3.5,0.22,0.34),OAK)
+			if site.kind == "mine":
+				box(Vector3(0,0,-0.36),Vector3(2.3,2.62,0.3),SOLID,DARK)
+				roof(Vector3(0,3.4,0),3.6,2,0.62)
+			beam(Vector3(2,0,2),Vector3(2,5,2),0.29,WOOD)
+			beam(Vector3(2,4.2,2),Vector3(-1,5,2),0.19,WOOD)
+			beam(Vector3(-1,5,2),Vector3(-1,1.1,2),0.04,WOOD)
+		"forester":
+			room(Vector3(0,0,-2),5.6,3.3,2.6,CREAM)
+			for j in 4:
+				for i in 5-j:
+					box(Vector3(0,0.32*j,0.68+0.35*i+0.16*j),Vector3(6,0.31,0.33),OAK)
 		"house": home(tint)
 		"gate": gate()
 		"exit":
@@ -217,6 +263,33 @@ func building(site: Dictionary, radius: float, tint: Color) -> void:
 				cylinder(Vector3(2,1.25,2.8),0.85,0.45,0.68,WOOD)
 				box(Vector3(2,1.9,2.8),Vector3(3.6,0.15,0.15),OAK)
 			sacks(Vector3(-3,0,2.6),6)
+
+
+func skiff() -> void:
+	var floor_pos := Y*0.08
+	box(floor_pos,Vector3(1.18,0.15,3.7),OAK)
+	for side: int in [-1,1]:
+		var start := X*side*0.8+Y*0.52
+		var lower := X*side*0.56-Y*0.18
+		quad(lower-Z*1.8,lower+Z*1.8,start+Z*1.86,start-Z*1.86,OAK)
+		for end: int in [-1,1]:
+			var tip := Z*end*2.84
+			quad(lower+Z*end*1.8,tip-Y*0.18,tip+Y*0.73,start+Z*end*1.86,OAK)
+			beam(start+Z*end*1.86,tip+Y*0.73,0.074,WOOD)
+		beam(start-Z*1.86,start+Z*1.86,0.084,WOOD)
+		beam(Y*0.73,Z*0.94+X*side*2.0,0.065,WOOD)
+		box(Z*side+Y*0.38,Vector3(1.43,0.09,0.44),OAK)
+	cylinder(Y*0.42,0.26,0.2,0.57,LINEN,9)
+	cylinder(Y*0.99,0.16,0.14,0.29,Color("b77f57"),9)
+	cylinder(Y*1.27,0.34,0.13,0.14,LINEN,10)
+	vessel(-Z*1.54+Y*0.2,0.7)
+
+
+func ship_at(p: Vector3) -> void:
+	var start := vertices.size()
+	ship()
+	for i in range(start,vertices.size()):
+		vertices[i] += p
 
 
 func ship() -> void:

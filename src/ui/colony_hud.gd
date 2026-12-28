@@ -12,13 +12,20 @@ const FAINT := Color("c1cbc5")
 const LINE := Color("ae925e")
 const MOSS := Color("b4deac")
 const RUST := Color("ffae89")
-const GUIDE := """Plan a granary, mill and oven near the wheat field, then four houses. Pick a tool and click a green site beside a road. Right-click or press Esc to finish. A road needs two clicks.
+const INDUSTRY := {"survey":"Survey", "fishery":"Fishing", "forester":"Woodcutters", "quarry":"Quarry", "mine":"Mine", "smith":"Smith"}
+const GUIDE := """Plan a field, granary, mill and oven beside roads. Add one house per two families. Free families build. Assign drivers at the yard. Keep four harvesters in each field on days 13–18. Every family eats one ration at dusk. Fish count as food.
 
-Space starts the clock. Free households build. Select a site to check its supplies and workers. New workshops hire one family if available. Assign drivers at the supply yard.
+Fishing wharves need the sandy strip and road access. Try a field and wharf early on Frontier. Woodcutters replenish timber. Press M for the region and Survey an unknown outcrop with a free family. Use a quarry for stone or a mine for gold, copper or tin.
 
-Keep four families harvesting on days 13–18. Carts carry grain to storage, flour to the oven and bread to the forum. Each family eats one ration at dusk. Stores protect twelve sacks for seed. Authorize the levy early so twelve more reach Rome by day 36.
+Smiths use one copper and one tin to forge a bronze tool. Carts deliver finished goods to the yard. Deliver the levy by day 36 to earn one charter. Hover over each public work for its costs and benefits. Keep 12 grain for spring.
 
-Pan with WASD or two-finger scroll. Q and E rotate. Wheel or pinch to zoom. Home centers the town. Tab hides the interface. F5 saves and F9 loads. Winter ends on day 48."""
+Space pauses. WASD pans. Q and E orbit. Wheel or pinch to zoom. Esc cancels. Tab hides the interface. F5 saves and F9 loads."""
+var start_panel: Panel
+var start_bar: Panel
+var overview: Panel
+var map_open := false
+var play_panels: Array[Panel] = []
+var deposits: Array[Label] = []
 var serif := SystemFont.new()
 var buttons := {}
 var labels := {}
@@ -129,7 +136,7 @@ func _ready() -> void:
 		var button := _button(clock, action,Rect2(10+76*i,33,72,32),["Pause","1×","3×","12×"][i])
 		button.toggle_mode = true
 	var goals := _panel(self,Rect2(22,112,294,236))
-	_label(goals,"",Rect2(18,9,250,35),"The first winter",GOLD,23,true)
+	_label(goals,"title",Rect2(18,9,260,35),"First winter",GOLD,22,true)
 	_label(goals,"goal",Rect2(18,51,260,54),"",BONE,16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(goals,"housing",Rect2(18,108,260,22),"",FAINT,16)
 	_label(goals,"seed",Rect2(18,133,260,22),"",FAINT,16)
@@ -152,10 +159,135 @@ func _ready() -> void:
 	var journal := _panel(self,Rect2(22,-106,322,86),Vector2(0,1))
 	_label(journal,"",Rect2(15,7,280,20),"TOWN RECORD",GOLD,13)
 	_label(journal,"note",Rect2(15,28,290,48),"",BONE,15).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	message = _panel(self,Rect2(-345,-161,690,43),Vector2(0.5,1))
+	message = _panel(self,Rect2(-345,-221,690,43),Vector2(0.5,1))
+	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label(message,"hint",Rect2(8,3,674,36),"",GOLD,17,false,true)
 	_make_inspector()
+	_make_industry()
+	for child in get_children():
+		if child is Panel and child != message:
+			play_panels.append(child)
+	_make_founding()
+	overview = _panel(self,Rect2(-405,15,810,52),Vector2(0.5,0))
+	_label(overview,"region",Rect2(9,3,792,45),"",GOLD,17,false,true)
+	overview.hide()
 	_make_dialogs()
+
+
+func _make_founding() -> void:
+	start_panel = _panel(self,Rect2(32,34,386,391))
+	_label(start_panel,"",Rect2(25,19,330,24),"I M P E R I U M    /    R O M E",GOLD,14)
+	_label(start_panel,"",Rect2(24,50,350,50),"Choose your shore",BONE,33,true)
+	_label(start_panel,"",Rect2(25,108,337,65),"Scout the coast, then click open land to mark your camp. You can move the stake until you settle.",FAINT,16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(start_panel,"",Rect2(25,189,334,20),"EXPLORE",GOLD,13)
+	for i in 3:
+		_button(start_panel,["bay","forest","ridge"][i],Rect2(24+i*114,218,108,40),["The bay","Pinewood","Uplands"][i])
+	_label(start_panel,"",Rect2(25,278,340,48),"WASD to move    /    Q and E to orbit\nWheel to zoom    /    M for the region",FAINT,16)
+	_button(start_panel,"restore",Rect2(25,334,336,38),"Load saved town")
+	start_bar = _panel(self,Rect2(-479,-144,958,118),Vector2(0.5,1))
+	for i in 3:
+		var mode: String = ["Settler","Magistrate","Frontier"][i]
+		_button(start_bar,mode,Rect2(20+i*160,17,152,41),mode).toggle_mode = true
+	_label(start_bar,"terms",Rect2(21,66,668,33),"",FAINT,16)
+	_button(start_bar,"settle",Rect2(700,22,237,73),"Found colony")
+	_label(start_bar,"stake",Rect2(504,20,185,38),"",GOLD,15,false,true)
+
+
+func founding(state: Colony, level: String, stake: Vector2) -> void:
+	for mode in state.rules.difficulties:
+		buttons[mode].set_pressed_no_signal(mode == level)
+	var terms: Dictionary = state.rules.difficulties[level]
+	labels.terms.text = "%d timber     ·     %d meals     ·     %d grain owed     ·     %s" % [
+		terms.timber,terms.provisions,terms.requisition,
+		"Famine after %d lean nights." % terms.hunger_limit if terms.hunger_limit else "No famine."]
+	buttons.restore.disabled = not Colony.has_save()
+	buttons.settle.disabled = not stake.is_finite()
+	labels.stake.text = "Click to mark a site" if not stake.is_finite() else "Site    %d  /  %d" % [stake.x,stake.y]
+
+
+func _make_industry() -> void:
+	var trades := _panel(self,Rect2(-384,-167,768,54),Vector2(0.5,1))
+	for i in INDUSTRY.size():
+		var key: String = INDUSTRY.keys()[i]
+		_button(trades,key,Rect2(9+125*i,8,121,38),INDUSTRY[key]).toggle_mode = true
+	var works := _panel(self,Rect2(22,360,294,234))
+	_label(works,"projects",Rect2(16,9,265,30),"Public works",GOLD,21,true)
+	_label(works,"stores",Rect2(16,40,270,52),"",FAINT,15)
+	for i in 3:
+		var key: String = Colony.WORKS[i]
+		_button(works,key,Rect2(15,96+i*43,264,38),"").toggle_mode = true
+	var nav := _panel(self,Rect2(-300,-201,278,53),Vector2.ONE)
+	_button(nav,"map",Rect2(9,8,124,37),"Region","M · see known deposits")
+	_button(nav,"home",Rect2(139,8,130,37),"Camp","Return to camp")
+
+
+func _works(state: Colony, tool: String) -> void:
+	labels.projects.text = "Public works   ·   %d charter%s" % [state.charters,"" if state.charters == 1 else "s"]
+	var yard: Dictionary = state.sites[state.index_of("yard")]
+	labels.stores.text = "Stone %d    Tools %d    Gold %d\nCatch landed %d    ·    Fish left %d" % [
+		yard.stone,yard.tools,yard.gold,state.landed,state.total("fish",state.pantry())]
+	for key in Colony.WORKS:
+		var spec: Dictionary = state.definitions[key]
+		var button: Button = buttons[key]
+		var cost := PackedStringArray()
+		for item in spec.cost:
+			cost.append("%d %s" % [spec.cost[item],item])
+		button.text = spec.name
+		if state.owns(key):
+			button.text += "   ·   Built"
+		elif state.index_of(key) >= 0:
+			button.text += "   ·   Planned"
+		var error := state.project_error(key)
+		button.tooltip_text = "%s\n1 charter, %d timber, %s\n%s" % [spec.description,spec.wood,", ".join(cost),error]
+		button.set_pressed_no_signal(tool == key)
+		button.add_theme_color_override("font_color",GOLD if error.is_empty() else FAINT)
+	for key in INDUSTRY:
+		buttons[key].set_pressed_no_signal(tool == key)
+		if key == "survey":
+			buttons[key].tooltip_text = "Send a free household to identify outcrops within 92 m."
+		else:
+			var spec: Dictionary = state.definitions[key]
+			buttons[key].tooltip_text = "%s   ·   %d timber\n%s" % [spec.name,spec.wood,spec.description]
+
+
+func map_visibility(state: Colony, wide: bool, tool: String, selected: int) -> void:
+	overview.visible = wide
+	map_open = wide
+	start_panel.visible = not wide and state.ready_to_found()
+	start_bar.visible = start_panel.visible
+	if wide:
+		for panel in play_panels:
+			panel.hide()
+		labels.region.text = "The Tyrrhenian coast    /    ? marks an outcrop    /    Click land to inspect    /    M to return"
+		if tool == "survey":
+			labels.region.text = "Choose a survey site    /    ? marks an unknown outcrop    /    Right-click to cancel"
+		elif tool != "":
+			labels.region.text = "Zoom in to place sites or draw roads   /   Right-click to cancel"
+	elif not state.ready_to_found():
+		for panel in play_panels:
+			panel.visible = panel != inspector or selected >= 0
+
+
+func show_deposits(state: Colony, camera: Camera3D, enabled: bool) -> void:
+	while deposits.size() < state.rules.deposits.size():
+		var label := _label(self,"",Rect2(0,0,1,25),"",GOLD,15,false,true)
+		label.add_theme_stylebox_override("normal",_skin(INK,LINE,2))
+		move_child(label,0)
+		deposits.append(label)
+	for i in deposits.size():
+		var tag := deposits[i]
+		tag.hide()
+		if not enabled:
+			continue
+		var node: Array = state.rules.deposits[i]
+		var pos := Vector3(node[1],2.4,node[2])
+		if camera.is_position_behind(pos):
+			continue
+		var known := state.surveyed(Vector2(pos.x,pos.z))
+		tag.text = "   " + (str(node[0]).capitalize() if known else "?") + "   "
+		tag.reset_size()
+		tag.position = camera.unproject_position(pos)-tag.size*0.5
+		tag.show()
 
 
 func show_sites(state: Colony, camera: Camera3D, show_all: bool, hover: int) -> void:
@@ -247,9 +379,10 @@ func _make_dialogs() -> void:
 	_button(guide,"autumn",Rect2(196,553,236,36),"Return to autumn")
 	_button(guide,"close",Rect2(444,553,230,36),"Back to town")
 	report = _panel(sheet,Rect2(-298,-206,596,412),Vector2(0.5,0.5))
-	_label(report,"",Rect2(28,22,540,40),"The winter account",GOLD,30,true)
+	_label(report,"account",Rect2(28,22,540,40),"The winter account",GOLD,30,true)
 	_label(report,"result",Rect2(28,76,540,36),"",MOSS,21)
-	_label(report,"tally",Rect2(28,123,540,195),"",BONE,19)
+	_label(report,"tally",Rect2(28,116,540,175),"",BONE,17)
+	_button(report,"spring",Rect2(28,298,540,40),"Continue into spring")
 	_button(report,"retry",Rect2(28,347,216,39),"Return to autumn")
 	_button(report,"restart",Rect2(254,347,153,39),"New colony")
 	_button(report,"load_year",Rect2(417,347,151,39),"Load save")
@@ -269,7 +402,7 @@ func dialog(name: String, autumn: bool) -> void:
 	report.visible = name == "report"
 	buttons.autumn.disabled = not autumn
 	buttons.retry.disabled = not autumn
-	buttons.load_year.disabled = not FileAccess.file_exists(Colony.SAVE)
+	buttons.load_year.disabled = not Colony.has_save()
 
 
 func announce(value: String) -> void:
@@ -286,7 +419,18 @@ func hint(value: String, valid := true) -> void:
 
 
 func update_town(state: Colony, speed: int, tool: String, selected: int, following: int) -> void:
+	var founding_now := state.ready_to_found()
+	start_panel.visible = founding_now
+	start_bar.visible = founding_now
+	for panel in play_panels:
+		panel.visible = not founding_now
+	if founding_now:
+		for tag in tags:
+			tag.hide()
+		return
+	_works(state,tool)
 	labels.name.text = state.rules.name
+	labels.title.text = "%s   ·   Year %d" % [state.level,state.year]
 	buttons.undo.disabled = state.sites.back().built or state.sites.back().wood > 0 or state.reserved(state.sites.size()-1,"wood",true) > 0
 	labels.date.text = "%s   ·   Day %d of 48" % [state.season(),state.day()]
 	var hour := floori(24.0*(state.tick % Colony.TICKS)/Colony.TICKS)
@@ -298,28 +442,36 @@ func update_town(state: Colony, speed: int, tool: String, selected: int, followi
 	labels.Timber.text = str(state.timber_left())
 	labels.Grain.text = str(state.total("grain","granary"))
 	labels.Flour.text = str(state.total("flour"))
-	labels.Bread.text = str(state.total("bread","forum"))
-	var meals := floori(float(state.total("bread","forum"))/state.rules.households)
+	labels.Bread.text = str(state.total("bread",state.pantry()))
+	var meals := floori(float(state.provisions())/state.rules.households)
 	labels["Food days"].text = str(meals)
 	labels["Food days"].add_theme_color_override("font_color",RUST if meals < 3 else BONE)
 	var missing := PackedStringArray()
-	for kind in ["granary","mill","oven"]:
+	for kind in ["farm","granary","mill","oven"]:
 		if state.index_of(kind) == -1:
 			missing.append(kind)
-	if not missing.is_empty():
-		labels.goal.text = "Plan by the road · " + ", ".join(missing)
+	if state.shortage > 0 and state.rules.get("hunger_limit",0):
+		labels.goal.text = "Food shortage! %d of %d lean nights before abandonment." % [state.shortage,state.rules.hunger_limit]
+	elif not state.expedition.is_empty():
+		labels.goal.text = "Survey underway   ·   %d hours left" % ceili(state.expedition.left/4.0)
+	elif not missing.is_empty():
+		labels.goal.text = "Plan by a road · " + ", ".join(missing)
+	elif state.charters > 0 and not state.owns("capitol"):
+		labels.goal.text = "Charter earned. Choose a public work. Hover for materials."
 	elif state.housing() < state.rules.households:
-		labels.goal.text = "House all 12 families. Each courtyard has space for two."
+		labels.goal.text = "Each courtyard shelters two families. Build more houses."
 	elif state.day() <= 18:
 		labels.goal.text = "Keep four harvesters in the field for days 13–18."
+	elif state.delivered >= state.rules.requisition:
+		labels.goal.text = "Explore outcrops and stock supplies for next spring."
 	elif state.day() <= 36:
-		labels.goal.text = "Deliver 12 sacks by day 36. Check carts at the supply yard."
+		labels.goal.text = "Supply Rome by day 36 to earn a charter for public works."
 	else:
-		labels.goal.text = "Feed every family through winter. Watch the forum stores."
-	labels.housing.text = "Households sheltered      %d / 12" % mini(12,state.housing())
+		labels.goal.text = "Keep families fed. Preserve 12 sacks for spring."
+	labels.housing.text = "Families housed     %d / %d" % [mini(state.rules.households,state.housing()),state.rules.households]
 	var seed := mini(int(state.rules.seed),state.total("grain","granary"))
-	labels.seed.text = "Seed held in reserve        %d / 12" % seed
-	labels.levy.text = "Levy due on day 36          %d / 12" % state.delivered
+	labels.seed.text = "Seed reserve           %d / 12" % seed
+	labels.levy.text = "Day 36 levy             %d / %d" % [state.delivered,state.rules.requisition]
 	buttons.ship.disabled = state.delivered >= state.rules.requisition or state.day() > 36
 	buttons.ship.text = "Suspend shipments" if state.send_grain else "Authorize grain levy"
 	if buttons.ship.disabled:
@@ -334,9 +486,14 @@ func update_town(state: Colony, speed: int, tool: String, selected: int, followi
 	if selected >= 0:
 		_inspect(state,selected,following)
 	if state.finished():
+		labels.account.text = "Settlement abandoned" if state.abandoned() else "The winter account"
 		labels.result.text = "The colony has prospered." if state.succeeded() else "The colony fell short of its charter."
-		labels.tally.text = "Families housed        %d of 12\nMissed suppers         %d\nGrain sent on time     %d of 12\nSeed reserved           %d of 12\nBread left in forum     %d\nHarvest gathered       %d sacks" % [
-			mini(12,state.housing()),state.hungry,state.delivered,seed,state.total("bread","forum"),state.total("harvest")]
+		if state.abandoned():
+			labels.result.text = "Families left after %d nights of hunger." % state.shortage
+		buttons.spring.disabled = state.abandoned()
+		labels.tally.text = "Families housed     %d of %d\nMissed suppers      %d\nGrain sent on time     %d of %d\nSeed reserved     %d of 12\nRations left     %d\nCharters available     %d" % [
+			mini(state.rules.households,state.housing()),state.rules.households,state.hungry,state.delivered,state.rules.requisition,seed,state.provisions(),state.charters]
+		buttons.spring.text = "Famine ended this settlement" if state.abandoned() else "Spring of year %d    ·    %d sacks due" % [state.year+1,mini(64,state.rules.requisition+4)]
 
 
 func _inspect(state: Colony, id: int, following: int) -> void:
@@ -346,7 +503,9 @@ func _inspect(state: Colony, id: int, following: int) -> void:
 	labels.description.text = spec.description
 	labels.status.text = state.status(id)
 	var stock := PackedStringArray()
-	for item in ["wood","grain","flour","bread"]:
+	for item in Colony.GOODS:
+		if site.kind == "yard" and item in ["stone","gold","tools","fish"]:
+			continue
 		if site[item] and (item != "wood" or not site.built or site.kind == "yard"):
 			stock.append("%d %s" % [site[item],item])
 	labels.stock.text = "   ·   ".join(stock)
