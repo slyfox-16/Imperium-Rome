@@ -228,7 +228,12 @@ func building(site: Dictionary, radius: float, tint: Color) -> void:
 			for j in 4:
 				for i in 5-j:
 					box(Vector3(0,0.32*j,0.68+0.35*i+0.16*j),Vector3(6,0.31,0.33),OAK)
-		"house": home(tint)
+		"house":
+			home(tint)
+			if site.tier>1 or site.extra:
+				room(Vector3(0,3.35,-2.88),7.4,3,2.6,CREAM if site.tier<4 else Color("eddaa9"))
+			if site.specialty:
+				stall(Vector3(0,0,3.9),RED)
 		"gate": gate()
 		"exit":
 			cylinder(Vector3.ZERO,0.55,0.47,2.6,CREAM,12,STONE)
@@ -263,6 +268,127 @@ func building(site: Dictionary, radius: float, tint: Color) -> void:
 				cylinder(Vector3(2,1.25,2.8),0.85,0.45,0.68,WOOD)
 				box(Vector3(2,1.9,2.8),Vector3(3.6,0.15,0.15),OAK)
 			sacks(Vector3(-3,0,2.6),6)
+
+
+		_: civil(site,radius,tint)
+
+
+func colonnade(tint: Color, sacred: bool) -> void:
+	for i in 4:
+		box(Y*0.22*i,Vector3(11.2-i*0.45,0.23,10.4-i*0.44),STONE,CREAM)
+	room(Y*0.88-Z*1.23,8.8,6.1,4.9,tint)
+	for i in 6:
+		var p := X*(i*1.6-4)+Z*3.64+Y*0.88
+		cylinder(p,0.43,0.39,0.29,CREAM,12,STONE)
+		cylinder(p+Y*0.29,0.32,0.26,3.78,CREAM,16,PLASTER)
+		cylinder(p+Y*4.07,0.28,0.46,0.34,CREAM,12,STONE)
+	box(Y*5.25+Z*3.28,Vector3(9.55,0.42,1.73),SOLID,RED if sacred else WOOD)
+	roof(Y*5.65+Z*2.96,9.2,2.4,0.68,tint)
+	if sacred:
+		cylinder(Y*0.94+Z*2.2,0.52,0.32,1.5,CREAM,12,STONE)
+
+
+func civil(site: Dictionary, r: float, tint: Color) -> void:
+	var kind: String = site.kind
+	if kind=="ruin":
+		plane(Y*0.035,1,1,DIRT)
+		return
+	plane(Y*0.04,r*1.65,r*1.65,PAVING if kind in ["market","temple","baths","theatre","curia"] else DIRT)
+	match kind:
+		"market":
+			for s: int in [-1,1]:
+				stall(X*2.4*s-Z*2.35,RED if s>0 else Color("537b74"))
+				stall(X*2.4*s+Z*2.12,Color("dba854") if s>0 else RED)
+			sacks(-X*1.1,4)
+		"well","fountain","garden":
+			cistern(Vector3.ZERO)
+			if kind=="well":
+				for s: int in [-1,1]:
+					box(X*1.12*s,Vector3(0.13,2.8,0.14),OAK)
+				roof(Y*2.8,2.7,2.1,0.65)
+			else:
+				cylinder(Y*1.04,0.2,0.16,1.38,CREAM,12,STONE)
+				cylinder(Y*2.35,0.55,0.71,0.27,CREAM,16,STONE)
+				for s: int in [-1,1]:
+					box(Z*1.8*s,Vector3(2.72,0.4,0.45),STONE)
+		"curia","temple": colonnade(tint,kind=="temple")
+		"theatre":
+			for band in 7:
+				var radius := 3.2+band*0.47
+				for j in 16:
+					var p := -Z.rotated(Y,(j-8)*PI/16)*radius+Y*(0.04+0.36*band)
+					var q := -Z.rotated(Y,(j-7)*PI/16)*radius+Y*(0.04+0.36*band)
+					beam(p,q,0.55,CREAM)
+			box(Z*2.4,Vector3(10,0.75,2.2),OAK)
+		"monument","aqueduct","arch":
+			var h := r*1.3
+			for s: int in [-1,1]:
+				var p := X*s*r*0.57
+				box(p,Vector3(r*0.4,h,r*0.58),STONE,tint)
+				for j in 3:
+					box(p+Y*(h-0.93+j*0.31),Vector3(r*(0.5+j*0.15),0.32,r*0.6),STONE,CREAM)
+			box(Y*h,Vector3(r*1.93,r*0.28,r*0.66),STONE,tint)
+			if kind=="monument":
+				box(Y*(h+1.6),Vector3(10.6,0.65,5.76),STONE,CREAM)
+				box(Y*(h+0.76)+Z*2.68,Vector3(6.2,1.15,0.09),SOLID,Color("a68546"))
+			if site.closed:
+				box(Vector3.ZERO,Vector3(4,h-0.6,0.25),OAK)
+		"wall","tower","watch":
+			var h := 3.1+float(site.tier) if kind=="wall" else 6.8
+			var w := 7.7 if kind=="wall" else 4.3
+			box(Vector3.ZERO,Vector3(w,h,2 if kind=="wall" else 4.3),STONE,tint)
+			if kind=="wall":
+				for j in 5:
+					box(Y*h+X*(j-2)*1.58,Vector3(0.92,0.78,2),STONE)
+			else:
+				roof(Y*h,4.5,4.5,1.3)
+				for s: int in [-1,1]:
+					box(Y*(h-1.88)+X*s*0.89+Z*2.17,Vector3(0.28,0.86,0.07),SOLID,DARK)
+				box(Y*4+Z*2.21,Vector3(1,2.6,0.1),SOLID,RED)
+		"millrace":
+			room(-X*1.65,4.2,5.2,3.6,tint)
+			var axle := Vector3(2,2.36,0)
+			for j in 18:
+				var p := axle+Z.rotated(X,j*TAU/18)*2.25
+				box(p,Vector3(1.8,0.26,0.3),OAK)
+				beam(axle,p,0.14,WOOD)
+				beam(p,axle+Z.rotated(X,(j+1)*TAU/18)*2.25,0.19,WOOD)
+		"reservoir","salina":
+			for j in 3:
+				box(Z*(j-1)*r*0.75,Vector3(r*1.6,0.58,0.29),STONE)
+			for s: int in [-1,1]:
+				box(X*s*r*0.8,Vector3(0.29,0.58,r*1.56),STONE)
+			plane(Y*0.41,r*1.6,r*1.46,SOLID,Color("64948a") if kind=="reservoir" else Color("becfc1"))
+		"pasture","stable":
+			plane(Y*0.055,r*1.58,r*1.56,GRASS)
+			for s: int in [-1,1]:
+				for j in 9:
+					box(X*(j-4)*r*0.2+Z*s*r*0.8,Vector3(0.14,1.22,0.14),OAK)
+				for h in [0.4,0.9]:
+					box(Y*h+Z*s*r*0.8,Vector3(r*1.65,0.13,0.12),OAK)
+					box(Y*h+X*s*r*0.8,Vector3(0.12,0.13,r*1.65),OAK)
+			room(-Z*r*0.47,7.2,3.8,2.45,tint)
+			for j in mini(12,int(site.herd+site.young)):
+				var p := Vector3((j%4)*2.85-4.25,0.6,1.8*floorf(j/4.0))
+				var coat := CREAM if site.mode else Color("926349")
+				box(p,Vector3(1.35,0.62,0.56),SOLID,coat)
+				box(p+X*0.75+Y*0.27,Vector3(0.51,0.49,0.45),SOLID,coat)
+				for a: int in [-1,1]:
+					for b: int in [-1,1]:
+						box(p-Y*0.6+X*a*0.48+Z*b*0.19,Vector3(0.1,0.65,0.09),SOLID,DARK)
+		_:
+			room(-Z*r*0.3,1.38*r,0.94*r,2.88+0.31*site.tier,tint)
+			if kind in ["forge","kiln","baths","brewer"]:
+				cylinder(X*2.44+Z*2.64,1.28,0.96,1.6,CREAM,12,STONE)
+				cylinder(X*2.44+Z*2.64+Y*1.6,0.96,0.48,2.86,CLAY)
+				box(X*2.44+Z*3.72+Y*0.26,Vector3(1.1,0.87,0.15),SOLID,DARK)
+			elif kind in ["saw","joiner","station","grove"]:
+				for j in 4:
+					box(Vector3(0,0.32*j,2.92),Vector3(6,0.31,1.03),OAK)
+			else:
+				stall(X*1.45+Z*2.45,RED if kind in ["legion","exchange"] else Color("61898d"))
+			for j in 3:
+				vessel(Vector3(-2.9,0.05,1.74+j*0.76),0.84)
 
 
 func skiff() -> void:
@@ -333,6 +459,21 @@ func citizen(tunic: Color) -> void:
 	for s: int in [-1,1]:
 		beam(Vector3(s*0.22,1.34,0), Vector3(s*0.32,1.11,0),0.15,tunic)
 		beam(Vector3(s*0.32,1.12,0), Vector3(s*0.32,0.86,0.085),0.105,skin)
+
+
+func legionary(shade: Color) -> void:
+	citizen(shade)
+	cylinder(Y*1.67,0.19,0.115,0.17,Color("d2b575"),12)
+	cylinder(Y*1.66,0.21,0.21,0.036,Color("d6bc83"),12)
+	box(Y*1.8,Vector3(0.075,0.14,0.27),SOLID,shade)
+	for s: int in [-1,1]:
+		box(X*s*0.114+Y*0.06,Vector3(0.13,0.66,0.14),SOLID,Color("986449"))
+		box(X*s*0.114+Z*0.04,Vector3(0.17,0.12,0.29),OAK)
+	box(X*0.21+Y*0.54+Z*0.34,Vector3(0.6,0.94,0.12),SOLID,shade)
+	box(X*0.21+Y*0.56+Z*0.41,Vector3(0.07,0.9,0.03),SOLID,LINEN)
+	box(X*0.21+Y*0.94+Z*0.43,Vector3(0.27,0.2,0.06),SOLID,WOOD)
+	box(-X*0.4+Z*0.12,Vector3(0.048,2.44,0.048),OAK)
+	cylinder(-X*0.4+Z*0.12+Y*2.44,0.092,0.01,0.35,CREAM,6)
 
 
 func wagon() -> void:

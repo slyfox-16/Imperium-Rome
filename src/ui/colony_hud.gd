@@ -3,6 +3,9 @@ extends CanvasLayer
 
 signal command(action: String)
 const Colony := preload("res://src/sim/colony.gd")
+const Council := preload("res://src/ui/council.gd")
+var council := Council.new()
+var districts: Array[Label] = []
 const TOOLS := {"road":"Road", "house":"House", "farm":"Field", "granary":"Granary",
 	"mill":"Mill", "oven":"Oven", "remove":"Lift road"}
 const INK := Color("182428f5")
@@ -19,7 +22,7 @@ Fishing wharves need the sandy strip and road access. Try a field and wharf earl
 
 Smiths use one copper and one tin to forge a bronze tool. Carts deliver finished goods to the yard. Deliver the levy by day 36 to earn one charter. Hover over each public work for its costs and benefits. Keep 12 grain for spring.
 
-Space pauses. WASD pans. Q and E orbit. Wheel or pinch to zoom. Esc cancels. Tab hides the interface. F5 saves and F9 loads."""
+C opens Council. V visits the streets. Space pauses. WASD pans. Q and E orbit. Wheel or pinch to zoom. Esc cancels. Tab hides the interface. F5 saves and F9 loads."""
 var start_panel: Panel
 var start_bar: Panel
 var overview: Panel
@@ -162,6 +165,9 @@ func _ready() -> void:
 	message = _panel(self,Rect2(-345,-221,690,43),Vector2(0.5,1))
 	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label(message,"hint",Rect2(8,3,674,36),"",GOLD,17,false,true)
+	var office := _panel(self,Rect2(22,606,294,105))
+	_button(office,"council",Rect2(12,10,270,38),"Council & construction     C")
+	_label(office,"city",Rect2(14,51,268,48),"",MOSS,15)
 	_make_inspector()
 	_make_industry()
 	for child in get_children():
@@ -175,7 +181,7 @@ func _ready() -> void:
 
 
 func _make_founding() -> void:
-	start_panel = _panel(self,Rect2(32,34,386,391))
+	start_panel = _panel(self,Rect2(32,34,386,442))
 	_label(start_panel,"",Rect2(25,19,330,24),"I M P E R I U M    /    R O M E",GOLD,14)
 	_label(start_panel,"",Rect2(24,50,350,50),"Choose your shore",BONE,33,true)
 	_label(start_panel,"",Rect2(25,108,337,65),"Scout the coast, then click open land to mark your camp. You can move the stake until you settle.",FAINT,16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -184,6 +190,7 @@ func _make_founding() -> void:
 		_button(start_panel,["bay","forest","ridge"][i],Rect2(24+i*114,218,108,40),["The bay","Pinewood","Uplands"][i])
 	_label(start_panel,"",Rect2(25,278,340,48),"WASD to move    /    Q and E to orbit\nWheel to zoom    /    M for the region",FAINT,16)
 	_button(start_panel,"restore",Rect2(25,334,336,38),"Load saved town")
+	_button(start_panel,"charter",Rect2(25,383,336,38),"Founding options    ·    C")
 	start_bar = _panel(self,Rect2(-479,-144,958,118),Vector2(0.5,1))
 	for i in 3:
 		var mode: String = ["Settler","Magistrate","Frontier"][i]
@@ -269,6 +276,21 @@ func map_visibility(state: Colony, wide: bool, tool: String, selected: int) -> v
 
 
 func show_deposits(state: Colony, camera: Camera3D, enabled: bool) -> void:
+	while districts.size()<4:
+		var badge := _label(self,"",Rect2(0,0,1,29),"",MOSS,16,true,true)
+		badge.add_theme_stylebox_override("normal",_skin(INK,LINE,2))
+		move_child(badge,0)
+		districts.append(badge)
+	for i in districts.size():
+		var badge := districts[i]
+		badge.hide()
+		if map_open and i<state.civic.d.districts.size():
+			var district: Dictionary = state.civic.d.districts[i]
+			var at := Vector3(district.pos[0],3,district.pos[1])
+			badge.text = "  %s   /   %s  " % [district.name,district.owner if state.surveyed(Vector2(at.x,at.z)) else "?"]
+			badge.reset_size()
+			badge.position = camera.unproject_position(at)-badge.size*0.5
+			badge.show()
 	while deposits.size() < state.rules.deposits.size():
 		var label := _label(self,"",Rect2(0,0,1,25),"",GOLD,15,false,true)
 		label.add_theme_stylebox_override("normal",_skin(INK,LINE,2))
@@ -302,6 +324,8 @@ func show_sites(state: Colony, camera: Camera3D, show_all: bool, hover: int) -> 
 		if i >= state.sites.size() or (not show_all and i != hover):
 			continue
 		var site: Dictionary = state.sites[i]
+		if site.kind=="ruin":
+			continue
 		var p := Vector3(site.pos[0],4.25,site.pos[1])
 		if camera.is_position_behind(p):
 			continue
@@ -309,9 +333,15 @@ func show_sites(state: Colony, camera: Camera3D, show_all: bool, hover: int) -> 
 		var text: String = spec.name
 		if not site.built:
 			text += "  ·  Planned"
+		elif site.kind=="house":
+			text += "  ·  "+(str(site.missing.front()) if site.missing else "Lv %d" % site.tier)
 		elif spec.has("staff"):
 			text += "  ·  %d/%d" % [site.staff,spec.staff]
 		tag.text = "   " + text + "   "
+		if tag.get_meta("contrast",false)!=state.civic.d.accessibility:
+			tag.set_meta("contrast",state.civic.d.accessibility)
+			tag.add_theme_font_size_override("font_size",20 if state.civic.d.accessibility else 15)
+			tag.add_theme_stylebox_override("normal",_skin(Color.BLACK if state.civic.d.accessibility else INK,LINE,2))
 		tag.reset_size()
 		tag.position = camera.unproject_position(p)-tag.size*0.5
 		tag.show()
@@ -352,7 +382,7 @@ func _glyph(button: Button, kind: String) -> void:
 
 
 func _make_inspector() -> void:
-	inspector = _panel(self,Rect2(-366,112,344,358),Vector2(1,0))
+	inspector = _panel(self,Rect2(-366,112,344,407),Vector2(1,0))
 	_label(inspector,"site",Rect2(16,10,268,33),"",GOLD,23,true)
 	_button(inspector,"cancel",Rect2(295,10,35,32),"×")
 	_label(inspector,"status",Rect2(16,51,312,28),"",MOSS,16)
@@ -363,6 +393,7 @@ func _make_inspector() -> void:
 	_button(inspector,"plus",Rect2(284,200,43,38),"+")
 	_button(inspector,"priority",Rect2(16,200,312,38),"Build first")
 	_label(inspector,"cargo",Rect2(16,248,312,53),"",FAINT,15).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_button(inspector,"manage",Rect2(16,354,312,38),"Manage site     C")
 	_button(inspector,"cart",Rect2(16,306,312,37),"Follow cart")
 
 
@@ -391,10 +422,14 @@ func _make_dialogs() -> void:
 	_label(new_game,"",Rect2(24,78,422,65),"Unsaved progress will be lost. Your manual save will remain available.",BONE).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_button(new_game,"restart_now",Rect2(24,159,206,39),"Start over")
 	_button(new_game,"dismiss",Rect2(244,159,206,39),"Cancel")
+	sheet.add_child(council)
+	_anchor(council,Rect2(-700,-400,1400,800),Vector2(0.5,0.5))
+	council.setup(serif)
 	sheet.hide()
 
 
 func dialog(name: String, autumn: bool) -> void:
+	council.hide()
 	modal = name
 	sheet.visible = name != ""
 	guide.visible = name == "help"
@@ -429,6 +464,10 @@ func update_town(state: Colony, speed: int, tool: String, selected: int, followi
 			tag.hide()
 		return
 	_works(state,tool)
+	var d: Dictionary = state.civic.d
+	labels.city.text = "%d%% approval    /    %d wealth\n%s" % [d.approval,d.wealth,(
+		"Raid in %d days  ·  Open Defense" % maxi(0,d.raid-state.civic.date(state)) if d.options.raids!="Off" and d.raid-state.civic.date(state)<=4 else
+		(d.victory if d.victory else "%s    ·    %s" % [d.options.mission,d.weather]))]
 	labels.name.text = state.rules.name
 	labels.title.text = "%s   ·   Year %d" % [state.level,state.year]
 	buttons.undo.disabled = state.sites.back().built or state.sites.back().wood > 0 or state.reserved(state.sites.size()-1,"wood",true) > 0
@@ -463,7 +502,7 @@ func update_town(state: Colony, speed: int, tool: String, selected: int, followi
 	elif state.day() <= 18:
 		labels.goal.text = "Keep four harvesters in the field for days 13–18."
 	elif state.delivered >= state.rules.requisition:
-		labels.goal.text = "Explore outcrops and stock supplies for next spring."
+		labels.goal.text = "Council  ·  Fund a district, fulfill requests or pursue your mandate."
 	elif state.day() <= 36:
 		labels.goal.text = "Supply Rome by day 36 to earn a charter for public works."
 	else:
@@ -501,14 +540,15 @@ func _inspect(state: Colony, id: int, following: int) -> void:
 	var spec: Dictionary = state.definitions[site.kind]
 	labels.site.text = spec.name
 	labels.description.text = spec.description
-	labels.status.text = state.status(id)
+	labels.status.text = state.status(id).left(35)
+	labels.status.tooltip_text = state.status(id)
 	var stock := PackedStringArray()
 	for item in Colony.GOODS:
 		if site.kind == "yard" and item in ["stone","gold","tools","fish"]:
 			continue
 		if site[item] and (item != "wood" or not site.built or site.kind == "yard"):
 			stock.append("%d %s" % [site[item],item])
-	labels.stock.text = "   ·   ".join(stock)
+	labels.stock.text = "   ·   ".join(stock).left(36)
 	var staffed: bool = spec.has("staff") and site.built
 	labels.staff.visible = staffed
 	buttons.plus.visible = staffed

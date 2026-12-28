@@ -27,8 +27,13 @@ var fields: MeshInstance3D
 var gardens: MeshInstance3D
 var streets_mesh: MeshInstance3D
 var lots: Array[MeshInstance3D] = []
-var completed: Array[bool] = []
+var completed: Array[int] = []
 var road_count := 0
+var channel_count := 0
+var troops: Array[MeshInstance3D] = []
+var uniforms := {}
+var tours := []
+var tour_day := -1
 var preview := MeshInstance3D.new()
 var preview_material := StandardMaterial3D.new()
 var marker := MeshInstance3D.new()
@@ -289,10 +294,15 @@ func _gardens(state: Colony) -> void:
 	rng.seed = 184
 	for site in state.sites:
 		var center := ground(Roads.point(site.pos))
-		if site.kind == "farm" and site.built and state.day() <= 18:
+		if site.kind=="garden" or site.kind=="house" and site.yard_type!="Courtyard":
+			for j in 26:
+				var p := Vector3(rng.randf_range(-3.2,3.2),0.1,rng.randf_range(-3.2,3.2)) if site.kind=="garden" else Vector3(rng.randf_range(1.6,4.0),0.1,rng.randf_range(0.25,3.75))
+				plants.plant(center+p,1.3,1.05,2,Color("b7c977"))
+		if site.kind == "farm" and site.built and state.day() <= 18 and state.civic.crop(state,site)!="Fallow":
+			var crop: String = state.civic.crop(state,site)
 			for i in 26:
 				for j in 16:
-					wheat.plant(center+Vector3(i*0.7-8.75,0.09,j*1.15-8.6),1.45,1.27,3,Color.WHITE)
+					wheat.plant(center+Vector3(i*0.7-8.75,0.09,j*1.15-8.6),1.45,1.27,3 if crop in ["Wheat","Rye","Barley","Oats"] else 2,Color.WHITE if crop=="Wheat" else Color("bace82"))
 		if site.kind == "house" and site.built:
 			for i in 8:
 				plants.plant(center+Vector3(3.24,2.1,i*0.46),2.13,1.28,2,Color("ddea95"))
@@ -329,11 +339,13 @@ func refresh(state: Colony) -> void:
 		sun.light_color = Color("fff4df") if last_season == "Winter" else Color("ffe3b9")
 	if last_version == state.version:
 		return
+	tour_day = -1
 	var reset := last_version < 0
 	last_version = state.version
 	if reset or road_count != state.roads.size() or lots.size() != state.sites.size():
 		_greenery(state)
-	if reset or road_count != state.roads.size():
+	if reset or road_count != state.roads.size() or channel_count!=state.civic.d.channels.size():
+		channel_count = state.civic.d.channels.size()
 		_streets(state)
 		road_count = state.roads.size()
 	while lots.size() > state.sites.size():
@@ -341,7 +353,8 @@ func refresh(state: Colony) -> void:
 		completed.pop_back()
 	for i in state.sites.size():
 		var site: Dictionary = state.sites[i]
-		if i < lots.size() and not reset and completed[i] == site.built:
+		var signature := hash([site.kind,site.built,site.tier,site.extra,site.specialty,site.mode,site.herd,site.young,site.closed])
+		if i < lots.size() and not reset and completed[i] == signature:
 			continue
 		var kit := Kit.new()
 		var tint: Color = [Color("f7e7d3"),Color.WHITE,Color("f2d4b7")][i%3]
@@ -349,11 +362,11 @@ func refresh(state: Colony) -> void:
 		var lot := _instance(town,kit.mesh(solid),ground(Roads.point(site.pos)))
 		if i == lots.size():
 			lots.append(lot)
-			completed.append(site.built)
+			completed.append(signature)
 		else:
 			lots[i].queue_free()
 			lots[i] = lot
-			completed[i] = site.built
+			completed[i] = signature
 	_gardens(state)
 	for boat in fishing_boats.values():
 		boat.queue_free()
@@ -388,6 +401,22 @@ func _streets(state: Colony) -> void:
 				var from := a.lerp(b,rng.randf()) + offset
 				var to := from.move_toward(b+offset,rng.randf_range(0.2,1.1))
 				streets.quad(from-w,from+w,to+w,to-w,Kit.DIRT,Color("e0cdaa"))
+	for canal in state.civic.d.channels:
+		var a := ground(Roads.point(canal[0]))+Y*0.093
+		var b := ground(Roads.point(canal[1]))+Y*0.093
+		var edge := (b-a).normalized().cross(Y)*1.35
+		streets.quad(a-edge,a+edge,b+edge,b-edge,Kit.SOLID,Color("548e91"))
+		for side: int in [-1,1]:
+			streets.beam(a+edge*side,b+edge*side,0.32,Color("938267"))
+		for road in state.roads:
+			var p: Variant = Geometry2D.segment_intersects_segment(Roads.point(canal[0]),Roads.point(canal[1]),Roads.point(road[0]),Roads.point(road[1]))
+			if p==null:
+				continue
+			var along := (ground(Roads.point(road[1]))-ground(Roads.point(road[0]))).normalized()
+			var cross := along.cross(Y)*1.86
+			for i in 16:
+				var center := ground(p)+along*(i-7.5)*0.4+Y*0.18
+				streets.beam(center-cross,center+cross,0.38,Kit.WOOD)
 	streets_mesh = _instance(town, streets.mesh(solid))
 
 
@@ -423,6 +452,10 @@ func show_plan(p: Vector2, radius: float, start: Vector2, valid: bool, survey :=
 
 
 func _make_movers() -> void:
+	for color in ["Red","Blue","Gold"]:
+		var unit := Kit.new()
+		unit.legionary({"Red":Kit.RED,"Blue":Color("344e69"),"Gold":Color("b78636")}[color])
+		uniforms[color] = unit.mesh(solid)
 	var skiff := Kit.new()
 	skiff.skiff()
 	skiff_mesh = skiff.mesh(solid)
@@ -449,6 +482,50 @@ func _make_movers() -> void:
 		walkers.append(person)
 
 
+func _patrols(state: Colony) -> void:
+	if tour_day==state.civic.date(state):
+		return
+	tour_day = state.civic.date(state)
+	tours.clear()
+	for i in state.sites.size():
+		var lot: Dictionary = state.sites[i]
+		if lot.patrol<0 or lot.patrol>=state.sites.size() or not lot.workforce:
+			continue
+		var path := state.network.route(i,lot.patrol)
+		if path.size()>1:
+			tours.append({"path":path,"length":Roads.length(path)})
+
+
+func _formation(state: Colony) -> void:
+	var d: Dictionary = state.civic.d
+	var count := mini(48,3*(d.militia.size()+int(d.guard)+2*int(d.mercs)))
+	while troops.size()<count:
+		troops.append(_instance(town,uniforms[d.standard]))
+	if count==0:
+		for unit in troops:
+			unit.hide()
+		return
+	var home := state.index_of("yard")
+	var rally := int(d.rally) if d.rally>=0 else home
+	var path := state.network.route(home,rally)
+	var pos := Roads.point(state.sites[rally].pos)+Vector2(0,8)
+	if path:
+		var meters := Roads.length(path)
+		var remaining := maxf(0.0,(float(d.arrive)-state.civic.date(state)-float(state.tick%state.TICKS)/state.TICKS)*(160 if d.march=="Run" else 80))
+		pos = Roads.position(path,maxf(0,meters-remaining))
+	var columns := 3 if d.line=="Deep" else 6
+	for i in troops.size():
+		var unit := troops[i]
+		unit.visible = i<count
+		if i>=count:
+			continue
+		if unit.mesh!=uniforms[d.standard]:
+			unit.mesh = uniforms[d.standard]
+		unit.rotation.y = PI*0.5 if d.facing=="East" else -PI*0.5
+		var offset := Vector2(floorf(float(i)/columns)*1.13,(i%columns-(columns-1)*0.5)*(1.18 if columns==3 else 1.82))
+		unit.position = ground(pos+offset)+Y*0.115
+
+
 func animate(state: Colony, fraction: float, seconds: float) -> void:
 	for i in ships.size():
 		var phase := Time.get_ticks_msec()*0.001 + i
@@ -457,9 +534,13 @@ func animate(state: Colony, fraction: float, seconds: float) -> void:
 	for i in walkers.size():
 		walkers[i].visible = i < state.sites.size()*3
 	if state.ready_to_found():
+		for unit in troops:
+			unit.hide()
 		for wagon in wagons:
 			wagon.hide()
 		return
+	_patrols(state)
+	_formation(state)
 	for i in fishing_boats:
 		var boat: Node3D = fishing_boats[i]
 		var dock: Dictionary = state.sites[i]
@@ -492,6 +573,18 @@ func animate(state: Colony, fraction: float, seconds: float) -> void:
 			wagon.rotation.y = atan2(next.x-p.x,next.y-p.y)
 	for i in walkers.size():
 		var person: Node3D = walkers[i]
+		if i<tours.size():
+			var patrol: Dictionary = tours[i]
+			var meters := float(patrol.length)
+			var elapsed := fposmod(distance_walked*1.42+i*3.77,2*meters)
+			var progress := minf(elapsed,2*meters-elapsed)
+			var at := Roads.position(patrol.path,progress)
+			var next := Roads.position(patrol.path,progress+0.28)
+			person.position = ground(at)+Y*0.102+X*0.47
+			person.rotation.y = atan2(next.x-at.x,next.y-at.y)+(PI if elapsed>meters else 0)
+			person.get_child(0).rotation.x = sin(distance_walked*6)*0.46
+			person.get_child(1).rotation.x = -person.get_child(0).rotation.x
+			continue
 		var road: Array = state.roads[i % state.roads.size()]
 		var a := Roads.point(road[0])
 		var b := Roads.point(road[1])
