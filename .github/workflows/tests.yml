@@ -31,3 +31,10 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           # A script error stops one test without failing the run.
           ! grep -q "SCRIPT ERROR" test.log
+      - name: Play through the colony scene
+        shell: bash
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/godot" --headless --path . --quit-after 300 --script res://tests/colony_playthrough.gd 2>&1 | tee colony.log
+          grep -q 'Colony playthrough failures: 0' colony.log
+          ! grep -q "SCRIPT ERROR" colony.log
