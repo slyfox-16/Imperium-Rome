@@ -3,6 +3,11 @@ extends Node3D
 const Kit := preload("res://src/ui/roman_kit.gd")
 const Colony := preload("res://src/sim/colony.gd")
 const Roads := preload("res://src/sim/roads.gd")
+const Woodland := preload("res://src/ui/woodland.gd")
+var groves := {}
+var prototypes: Array[Mesh] = []
+var stands := {}
+var outcrops: MeshInstance3D
 const X := Vector3.RIGHT
 const Y := Vector3.UP
 const Z := Vector3.BACK
@@ -10,6 +15,7 @@ const Z := Vector3.BACK
 var solid := ShaderMaterial.new()
 var foliage := ShaderMaterial.new()
 var sun := DirectionalLight3D.new()
+var env := Environment.new()
 var town := Node3D.new()
 var wagons := []
 var walkers := []
@@ -27,6 +33,8 @@ var preview := MeshInstance3D.new()
 var preview_material := StandardMaterial3D.new()
 var marker := MeshInstance3D.new()
 var ships: Array[Node3D] = []
+var skiff_mesh: Mesh
+var fishing_boats := {}
 
 
 static func ground(p: Vector2) -> Vector3:
@@ -39,7 +47,6 @@ func _ready() -> void:
 	solid.set_shader_parameter("land", preload("res://art/colony/land.png"))
 	foliage.shader = preload("res://src/ui/grove.gdshader")
 	foliage.set_shader_parameter("foliage", preload("res://art/colony/grove.png"))
-	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	var sky := ProceduralSkyMaterial.new()
@@ -53,7 +60,7 @@ func _ready() -> void:
 	env.tonemap_white = 4.0
 	env.fog_enabled = true
 	env.fog_light_color = Color("d5deeb")
-	env.fog_density = 0.00062
+	env.fog_density = 0.00086
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.13
 	env.adjustment_saturation = 1.05
@@ -99,94 +106,159 @@ func _instance(parent: Node, mesh: Mesh, pos := Vector3.ZERO) -> MeshInstance3D:
 	return object
 
 
+func sight_range(distance: float) -> void:
+	env.fog_density = lerpf(0.00086,0.000075,smoothstep(80,290,distance))
+
+
 func _height(x: float, z: float) -> float:
-	var coast := smoothstep(26, 86, -z) * -18
-	var outside := smoothstep(74, 160, maxf(absf(x), z))
-	var hills := 14.0 + 5.0*sin(x*0.082) + 8.0*cos(z*0.056) + 2.4*sin((x+z)*0.187)
-	if z < -90:
-		outside *= 1.0 - smoothstep(115,215,-z)
-	var far_shore := smoothstep(180,335,-z) * (14 + 4*cos(x*0.041) + hills*0.55)
-	return coast + hills * outside + far_shore
+	var surf := 45.0 + 2.6*sin(x*0.069) + 1.4*sin(x*0.132)
+	var beach := -1.8*smoothstep(40,2*surf-40,-z)-7.0*smoothstep(52,95,-z)
+	var foothills := smoothstep(305,490,maxf(absf(x),z))
+	var hills := 16+10*sin(x*0.028)+8*cos(z*0.023)+5*sin((x+z)*0.043)
+	var headland := smoothstep(285,508,-z)*smoothstep(65,260,absf(x+120))
+	return beach + hills*foothills*(1.0-smoothstep(35,185,-z)) + headland*(hills+15)
 
 
 func _landscape() -> void:
 	var land := Kit.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 205
-	land.plane(Vector3(0,0,25.5), 150, 105, Kit.MEADOW, Color.WHITE, 5.4)
-	for x in range(-365,365,5):
-		for z in range(-427,253,5):
-			if x >= -75 and x < 75 and z >= -27 and z < 78:
-				continue
-			var a := Vector3(x, _height(x,z),z)
-			var b := Vector3(x+5, _height(x+5,z),z)
-			var c := Vector3(x+5, _height(x+5,z+5),z+5)
-			var d := Vector3(x, _height(x,z+5),z+5)
-			var tint := Color("b1bd98") if z < -140 else Color.WHITE
-			land.quad(d,c,b,a,Kit.MEADOW,tint,5.0)
-	var previous := Vector3(2,0.064,-27)
-	for i in range(28,61):
-		var x := 2.0+pow((i-27)/33.0,1.4)*16
-		var point := Vector3(x,_height(x,-i)+0.12,-i)
-		land.quad(previous-X*2.2,previous+X*2.2,point+X*2.2,point-X*2.2,Kit.DIRT)
-		previous = point
-	for i in range(18):
-		land.box(Vector3(18,-10.2,-59-i),Vector3(4,0.47,0.98),Kit.OAK)
-		if i % 4 == 0:
-			for s: int in [-1,1]:
-				land.cylinder(Vector3(18+s*1.9,-10.5,-59-i),0.15,0.15,1.4,Kit.WOOD,8,Kit.OAK)
-	_instance(self, land.mesh(solid))
+	# Use tight sections at the beach and a broad, open horizon behind it.
+	var rows := []
+	for z in range(-800,-84,12):
+		rows.append(z)
+	for z in range(-84,-40,2):
+		rows.append(z)
+	rows.append_array([-40,0,100,200,300])
+	for z in range(306,750,8):
+		rows.append(z)
+	for x in range(-800,800,5):
+		for i in range(1,rows.size()):
+			var z: int = rows[i-1]
+			var end: int = rows[i]
+			var a := Vector3(x,_height(x,z),z)
+			var b := Vector3(x+5,_height(x+5,z),z)
+			var c := Vector3(x+5,_height(x+5,end),end)
+			var d := Vector3(x,_height(x,end),end)
+			land.quad(d,c,b,a,Kit.MEADOW,Color.WHITE,5)
+	var coast_rng := RandomNumberGenerator.new()
+	coast_rng.seed = 50
+	for group in 59:
+		var x := coast_rng.randf_range(-400,400)
+		var z := -48.0-2.6*sin(x*0.069)-1.4*sin(x*0.132)
+		var scale_factor := coast_rng.randf_range(0.38,2.1)
+		for i in 12:
+			var p := Vector3(x+coast_rng.randf_range(-4,4),-2.6,z+coast_rng.randf_range(-4,3))
+			var size := scale_factor*coast_rng.randf_range(0.27,1.15)
+			var tip := p+Vector3(size*0.31,1.32+size*0.77,size*0.18)
+			var previous := p+X*size
+			for k in range(1,9):
+				var next := p+X.rotated(Y,k*TAU/8)*size*(1.0+0.2*sin(k*7.5))
+				var a := previous.lerp(tip,0.36)+Y*(0.39+0.2*sin((k-1)*PI*0.5))
+				var b := next.lerp(tip,0.36)+Y*(0.39+0.2*sin(k*PI*0.5))
+				land.quad(previous,next,b,a,Kit.STONE,Color("ad9680"))
+				land.quad(a,b,tip,tip,Kit.STONE,Color("baa288"))
+				previous = next
+	_instance(self,land.mesh(solid))
 	var sea_mat := ShaderMaterial.new()
 	sea_mat.shader = preload("res://src/ui/sea.gdshader")
-	sea_mat.set_shader_parameter("ripples", preload("res://art/colony/land.png"))
-	var sea := Kit.new()
-	sea.plane(Vector3(0,-10.34,-100), 780,630, Kit.SOLID, Color.WHITE,1)
-	_instance(self, sea.mesh(sea_mat)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var water := PlaneMesh.new()
+	water.size = Vector2(2000,1000)
+	water.subdivide_width = 630
+	water.subdivide_depth = 319
+	water.material = sea_mat
+	_instance(self,water,Vector3(0,-0.9,-540)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var hull := Kit.new()
 	hull.ship()
 	var boat := hull.mesh(solid)
-	for location in [Vector3(-5,-10.28,-157),Vector3(26,-10.28,-128)]:
+	for location in [Vector3(-72,-0.94,-136),Vector3(22,-0.94,-98),Vector3(182,-0.94,-144)]:
 		var vessel := _instance(self,boat,location)
-		vessel.scale *= 1.12
 		vessel.rotation.y = rng.randf_range(-0.83,-0.52)
 		ships.append(vessel)
-	var forest := Kit.new()
-	for i in 2700:
-		var x := rng.randf_range(-230,230)
-		var z := rng.randf_range(-180,168)
-		if absf(x)<78 and z>-31 and z<78:
+	var canopy := ShaderMaterial.new()
+	canopy.shader = preload("res://src/ui/canopy.gdshader")
+	canopy.set_shader_parameter("grove",preload("res://art/colony/grove.png"))
+	canopy.set_shader_parameter("bark",preload("res://art/colony/masonry.png"))
+	for i in 3:
+		prototypes.append(Woodland.new().tree(i,canopy))
+	for i in 1350:
+		var x := rng.randf_range(-435,435)
+		var z := rng.randf_range(-27,435)
+		if sin(x*0.061)+sin(z*0.076)+cos((z-x)*0.04) < -0.24:
 			continue
-		if z < -25 and z > -66 and x > -38 and x < 36:
+		var type := i%3 if i%5 else 0
+		var scale_factor := rng.randf_range(0.61,1.25)
+		var basis := Basis(Y,rng.randf_range(-PI,PI)).scaled(Vector3.ONE*scale_factor)
+		var index := Vector3i(floori(x/78),type,floori(z/78))
+		if not groves.has(index):
+			groves[index] = []
+		groves[index].append(Transform3D(basis,Vector3(x,_height(x,z),z)))
+
+
+func _forest(state: Colony) -> void:
+	for index in groves:
+		var transforms: Array = []
+		for transform in groves[index]:
+			var p := Vector2(transform.origin.x,transform.origin.z)
+			if Roads.nearest(p,state.roads,3.8).is_finite():
+				continue
+			var clear := true
+			for site in state.sites:
+				if p.distance_to(Roads.point(site.pos)) < state.definitions[site.kind].radius+2:
+					clear = false
+					break
+			if clear:
+				transforms.append(transform)
+		if not stands.has(index):
+			var stand := MultiMeshInstance3D.new()
+			stand.multimesh = MultiMesh.new()
+			stand.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			stand.multimesh.mesh = prototypes[index.y]
+			add_child(stand)
+			stands[index] = stand
+		var mesh: MultiMesh = stands[index].multimesh
+		mesh.instance_count = transforms.size()
+		for i in transforms.size():
+			mesh.set_instance_transform(i,transforms[i])
+
+
+func _outcrops(state: Colony) -> void:
+	var rocks := Kit.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 713
+	for i in state.rules.deposits.size():
+		var node: Array = state.rules.deposits[i]
+		var p := Vector2(node[1],node[2])
+		var exposed := true
+		for site in state.sites:
+			if site.vein == i or p.distance_to(Roads.point(site.pos)) < state.definitions[site.kind].radius+2:
+				exposed = false
+		if not exposed or Roads.nearest(p,state.roads,3.5).is_finite():
 			continue
-		var y := _height(x,z)
-		if y < -9.8:
-			continue
-		var size := rng.randf_range(4,13)
-		forest.plant(Vector3(x,y-0.34,z),size*1.12,size,i%2,Color("b5c692"))
-	for i in 2050:
-		var x := rng.randf_range(-296,186)
-		var z := rng.randf_range(-345,-226)
-		var y := _height(x,z)
-		if y > -9.8:
-			var size := rng.randf_range(3.5,8.3)
-			forest.plant(Vector3(x,y-0.45,z),size*1.2,size,i%2,Color("9babb7"))
-	_instance(self,forest.mesh(foliage)).extra_cull_margin = 15
+		for j in 18:
+			var center := ground(p)+X.rotated(Y,rng.randf_range(0,TAU))*rng.randf_range(0,3.5)
+			var radius := rng.randf_range(0.53,1.68)
+			rocks.cylinder(center,radius,0.38*radius,radius*1.38,Color("978d77"),6,Kit.STONE)
+	if outcrops:
+		outcrops.queue_free()
+		outcrops = null
+	if not rocks.vertices.is_empty():
+		outcrops = _instance(self,rocks.mesh(solid))
 
 
 func _greenery(state: Colony) -> void:
 	var plants := Kit.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 501
-	for i in 6100:
-		var p := Vector2(rng.randf_range(-76,76),rng.randf_range(-25,76))
+	_forest(state)
+	_outcrops(state)
+	for i in 11200:
+		var p := Vector2(rng.randf_range(-305,305),rng.randf_range(-29,310))
+		if i > 5200:
+			p.y = rng.randf_range(-32,54)
 		var kind := 3
 		var size := rng.randf_range(0.25,0.86)
-		if i < 76:
-			if p.x > -22 and p.x < 28 and p.y < 35:
-				continue
-			kind = i % 2
-			size = rng.randf_range(3.7,5.9) if kind else rng.randf_range(7.8,11.3)
-		elif i < 420:
+		if i < 1950:
 			kind = 2
 			size = rng.randf_range(0.9,2.3)
 		var width := size*rng.randf_range(0.8,1.3)
@@ -200,6 +272,10 @@ func _greenery(state: Colony) -> void:
 				break
 		if clear:
 			plants.plant(ground(p),width,size,kind,color)
+			if i%6 == 0:
+				for j in 5:
+					var nearby := p + Vector2.RIGHT.rotated(j*2.4)*(0.25+0.29*j)
+					plants.plant(ground(nearby),0.9,0.6,3,Color("c4bb8c"))
 	if covers:
 		covers.queue_free()
 	covers = _instance(town,plants.mesh(foliage))
@@ -220,7 +296,6 @@ func _gardens(state: Colony) -> void:
 		if site.kind == "house" and site.built:
 			for i in 8:
 				plants.plant(center+Vector3(3.24,2.1,i*0.46),2.13,1.28,2,Color("ddea95"))
-			plants.plant(center+Vector3(-4.9,-0.08,-1.8),4.82,5.27,1,Color.WHITE)
 		if site.built and site.kind in ["house","mill","oven","yard","granary"]:
 			var edge: float = state.definitions[site.kind].radius*0.82
 			for i in 25:
@@ -232,8 +307,10 @@ func _gardens(state: Colony) -> void:
 					plants.plant(pos,1.3,rng.randf_range(0.45,1.08),2 if i%4 else 3,Color("d5ce95"))
 	if gardens:
 		gardens.queue_free()
-	gardens = _instance(town,plants.mesh(foliage))
-	gardens.extra_cull_margin = 6
+		gardens = null
+	if not plants.vertices.is_empty():
+		gardens = _instance(town,plants.mesh(foliage))
+		gardens.extra_cull_margin = 6
 	if fields:
 		fields.queue_free()
 		fields = null
@@ -278,11 +355,20 @@ func refresh(state: Colony) -> void:
 			lots[i] = lot
 			completed[i] = site.built
 	_gardens(state)
+	for boat in fishing_boats.values():
+		boat.queue_free()
+	fishing_boats.clear()
+	for i in state.sites.size():
+		if state.sites[i].kind == "fishery" and state.sites[i].built:
+			fishing_boats[i] = _instance(town,skiff_mesh)
 
 
 func _streets(state: Colony) -> void:
 	if streets_mesh:
 		streets_mesh.queue_free()
+		streets_mesh = null
+	if state.roads.is_empty():
+		return
 	var streets := Kit.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 324
@@ -314,11 +400,19 @@ func highlight(state: Colony, id: int) -> void:
 		marker.scale = Vector3(r,1,r)
 
 
-func show_plan(p: Vector2, radius: float, start: Vector2, valid: bool) -> void:
+func show_plan(p: Vector2, radius: float, start: Vector2, valid: bool, survey := false) -> void:
 	preview.visible = true
 	preview_material.albedo_color = Color(0.56,0.94,0.61,0.63) if valid else Color(0.98,0.25,0.11,0.65)
 	var mesh := Kit.new()
-	if not start.is_finite() or start == p:
+	if survey:
+		var origin := ground(p)+Y*0.36
+		for i in 60:
+			var a := X.rotated(Y,i*TAU/60)
+			var b := X.rotated(Y,(i+1)*TAU/60)
+			var r := Colony.SURVEY_RADIUS
+			mesh.quad(origin+a*r,origin+b*r,origin+b*(r-1.1),origin+a*(r-1.1),Kit.SOLID)
+		mesh.plane(origin,5,5,Kit.SOLID)
+	elif not start.is_finite() or start == p:
 		mesh.plane(ground(p)+Y*0.2,radius*1.8,radius*1.8,Kit.SOLID)
 	else:
 		var a := ground(start)+Y*0.2
@@ -329,6 +423,9 @@ func show_plan(p: Vector2, radius: float, start: Vector2, valid: bool) -> void:
 
 
 func _make_movers() -> void:
+	var skiff := Kit.new()
+	skiff.skiff()
+	skiff_mesh = skiff.mesh(solid)
 	var cart := Kit.new()
 	cart.wagon()
 	var wagon := cart.mesh(solid)
@@ -353,6 +450,23 @@ func _make_movers() -> void:
 
 
 func animate(state: Colony, fraction: float, seconds: float) -> void:
+	for i in ships.size():
+		var phase := Time.get_ticks_msec()*0.001 + i
+		ships[i].position.y = -0.88+sin(phase*1.2)*0.085
+		ships[i].rotation.z = sin(phase*0.92)*0.033
+	for i in walkers.size():
+		walkers[i].visible = i < state.sites.size()*3
+	if state.ready_to_found():
+		for wagon in wagons:
+			wagon.hide()
+		return
+	for i in fishing_boats:
+		var boat: Node3D = fishing_boats[i]
+		var dock: Dictionary = state.sites[i]
+		var phase := (state.tick+fraction)*TAU/Colony.TICKS if dock.staff > 0 else 0.0
+		boat.position = Vector3(dock.pos[0]+2.6+sin(phase)*5.0,-0.91,-65.0-17*(1-cos(phase)))
+		boat.rotation.y = atan2(5*cos(phase),-17*sin(phase))
+		boat.rotation.z = sin(Time.get_ticks_msec()*0.0016+i)*0.055
 	distance_walked += seconds
 	for i in wagons.size():
 		var wagon: Node3D = wagons[i]
@@ -370,7 +484,7 @@ func animate(state: Colony, fraction: float, seconds: float) -> void:
 		var job: Dictionary = cart.job
 		var progress := float(job.distance)
 		if not state.blocked(cart):
-			progress += fraction*Colony.SPEED
+			progress += fraction*state.cart_speed()
 		var p := Roads.position(job.path,progress)
 		var next := Roads.position(job.path,progress+0.3)
 		wagon.position = ground(p)+Y*0.08
@@ -390,5 +504,3 @@ func animate(state: Colony, fraction: float, seconds: float) -> void:
 		var stride := sin(distance_walked*6.8+i)*0.46
 		person.get_child(0).rotation.x = stride
 		person.get_child(1).rotation.x = -stride
-	for i in ships.size():
-		ships[i].rotation.z = 0.036*sin(distance_walked*0.8+i)

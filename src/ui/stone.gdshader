@@ -11,7 +11,8 @@ void vertex() {
 
 vec3 sample_tile(sampler2D atlas, vec2 coords, float index) {
 	vec2 cell = vec2(mod(index, 2.0), floor(index / 2.0));
-	vec2 inside = 0.012 + 0.976 * fract(coords);
+	vec2 edge = vec2(0.012) + min(vec2(0.094), fwidth(coords)*0.48);
+	vec2 inside = edge + (vec2(1.0)-edge*2.0)*fract(coords);
 	return textureGrad(atlas, (cell + inside) * 0.5, dFdx(coords)*0.488, dFdy(coords)*0.488).rgb;
 }
 
@@ -34,8 +35,14 @@ void fragment() {
 		vec3 grass = sample_tile(land, ground * 0.82, 3.0);
 		vec3 straw = sample_tile(land, ground, 0.0);
 		float variation = sample_tile(land, ground * 0.13, 0.0).r;
-		float blend = clamp(dryness + variation*1.4 - 0.3, 0.0, 1.0);
-		tint *= mix(grass, straw, blend) * (0.64 + 0.82*variation);
+		float meadow = sample_tile(land,vec2(ground.x+ground.y,ground.y-ground.x)*0.046,3.0).g;
+		float blend = clamp(dryness + variation*1.4 - meadow*2.6 - 0.16, 0.0, 1.0);
+		tint *= mix(grass, straw, blend) * (0.46 + 0.98*variation + 0.97*meadow);
+		float grove = sin(world.x*0.061)+sin(world.z*0.076)+cos((world.z-world.x)*0.04);
+		tint *= mix(vec3(1.08,1.05,0.95),vec3(0.53,0.75,0.64),smoothstep(-0.5,2.0,grove));
+		float beach = smoothstep(22.0,40.0,-world.z+variation*5.0);
+		vec3 sand = sample_tile(land,ground*0.68,1.0)*vec3(1.05,1.06,0.98);
+		tint = mix(tint,sand*(1.0-0.44*smoothstep(0.0,0.92,-world.y)),beach);
 		if (world.y > 3.0) {
 			// Break up distant ridges with exposed rock and scrub.
 			vec3 rock = sample_tile(buildings, world.xz*0.054, 2.0);

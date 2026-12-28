@@ -2,9 +2,10 @@
 
 Build **Portus Aureus**, a Roman colony on the Tyrrhenian coast. Twelve
 families need homes and supper. Rome expects grain by the end of autumn.
-Run the town in pausable real time through the first winter.
+Run the town in pausable real time across successive years. Each levy earns
+a charter to invest in a trading harbor, smiths’ guild or civic forum.
 
-![Opening view of Portus Aureus captured in the macOS build](docs/portus-aureus.png)
+![Choosing the site of Portus Aureus in the Mac build](docs/coast.png)
 
 ## Play on Apple Silicon
 
@@ -16,28 +17,56 @@ notarization.
 To run from source, install standard [Godot 4.8](https://godotengine.org/download/macos/),
 import `project.godot` and press Play. To build the app, install the matching
 macOS export template, create a `build` directory and choose **Project → Export → macOS**.
-The project launches directly into the colony. Older campaign saves remain separate.
+The project starts on an unsettled coast. Use **Load saved town** to resume
+an earlier colony.
+
+## Founding a settlement
+
+Scout the coast before placing the camp. The three location buttons move the
+camera. Pick any valid patch of land by clicking it, then choose **Found colony**.
+The supply yard, a crossroad and the road exit come with the camp. Pick a site
+near the sandy northern shore for fishing or settle inland for shorter ore routes.
+
+| Difficulty | Timber | Meals | First levy | Consecutive nights with missed meals before abandonment |
+| --- | ---: | ---: | ---: | ---: |
+| Settler | 110 | 264 | 8 | Unlimited |
+| Magistrate | 76 | 216 | 16 | 6 |
+| Frontier | 58 | 156 | 28 | 3 |
 
 ## The first year
 
-1. **Plan while paused.** Choose Granary, Mill and Oven on the bottom bar.
-   Click beside an existing road where the preview turns green. Keep the
-   route from the field through the workshops to the forum short. Site Names
-   shows what is already built.
-2. **Add four houses.** Two starting courtyards already shelter four
-   families. Each new one houses two more. Timber is finite. Use Undo Plan
-   before the yard reserves a cartload.
-3. **Press Space.** Two drivers haul timber and free households build.
-   Select a foundation to prioritize it. Select a workplace to change its
-   crew. The mill and oven each hire a family on completion if labor permits.
-4. **Keep the field staffed.** Four families can gather 144 sacks on days
-   13–18. The pantry lasts 16 days. Grain must reach the granary, mill and
-   oven before bread can make it back to the forum. Only bread in the forum
-   counts at supper. Follow a cart from the supply yard if deliveries stall.
-5. **Authorize the levy.** Carts deliver surplus grain to the inland exit.
-   Get 12 sacks there by dusk on day 36. The granary protects 12 more for
-   seed. Finish day 48 with everyone housed and no missed meals. The winter
-   report lets you retry from the latest autumn checkpoint.
+1. **Choose your food supply.** Place a wheat field, granary, mill and oven
+   beside connected roads. Fishing needs a wharf on the sand with road
+   access. On Frontier, send out fishing boats early and assign a third
+   driver. The opening pantry only covers thirteen suppers.
+2. **House the founders.** Build six houses for twelve families. Free
+   households build and the yard provides cart drivers. Select a site to
+   change staffing, inspect stock or follow a delivery. Woodcutters bring
+   in timber when your reserves run low.
+3. **Bring in the crop.** Keep four households on the field for days
+   13–18. Carts move grain to storage and the mill, flour to the oven,
+   and bread and fish to the pantry. Each family eats once at dusk.
+4. **Authorize the levy.** Surplus grain must arrive by dusk on day 36.
+   Store 12 additional sacks for sowing. When the levy arrives the game
+   pauses and awards one charter. Spend it now or carry it into spring.
+
+## Beyond the levy
+
+Press **M** to inspect the region. Use **Survey** to send a free household
+to a question mark. Outcrops inside the marked radius become identified when
+the party returns. Extend roads to the new sites. A quarry cuts stone and a
+mine extracts one of copper, tin or gold. A smith combines one copper and
+one tin into a bronze tool. Carts carry stone, tools and gold to the yard.
+
+| Public work | Requirements in addition to a charter | Benefit |
+| --- | --- | --- |
+| Trading harbor | 8 timber, 8 stone, 24 fish landed over time, coastal site | Double fishing yield. Sell part of each new landing for gold. |
+| Smiths’ guild | 8 timber, 6 stone, 4 tools | Faster carts and twice the tools per batch |
+| Civic forum | Both previous works, 12 timber, 16 stone, 8 tools and 6 gold | Four new households. Expand housing and food production. |
+
+After day 48, use the winter report to continue. The next spring uses your
+seed. A shortfall halves the harvest cap. The levy rises by four sacks each
+year to a maximum of 64. Buildings, stores, charters and active trips persist.
 
 A day takes a minute at 1×. At 12× a full year takes four minutes of running time.
 
@@ -45,7 +74,8 @@ A day takes a minute at 1×. At 12× a full year takes four minutes of running t
 | --- | --- |
 | Select a site, place a building or choose each end of a road | Left click |
 | Cancel tool or selection | Right click or Esc |
-| Undo last unsupplied plan / toggle site names | U / L |
+| Inspect region / show site and deposit names | M / L |
+| Undo the most recent unsupplied plan | U |
 | Pause or resume / choose speed | Space / 1, 3 or on-screen 12× |
 | Move | WASD, arrow keys, middle drag or two-finger scroll |
 | Orbit / zoom | Q and E / wheel or pinch |
@@ -55,8 +85,10 @@ A day takes a minute at 1×. At 12× a full year takes four minutes of running t
 
 The Guide also offers restart, the latest autumn checkpoint and 3D resolution
 limits of 1280 × 720, 1600 × 900 and 1920 × 1080. The default is 1600 × 900.
-Text scales separately. Saves use `user://colony.json` and
-`user://colony-autumn.json`. A new autumn replaces the previous checkpoint.
+Text scales separately. Saves use `user://frontier.json` and
+`user://frontier-autumn.json`. A new autumn replaces the previous checkpoint.
+Load falls back to the original `user://colony.json` when no new manual save
+exists. The old build keeps its own manual save and checkpoint.
 
 ## Tests and measurement
 
@@ -77,9 +109,9 @@ For a repeatable Metal run, unpack the export into `build/` and use
 /usr/bin/time -l "build/Imperium- Rome.app/Contents/MacOS/Imperium- Rome" --resolution 1600x900 --disable-vsync -- --benchmark-colony
 ```
 
-The benchmark starts in summer with seven new lots, 12 households and 3×
+The benchmark starts in summer with eleven new lots, 12 households and 3×
 simulation. It warms up for 90 frames, moves the camera between street and
-overview for 3,600 frames, prints frame times and simulation ticks, then quits.
+regional views for 3,600 frames, prints frame times and simulation ticks, then quits.
 
 ## Project map
 

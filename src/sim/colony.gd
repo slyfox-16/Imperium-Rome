@@ -6,10 +6,11 @@ const Roads := preload("res://src/sim/roads.gd")
 const TICKS := 96
 const YEAR := 48
 const SPEED := 2.5 # meters traveled per tick
-const SAVE := "user://colony.json"
+const SAVE := "user://frontier.json"
+const ORIGINAL_SAVE := "user://colony.json"
 const SEASONS := ["Spring", "Summer", "Autumn", "Winter"]
 
-var rules: Dictionary = Content.load_json("res://data/colony.json")
+var rules: Dictionary = Content.load_json("res://data/colony.json").duplicate(true)
 var definitions: Dictionary = rules.buildings
 var network := Roads.new()
 var sites: Array = []
@@ -17,6 +18,7 @@ var roads: Array = []
 var carts: Array = []
 var tick := 0
 var hungry := 0
+var shortage := 0
 var delivered := 0
 var send_grain := false
 var priority := -1
@@ -24,7 +26,171 @@ var logbook: Array = []
 var version := 0
 
 
-func _init() -> void:
+const GOODS := ["bread","grain","flour","wood","logs","fish","stone","copper","tin","gold","tools"]
+const WORKS := ["port","guild","capitol"]
+const SURVEY_RADIUS := 92.0
+
+var level := "Legacy"
+var year := 1
+var charters := 0
+var landed := 0
+var surveys: Array = []
+var expedition := {}
+var planted := true
+var earned_timber := 0
+
+
+func ready_to_found() -> bool:
+	return sites.is_empty()
+
+
+static func camp_error(p: Vector2) -> String:
+	if not inside(p,0) or absf(p.x) > 240 or p.y < -20 or p.y > 240:
+		return "Move inland and leave space for the supply track."
+	return ""
+
+
+func found(p: Vector2, difficulty: String) -> String:
+	p = p.round()
+	if not ready_to_found() or not rules.difficulties.has(difficulty):
+		return "Select a difficulty before founding."
+	if camp_error(p) != "":
+		return camp_error(p)
+	level = difficulty
+	rules.merge(rules.difficulties[level],true)
+	rules.sites = [["yard",p.x,p.y],["exit",p.x+10,p.y+46]]
+	rules.roads = [[[p.x-52,p.y+10],[p.x+52,p.y+10]],[[p.x+10,p.y-20],[p.x+10,p.y+46]]]
+	_register_sites()
+	surveys.append(Roads.pair(p))
+	_note("Plan a field, granary, mill and oven. Harvest on days 13–18.")
+	return ""
+
+
+func pantry() -> String:
+	return "forum" if level == "Legacy" else "yard"
+
+
+func provisions() -> int:
+	return total("bread",pantry()) + total("fish",pantry())
+
+
+func owns(kind: String) -> bool:
+	var i := index_of(kind)
+	return i >= 0 and sites[i].built
+
+
+func cart_speed() -> float:
+	return SPEED * (4.0/3.0 if owns("guild") else 1.0)
+
+
+func surveyed(p: Vector2) -> bool:
+	for center in surveys:
+		if p.distance_to(Roads.point(center)) <= SURVEY_RADIUS:
+			return true
+	return false
+
+
+func deposit(p: Vector2) -> int:
+	for i in rules.deposits.size():
+		var rock: Array = rules.deposits[i]
+		if p.distance_to(Vector2(rock[1],rock[2])) <= 12.0:
+			return i
+	return -1
+
+
+func scout_error(p: Vector2) -> String:
+	if not inside(p,0):
+		return "Choose dry land."
+	if not expedition.is_empty():
+		return "Your survey party is still in the field."
+	if free_workers() < 1:
+		return "Release one household to explore."
+	return ""
+
+
+func explore(p: Vector2) -> String:
+	var problem := scout_error(p)
+	if problem != "":
+		return problem
+	var distance := p.distance_to(Roads.point(sites[index_of("yard")].pos))
+	expedition = {"target":Roads.pair(p), "left":TICKS+ceili(distance*0.55)}
+	_note("Surveyors have left camp.")
+	return ""
+
+
+func _scout() -> void:
+	if expedition.is_empty():
+		return
+	expedition.left -= 1
+	if expedition.left > 0:
+		return
+	var found_ore := PackedStringArray()
+	for rock in rules.deposits:
+		var p := Vector2(rock[1],rock[2])
+		if not surveyed(p) and p.distance_to(Roads.point(expedition.target)) <= SURVEY_RADIUS:
+			found_ore.append(rock[0])
+	surveys.append(expedition.target)
+	expedition = {}
+	_note("Survey found " + ", ".join(found_ore) + "." if not found_ore.is_empty() else "Survey complete. No new veins.")
+
+
+func next_spring() -> void:
+	if not finished() or abandoned():
+		return
+	var seeds := int(rules.seed)
+	planted = total("grain","granary") >= seeds
+	for i in sites.size():
+		var site: Dictionary = sites[i]
+		if site.kind == "farm":
+			site.harvest = 0
+			site.work = 0
+		elif site.kind == "exit":
+			site.grain = 0
+		elif planted and site.kind == "granary":
+			var amount := mini(seeds,at_site(i,"grain"))
+			seeds -= amount
+			site.grain -= amount
+	year += 1
+	tick = 0
+	hungry = 0
+	delivered = 0
+	send_grain = false
+	rules.requisition = mini(64,int(rules.requisition)+4)
+	version += 1
+	_note("Spring sowing complete. Rome asks for %d sacks." % rules.requisition if planted else "Poor seed. Expect a half harvest this year.")
+
+
+func project_error(kind: String) -> String:
+	if index_of(kind) >= 0:
+		return "Already commissioned."
+	if charters == 0:
+		return "Deliver Rome’s levy to earn a charter."
+	if kind == "capitol" and (not owns("port") or not owns("guild")):
+		return "Finish the trading harbor and smiths’ guild."
+	var store: Dictionary = sites[index_of("yard")]
+	for item in definitions[kind].cost:
+		var have: int = landed if item == "catch" else store[item]
+		if have < definitions[kind].cost[item]:
+			return "Requires %d more %s." % [definitions[kind].cost[item]-have,item]
+	return ""
+
+
+func _pay(kind: String, sign_value: int) -> void:
+	charters -= sign_value
+	var store: Dictionary = sites[index_of("yard")]
+	for item in definitions[kind].cost:
+		if item != "catch":
+			store[item] -= int(definitions[kind].cost[item])*sign_value
+
+
+func _init(empty := false) -> void:
+	if empty:
+		return
+	_register_sites()
+	_note("Lay out a granary, mill and oven before the summer harvest.")
+
+
+func _register_sites() -> void:
 	roads = rules.roads.duplicate(true)
 	for start in rules.sites:
 		var site := _site(start[0], Vector2(start[1], start[2]))
@@ -34,6 +200,8 @@ func _init() -> void:
 				site.bread = int(rules.provisions)
 			"yard":
 				site.wood = int(rules.timber)
+				if pantry() == "yard":
+					site.bread = int(rules.provisions)
 				site.staff = 2
 			"farm":
 				site.staff = 4
@@ -41,12 +209,12 @@ func _init() -> void:
 	for i in int(definitions.yard.staff):
 		carts.append({"at": index_of("yard"), "job": {}})
 	_rebuild()
-	_note("Lay out a granary, mill and oven before the summer harvest.")
 
 
 func _site(kind: String, pos: Vector2) -> Dictionary:
 	return {"kind": kind, "pos": Roads.pair(pos), "staff": 0, "built": false,
-		"work": 0, "wood": 0, "grain": 0, "flour": 0, "bread": 0, "harvest": 0}
+		"work": 0, "wood": 0, "grain": 0, "flour": 0, "bread": 0, "harvest": 0,
+		"fish":0, "stone":0, "tin":0, "gold":0, "copper":0, "tools":0, "logs":0, "vein":-1}
 
 
 func index_of(kind: String) -> int:
@@ -70,8 +238,13 @@ func season() -> String:
 	return SEASONS[floori(float(day() - 1) / 12)]
 
 
+func abandoned() -> bool:
+	var limit := int(rules.get("hunger_limit",0))
+	return limit > 0 and shortage >= limit
+
+
 func finished() -> bool:
-	return tick >= YEAR * TICKS
+	return tick >= YEAR * TICKS or abandoned()
 
 
 func succeeded() -> bool:
@@ -80,7 +253,7 @@ func succeeded() -> bool:
 
 
 func free_workers() -> int:
-	var free := int(rules.households)
+	var free := int(rules.households) - int(not expedition.is_empty())
 	for site in sites:
 		free -= int(site.staff)
 	return free
@@ -151,13 +324,31 @@ func _reroute() -> void:
 
 
 static func inside(pos: Vector2, margin: float) -> bool:
-	return absf(pos.x) + margin < 75 and pos.y - margin >= -21 and pos.y + margin <= 70
+	return absf(pos.x) + margin <= 300 and pos.y - margin >= -40 and pos.y + margin <= 300
 
 
 func plan_error(kind: String, pos: Vector2) -> String:
 	var spec: Dictionary = definitions[kind]
+	if kind in WORKS:
+		var problem := project_error(kind)
+		if problem != "":
+			return problem
 	if not inside(pos, spec.radius):
 		return "Choose level ground inside the colony."
+	if kind in ["fishery","port"] and pos.y > -25:
+		return "Build on the sandy coastal strip, beside a road."
+	if kind in ["quarry","mine"]:
+		var vein := deposit(pos)
+		if vein == -1:
+			return "Build within 12 m of a mineral outcrop."
+		var rock: Array = rules.deposits[vein]
+		if not surveyed(Vector2(rock[1],rock[2])):
+			return "Survey this outcrop first."
+		if (kind == "quarry") != (rock[0] == "stone"):
+			return "Use a quarry for stone and a mine for metal."
+		for lot in sites:
+			if lot.vein == vein:
+				return "This deposit is already worked."
 	for site in sites:
 		if pos.distance_to(Roads.point(site.pos)) < spec.radius + definitions[site.kind].radius:
 			return "Overlaps an existing plot."
@@ -171,7 +362,7 @@ func plan_error(kind: String, pos: Vector2) -> String:
 
 
 func timber_left() -> int:
-	var remaining := int(rules.timber)
+	var remaining := int(rules.timber) + earned_timber
 	for i in range(rules.sites.size(), sites.size()):
 		remaining -= int(definitions[sites[i].kind].wood)
 	return remaining
@@ -183,7 +374,12 @@ func place(kind: String, pos: Vector2) -> String:
 	var problem := plan_error(kind, pos)
 	if problem != "":
 		return problem
-	sites.append(_site(kind, pos))
+	var site := _site(kind,pos)
+	if kind in ["quarry","mine"]:
+		site.vein = deposit(pos)
+	if kind in WORKS:
+		_pay(kind,1)
+	sites.append(site)
 	_rebuild()
 	return ""
 
@@ -196,6 +392,8 @@ func undo_plan() -> String:
 		return "Timber is already committed to the last plan."
 	if priority == id:
 		priority = -1
+	if sites[id].kind in WORKS:
+		_pay(sites[id].kind,-1)
 	sites.pop_back()
 	_rebuild()
 	return ""
@@ -281,7 +479,7 @@ func _offer(cart: Dictionary, source_kind: String, dest: int, item: String, limi
 	if source < 0:
 		return false
 	cart.job = {"source": source, "to": dest, "item": item, "amount": quantity,
-		"loaded": false, "distance": 0, "path": network.route(cart.at, source)}
+		"loaded": false, "distance": 0, "path": network.route(cart.at, source),"year":year}
 	return true
 
 
@@ -297,7 +495,9 @@ func _request(cart: Dictionary, kind: String, source: String, item: String, capa
 
 
 func _dispatch(cart: Dictionary) -> void:
-	if _request(cart, "forum", "oven", "bread", 240, 12):
+	if _request(cart, pantry(), "oven", "bread", 240, 12):
+		return
+	if provisions() < 36 and _request(cart,pantry(),"fishery","fish",72,12):
 		return
 	if _request(cart, "oven", "mill", "flour", 8, 4):
 		return
@@ -316,6 +516,27 @@ func _dispatch(cart: Dictionary) -> void:
 		var need := int(definitions[sites[id].kind].wood) - int(sites[id].wood) - reserved(id, "wood", true)
 		if _offer(cart, "yard", id, "wood", mini(4, need)):
 			return
+	# Batch shipments to avoid sending a driver across the province for a single ore.
+	if _batch(cart,pantry(),"fishery","fish",96,8):
+		return
+	if _batch(cart,"yard","forester","logs",24,6):
+		return
+	if _batch(cart,"yard","quarry","stone",48,6):
+		return
+	for metal in ["copper","tin"]:
+		if _batch(cart,"smith","mine",metal,10,4):
+			return
+	if _batch(cart,"yard","smith","tools",36,4):
+		return
+	_batch(cart,"yard","mine","gold",24,4)
+
+
+func _batch(cart: Dictionary, dest: String, source: String, item: String, limit: int, load_size: int) -> bool:
+	for i in sites.size():
+		var site: Dictionary = sites[i]
+		if site.kind == source and at_site(i,item) >= load_size:
+			return _request(cart,dest,source,item,limit,load_size)
+	return false
 
 
 func _plans() -> Array[int]:
@@ -344,7 +565,7 @@ func _move(cart: Dictionary) -> void:
 	if blocked(cart):
 		return
 	var job: Dictionary = cart.job
-	job.distance += SPEED
+	job.distance += cart_speed()
 	if job.distance < Roads.length(job.path):
 		return
 	if not job.loaded:
@@ -355,11 +576,25 @@ func _move(cart: Dictionary) -> void:
 		job.path = network.route(job.source, job.to)
 	else:
 		cart.at = job.to
-		sites[job.to][job.item] += job.amount
-		if sites[job.to].kind == "exit":
-			if day() <= 36:
+		var store: Dictionary = sites[job.to]
+		if job.item == "logs":
+			earned_timber += int(job.amount)
+			store.wood += job.amount
+		elif job.item == "fish":
+			landed += int(job.amount)
+			var sold := floori(job.amount/4.0) if owns("port") else 0
+			sites[index_of("yard")].gold += sold
+			store.fish += job.amount-sold
+		else:
+			if store.kind != "exit" or job.get("year",year) == year:
+				store[job.item] += job.amount
+		if store.kind == "exit":
+			if day() <= 36 and job.get("year",year) == year:
 				delivered += job.amount
 				_note("%d sacks reached the road to Rome." % job.amount)
+				if delivered >= rules.requisition and delivered-job.amount < rules.requisition:
+					charters += 1
+					_note("Rome granted a charter. Choose a public work.")
 			else:
 				_note("%d sacks arrived after the levy closed." % job.amount)
 		cart.job = {}
@@ -381,7 +616,9 @@ func _build() -> void:
 			if priority == id:
 				priority = -1
 			if spec.has("staff") and labor > 1:
-				site.staff = 1
+				site.staff = mini(4,labor-1) if site.kind == "farm" else 1
+			if site.kind == "capitol":
+				rules.households += 4
 			_note(spec.name + " completed.")
 			version += 1
 		break
@@ -392,8 +629,24 @@ func _produce(id: int) -> void:
 	if not site.built or site.staff <= 0:
 		return
 	match site.kind:
+		"quarry","mine","forester","fishery":
+			var spec: Dictionary = definitions[site.kind]
+			var item: String = rules.deposits[site.vein][0] if site.kind == "mine" else spec.output
+			if site[item] < 24:
+				site.work += site.staff
+				if site.work >= spec.rate:
+					site.work -= int(spec.rate)
+					site[item] += 2 if item == "fish" and owns("port") else 1
+		"smith":
+			if site.copper > 0 and site.tin > 0 and site.tools < 16:
+				site.work += site.staff
+				if site.work >= 48:
+					site.work -= 48
+					site.copper -= 1
+					site.tin -= 1
+					site.tools += 2 if owns("guild") else 1
 		"farm":
-			if day() >= 13 and day() <= 18 and site.harvest < 144:
+			if day() >= 13 and day() <= 18 and site.harvest < (144 if planted else 72):
 				site.work += site.staff
 				if site.work >= 16:
 					site.work -= 16
@@ -411,18 +664,22 @@ func _produce(id: int) -> void:
 
 
 func step() -> void:
-	if finished():
+	if ready_to_found() or finished():
 		return
+	_scout()
 	for i in int(sites[index_of("yard")].staff):
 		_move(carts[i])
 	_build()
 	for i in sites.size():
 		_produce(i)
 	if (tick + 1) % TICKS == 0:
-		var forum: Dictionary = sites[index_of("forum")]
-		var eaten := mini(int(rules.households), forum.bread)
-		forum.bread -= eaten
+		var forum: Dictionary = sites[index_of(pantry())]
+		var catch := mini(int(rules.households),forum.fish)
+		forum.fish -= catch
+		var eaten := catch + mini(int(rules.households)-catch,forum.bread)
+		forum.bread -= eaten-catch
 		hungry += int(rules.households) - eaten
+		shortage = shortage+1 if eaten < rules.households else 0
 		if eaten < rules.households:
 			_note("%d households missed supper." % (int(rules.households) - eaten))
 		match day():
@@ -459,6 +716,13 @@ func status(id: int) -> String:
 			return "Grinding grain" if site.kind == "mill" else "Baking bread"
 		"granary":
 			return "Holding grain for seed and dispatch"
+		"mine":
+			return "Mining " + rules.deposits[site.vein][0]
+		"smith":
+			return "Forging bronze tools" if site.copper and site.tin else "Needs copper and tin"
+		"fishery": return "Fishing offshore"
+		"quarry": return "Cutting stone"
+		"forester": return "Cutting timber"
 		"exit":
 			if delivered >= rules.requisition:
 				return "Obligation met"
@@ -469,12 +733,13 @@ func status(id: int) -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"format": "colony-1", "tick": tick, "sites": sites, "roads": roads, "carts": carts,
-		"hungry": hungry, "delivered": delivered, "shipping": send_grain, "priority": priority, "log": logbook}.duplicate(true)
+	return {"format":"colony-2", "year":year, "level":level, "surveys":surveys, "expedition":expedition,
+		"planted":planted, "landed":landed, "charters":charters, "earned_timber":earned_timber, "tick": tick, "sites": sites, "roads": roads, "carts": carts,
+		"hungry": hungry, "shortage": shortage, "delivered": delivered, "shipping": send_grain, "priority": priority, "log": logbook}.duplicate(true)
 
 
 static func from_dict(data: Dictionary):
-	if data.get("format") != "colony-1":
+	if data.get("format") not in ["colony-1","colony-2"]:
 		return null
 	for key in ["sites", "carts", "roads", "log"]:
 		if not data.get(key) is Array:
@@ -482,7 +747,32 @@ static func from_dict(data: Dictionary):
 	for key in ["tick", "hungry", "priority", "delivered"]:
 		if typeof(data.get(key)) not in [TYPE_INT, TYPE_FLOAT]:
 			return null
-	var colony = load("res://src/sim/colony.gd").new()
+	var level_name = data.get("level","Legacy")
+	var colony = load("res://src/sim/colony.gd").new(level_name != "Legacy")
+	if level_name != "Legacy":
+		if data.sites.is_empty() or not data.sites[0] is Dictionary or not _valid_point(data.sites[0].get("pos")):
+			return null
+		if not level_name is String or colony.found(Roads.point(data.sites[0].pos),level_name) != "":
+			return null
+	if data.format == "colony-2":
+		for field in ["year","landed","charters","earned_timber","shortage"]:
+			if typeof(data.get(field)) not in [TYPE_INT,TYPE_FLOAT] or data[field] < 0:
+				return null
+			colony.set(field,int(data[field]))
+		if not data.get("surveys") is Array or not data.surveys.all(_valid_point):
+			return null
+		colony.surveys = data.surveys
+		if not data.get("expedition") is Dictionary or not data.get("planted") is bool:
+			return null
+		colony.expedition = data.expedition
+		colony.planted = data.planted
+		if not data.expedition.is_empty():
+			if not _valid_point(data.expedition.get("target")) or typeof(data.expedition.get("left")) not in [TYPE_INT,TYPE_FLOAT]:
+				return null
+			colony.expedition.left = int(colony.expedition.left)
+		colony.rules.requisition = mini(64,int(colony.rules.requisition)+4*(colony.year-1))
+	elif data.delivered >= colony.rules.requisition:
+		colony.charters = 1
 	if data.sites.size() < colony.rules.sites.size() or data.carts.size() != colony.carts.size():
 		return null
 	for i in data.sites.size():
@@ -493,7 +783,14 @@ static func from_dict(data: Dictionary):
 			return null
 		if not site.get("built") is bool:
 			return null
-		for key in ["wood", "grain", "flour", "bread", "staff", "work", "harvest"]:
+		if data.format == "colony-1":
+			site.merge(colony._site(site.kind,Roads.point(site.pos)))
+		if typeof(site.get("vein")) not in [TYPE_INT,TYPE_FLOAT]:
+			return null
+		site.vein = int(site.vein)
+		if site.kind in ["mine","quarry"] and not _valid_id(site.vein,colony.rules.deposits.size()):
+			return null
+		for key in GOODS + ["staff","work","harvest"]:
 			if typeof(site.get(key)) not in [TYPE_INT, TYPE_FLOAT] or site[key] < 0:
 				return null
 			site[key] = int(site[key])
@@ -523,16 +820,19 @@ static func from_dict(data: Dictionary):
 			if not _valid_id(job.get(key), data.sites.size()):
 				return null
 			job[key] = int(job[key])
-		if job.get("item") not in ["wood", "grain", "flour", "bread"] or not job.get("loaded") is bool:
+		if job.get("item") not in GOODS or not job.get("loaded") is bool:
 			return null
 		if not job.get("path") is Array or job.path.is_empty() or not job.path.all(_valid_point):
 			return null
 		if typeof(job.get("amount")) not in [TYPE_INT, TYPE_FLOAT] or typeof(job.get("distance")) not in [TYPE_INT, TYPE_FLOAT]:
 			return null
 		job.amount = int(job.amount)
+		job.year = int(job.get("year",colony.year))
 		if job.amount <= 0 or job.distance < 0:
 			return null
 	colony.sites = data.sites
+	if colony.owns("capitol"):
+		colony.rules.households += 4
 	colony.carts = data.carts
 	colony.roads = data.roads
 	colony.tick = int(data.tick)
@@ -569,7 +869,13 @@ func save(path := SAVE) -> bool:
 	return DirAccess.rename_absolute(temp, path) == OK
 
 
+static func has_save() -> bool:
+	return FileAccess.file_exists(SAVE) or FileAccess.file_exists(ORIGINAL_SAVE)
+
+
 static func restore(path := SAVE):
+	if path == SAVE and not FileAccess.file_exists(SAVE):
+		path = ORIGINAL_SAVE
 	if not FileAccess.file_exists(path):
 		return null
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
