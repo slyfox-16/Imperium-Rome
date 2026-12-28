@@ -1,0 +1,27 @@
+{
+  "name": "Portus Aureus",
+  "households": 12,
+  "timber": 60,
+  "provisions": 192,
+  "requisition": 12,
+  "seed": 12,
+  "roads": [
+    [[2, 64], [2, -27]], [[-62, 5], [62, 5]],
+    [[-50, 25], [54, 25]], [[-26, 40], [-26, -20]]
+  ],
+  "sites": [
+    ["forum", -10, -6], ["yard", -10, 14], ["farm", 42, -8],
+    ["house", 12, 15], ["house", 25, -5], ["gate", 2, -27], ["exit", 2, 64]
+  ],
+  "buildings": {
+    "forum": {"name":"Forum", "radius":10, "description":"Market and public stores. Each household collects one bread ration at dusk."},
+    "yard": {"name":"Supply yard", "radius":8, "staff":4, "description":"Each driver operates one cart. All free households build at supplied sites."},
+    "house": {"name":"Courtyard house", "radius":6, "wood":4, "work":48, "description":"A tiled home with a rain cistern for two households."},
+    "farm": {"name":"Wheat field", "radius":11, "wood":4, "work":64, "staff":4, "description":"Harvest on days 13–18. Each household gathers six sacks per day."},
+    "granary": {"name":"Granary", "radius":6, "wood":6, "work":80, "description":"Carts collect field grain here. Protect twelve sacks for seed."},
+    "mill": {"name":"Mill", "radius":5, "wood":4, "work":60, "staff":2, "description":"One household grinds four sacks a day. Each produces one batch of flour."},
+    "oven": {"name":"Oven", "radius":5, "wood":4, "work":60, "staff":2, "description":"One household bakes four batches a day. Each batch feeds four families."},
+    "gate": {"name":"Sea gate", "radius":5, "description":"The harbor road leads down to the landing."},
+    "exit": {"name":"Road to Rome", "radius":3, "description":"Deliver the grain levy here by dusk on day 36."}
+  }
+}

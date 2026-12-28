@@ -1,0 +1,378 @@
+extends CanvasLayer
+## Fixed design coordinates scale with the canvas. Only panels catch pointer input.
+
+signal command(action: String)
+const Colony := preload("res://src/sim/colony.gd")
+const TOOLS := {"road":"Road", "house":"House", "farm":"Field", "granary":"Granary",
+	"mill":"Mill", "oven":"Oven", "remove":"Lift road"}
+const INK := Color("182428f5")
+const GOLD := Color("efc986")
+const BONE := Color("fff5db")
+const FAINT := Color("c1cbc5")
+const LINE := Color("ae925e")
+const MOSS := Color("b4deac")
+const RUST := Color("ffae89")
+const GUIDE := """Plan a granary, mill and oven near the wheat field, then four houses. Pick a tool and click a green site beside a road. Right-click or press Esc to finish. A road needs two clicks.
+
+Space starts the clock. Free households build. Select a site to check its supplies and workers. New workshops hire one family if available. Assign drivers at the supply yard.
+
+Keep four families harvesting on days 13–18. Carts carry grain to storage, flour to the oven and bread to the forum. Each family eats one ration at dusk. Stores protect twelve sacks for seed. Authorize the levy early so twelve more reach Rome by day 36.
+
+Pan with WASD or two-finger scroll. Q and E rotate. Wheel or pinch to zoom. Home centers the town. Tab hides the interface. F5 saves and F9 loads. Winter ends on day 48."""
+var serif := SystemFont.new()
+var buttons := {}
+var labels := {}
+var render_width := 1600
+var inspector: Panel
+var message: Panel
+var sheet: ColorRect
+var guide: Panel
+var report: Panel
+var new_game: Panel
+var announcement := ""
+var expire := 0
+var modal := ""
+var selected_cart := -1
+var tags: Array[Label] = []
+
+
+func _skin(color: Color, line: Color, shadow := 0) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(4)
+	style.set_border_width_all(1)
+	style.border_color = line
+	style.shadow_size = shadow
+	style.shadow_color = Color("0e131960")
+	style.shadow_offset = Vector2(0,shadow*0.35)
+	return style
+
+
+func _anchor(control: Control, rect: Rect2, anchor: Vector2) -> void:
+	control.anchor_left = anchor.x
+	control.anchor_right = anchor.x
+	control.anchor_top = anchor.y
+	control.anchor_bottom = anchor.y
+	control.position = rect.position + control.get_parent_area_size()*anchor
+	control.size = rect.size
+
+
+func _panel(parent: Node, rect: Rect2, anchor := Vector2.ZERO) -> Panel:
+	var panel := Panel.new()
+	parent.add_child(panel)
+	_anchor(panel,rect,anchor)
+	panel.add_theme_stylebox_override("panel",_skin(INK,LINE,7))
+	return panel
+
+
+func _label(parent: Node, key: String, rect: Rect2, value: String, tint := BONE,
+		font_size := 17, title := false, centered := false) -> Label:
+	var label := Label.new()
+	parent.add_child(label)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_color",tint)
+	label.add_theme_font_size_override("font_size",font_size)
+	if title:
+		label.add_theme_font_override("font",serif)
+	if centered:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = rect.position
+	label.size = rect.size
+	label.text = value
+	if key != "":
+		labels[key] = label
+	return label
+
+
+func _button(parent: Node, key: String, rect: Rect2, value: String, hint := "") -> Button:
+	var b := Button.new()
+	parent.add_child(b)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.position = rect.position
+	b.size = rect.size
+	b.text = value
+	b.tooltip_text = hint
+	b.add_theme_font_size_override("font_size",16)
+	b.add_theme_color_override("font_color",BONE)
+	b.add_theme_color_override("font_hover_color",GOLD)
+	b.add_theme_color_override("font_pressed_color",BONE)
+	b.add_theme_stylebox_override("normal",_skin(Color("283638"), Color("4a5650")))
+	b.add_theme_stylebox_override("hover",_skin(Color("3e4947"),LINE))
+	b.add_theme_stylebox_override("pressed",_skin(Color("88442c"),GOLD))
+	b.pressed.connect(func(): command.emit(key))
+	buttons[key] = b
+	return b
+
+
+func _ready() -> void:
+	serif.font_names = PackedStringArray(["Georgia","Palatino","Times New Roman","DejaVu Serif"])
+	var header := _panel(self,Rect2(22,20,294,75))
+	_label(header,"name",Rect2(18,5,260,38),"",BONE,27,true)
+	_label(header,"date",Rect2(19,42,255,23),"",GOLD,16)
+	var stocks := _panel(self,Rect2(-420,20,840,75),Vector2(0.5,0))
+	var fields := ["Builders", "Drivers", "Timber", "Grain", "Flour", "Bread", "Food days"]
+	for i in fields.size():
+		_label(stocks,"",Rect2(i*120,9,120,24),fields[i],FAINT,15,false,true)
+		_label(stocks,fields[i],Rect2(i*120,32,120,33),"",BONE,23,true,true)
+		if i > 0:
+			var line := ColorRect.new()
+			line.color = Color("665c45")
+			stocks.add_child(line)
+			line.position = Vector2(i*120,15)
+			line.size = Vector2(1,45)
+	var clock := _panel(self,Rect2(-343,20,321,75),Vector2(1,0))
+	_label(clock,"clock",Rect2(8,5,305,25),"",GOLD,15,false,true)
+	for i in 4:
+		var action: String = ["pause","1","3","12"][i]
+		var button := _button(clock, action,Rect2(10+76*i,33,72,32),["Pause","1×","3×","12×"][i])
+		button.toggle_mode = true
+	var goals := _panel(self,Rect2(22,112,294,236))
+	_label(goals,"",Rect2(18,9,250,35),"The first winter",GOLD,23,true)
+	_label(goals,"goal",Rect2(18,51,260,54),"",BONE,16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(goals,"housing",Rect2(18,108,260,22),"",FAINT,16)
+	_label(goals,"seed",Rect2(18,133,260,22),"",FAINT,16)
+	_label(goals,"levy",Rect2(18,158,260,22),"",FAINT,16)
+	_button(goals,"ship",Rect2(16,190,262,34),"Authorize grain levy","Dispatch only surplus grain. Carts already on the road will finish.")
+	var tools := _panel(self,Rect2(-384,-106,768,86),Vector2(0.5,1))
+	for i in TOOLS.size():
+		var action: String = TOOLS.keys()[i]
+		var tool := _button(tools,action,Rect2(10+i*107,9,104,68),"")
+		tool.toggle_mode = true
+		tool.draw.connect(_glyph.bind(tool,action))
+		_label(tool,"",Rect2(0,36,104,26),TOOLS[action],BONE,16,false,true)
+	var extras := _panel(self,Rect2(-301,-139,279,53),Vector2.ONE)
+	_button(extras,"undo",Rect2(9,8,125,37),"Undo plan","Undo the last unsupplied site · U")
+	_button(extras,"names",Rect2(139,8,131,37),"Site names","Show site names · L").toggle_mode = true
+	var menu := _panel(self,Rect2(-301,-77,279,57),Vector2.ONE)
+	_button(menu,"save",Rect2(9,10,76,37),"Save","F5")
+	_button(menu,"load",Rect2(90,10,76,37),"Load","F9")
+	_button(menu,"help",Rect2(171,10,99,37),"Guide","Controls, graphics and restart")
+	var journal := _panel(self,Rect2(22,-106,322,86),Vector2(0,1))
+	_label(journal,"",Rect2(15,7,280,20),"TOWN RECORD",GOLD,13)
+	_label(journal,"note",Rect2(15,28,290,48),"",BONE,15).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message = _panel(self,Rect2(-345,-161,690,43),Vector2(0.5,1))
+	_label(message,"hint",Rect2(8,3,674,36),"",GOLD,17,false,true)
+	_make_inspector()
+	_make_dialogs()
+
+
+func show_sites(state: Colony, camera: Camera3D, show_all: bool, hover: int) -> void:
+	while tags.size() < state.sites.size():
+		var tag := _label(self,"",Rect2(0,0,1,26),"",BONE,15,false,true)
+		tag.add_theme_stylebox_override("normal",_skin(INK,LINE,2))
+		move_child(tag,0)
+		tags.append(tag)
+	for i in tags.size():
+		var tag := tags[i]
+		tag.hide()
+		if i >= state.sites.size() or (not show_all and i != hover):
+			continue
+		var site: Dictionary = state.sites[i]
+		var p := Vector3(site.pos[0],4.25,site.pos[1])
+		if camera.is_position_behind(p):
+			continue
+		var spec: Dictionary = state.definitions[site.kind]
+		var text: String = spec.name
+		if not site.built:
+			text += "  ·  Planned"
+		elif spec.has("staff"):
+			text += "  ·  %d/%d" % [site.staff,spec.staff]
+		tag.text = "   " + text + "   "
+		tag.reset_size()
+		tag.position = camera.unproject_position(p)-tag.size*0.5
+		tag.show()
+
+
+func _glyph(button: Button, kind: String) -> void:
+	var origin := Vector2(52,21)
+	var lines: Array = []
+	match kind:
+		"road", "remove":
+			lines = [[-15,11,-4,-11],[15,11,4,-11],[-1,11,0,6],[0,2,0,-1],[0,-5,0,-8]]
+			if kind == "remove":
+				lines = [[-14,10,14,-10],[-14,-10,14,10]]
+		"farm":
+			lines = [[0,12,0,-12]]
+			for y in [-5,0,5]:
+				lines.append([-8,y-5,0,y+2,8,y-5])
+		"mill":
+			button.draw_arc(origin,11,0,TAU,32,GOLD,1.8,true)
+			button.draw_arc(origin,4,0,TAU,20,GOLD,1.8,true)
+			lines = [[-4,0,-17,0],[4,0,17,0]]
+		"oven":
+			button.draw_arc(origin+Vector2(0,6),13,PI,TAU,26,GOLD,1.8,true)
+			button.draw_arc(origin+Vector2(0,6),6,PI,TAU,16,GOLD,1.8,true)
+			lines = [[-16,7,16,7],[-4,-7,-4,-12,4,-12,4,-7]]
+		_:
+			lines = [[-16,-2,0,-12,16,-2,-16,-2],[-12,-2,-12,10,12,10,12,-2]]
+			if kind == "house":
+				lines.append([-4,10,-4,2,4,2,4,10])
+			else:
+				lines.append([-7,-2,-7,10,7,10,7,-2])
+				lines.append([-15,13,15,13])
+	for row in lines:
+		var points := PackedVector2Array()
+		for j in range(0,row.size(),2):
+			points.append(origin + Vector2(row[j],row[j+1]))
+		button.draw_polyline(points,GOLD,1.7,true)
+
+
+func _make_inspector() -> void:
+	inspector = _panel(self,Rect2(-366,112,344,358),Vector2(1,0))
+	_label(inspector,"site",Rect2(16,10,268,33),"",GOLD,23,true)
+	_button(inspector,"cancel",Rect2(295,10,35,32),"×")
+	_label(inspector,"status",Rect2(16,51,312,28),"",MOSS,16)
+	_label(inspector,"description",Rect2(16,86,312,70),"",BONE,16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(inspector,"stock",Rect2(16,165,312,25),"",GOLD,16)
+	_label(inspector,"staff",Rect2(16,200,200,38),"",BONE,17)
+	_button(inspector,"minus",Rect2(233,200,43,38),"−")
+	_button(inspector,"plus",Rect2(284,200,43,38),"+")
+	_button(inspector,"priority",Rect2(16,200,312,38),"Build first")
+	_label(inspector,"cargo",Rect2(16,248,312,53),"",FAINT,15).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_button(inspector,"cart",Rect2(16,306,312,37),"Follow cart")
+
+
+func _make_dialogs() -> void:
+	sheet = ColorRect.new()
+	add_child(sheet)
+	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sheet.color = Color("080d11a5")
+	guide = _panel(sheet,Rect2(-353,-304,706,608),Vector2(0.5,0.5))
+	_label(guide,"",Rect2(32,18,640,49),"The magistrate’s guide",GOLD,31,true)
+	_label(guide,"",Rect2(32,73,642,415),GUIDE,BONE,16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_button(guide,"scale",Rect2(32,501,642,37),"")
+	_button(guide,"new",Rect2(32,553,152,36),"New colony")
+	_button(guide,"autumn",Rect2(196,553,236,36),"Return to autumn")
+	_button(guide,"close",Rect2(444,553,230,36),"Back to town")
+	report = _panel(sheet,Rect2(-298,-206,596,412),Vector2(0.5,0.5))
+	_label(report,"",Rect2(28,22,540,40),"The winter account",GOLD,30,true)
+	_label(report,"result",Rect2(28,76,540,36),"",MOSS,21)
+	_label(report,"tally",Rect2(28,123,540,195),"",BONE,19)
+	_button(report,"retry",Rect2(28,347,216,39),"Return to autumn")
+	_button(report,"restart",Rect2(254,347,153,39),"New colony")
+	_button(report,"load_year",Rect2(417,347,151,39),"Load save")
+	new_game = _panel(sheet,Rect2(-237,-112,474,224),Vector2(0.5,0.5))
+	_label(new_game,"",Rect2(24,24,422,42),"Found a new colony?",GOLD,28,true)
+	_label(new_game,"",Rect2(24,78,422,65),"Unsaved progress will be lost. Your manual save will remain available.",BONE).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_button(new_game,"restart_now",Rect2(24,159,206,39),"Start over")
+	_button(new_game,"dismiss",Rect2(244,159,206,39),"Cancel")
+	sheet.hide()
+
+
+func dialog(name: String, autumn: bool) -> void:
+	modal = name
+	sheet.visible = name != ""
+	guide.visible = name == "help"
+	new_game.visible = name == "new"
+	report.visible = name == "report"
+	buttons.autumn.disabled = not autumn
+	buttons.retry.disabled = not autumn
+	buttons.load_year.disabled = not FileAccess.file_exists(Colony.SAVE)
+
+
+func announce(value: String) -> void:
+	announcement = value
+	expire = Time.get_ticks_msec()+2800
+
+
+func hint(value: String, valid := true) -> void:
+	if expire > Time.get_ticks_msec() and value.is_empty():
+		value = announcement
+	message.visible = not value.is_empty()
+	labels.hint.text = value
+	labels.hint.add_theme_color_override("font_color",GOLD if valid else RUST)
+
+
+func update_town(state: Colony, speed: int, tool: String, selected: int, following: int) -> void:
+	labels.name.text = state.rules.name
+	buttons.undo.disabled = state.sites.back().built or state.sites.back().wood > 0 or state.reserved(state.sites.size()-1,"wood",true) > 0
+	labels.date.text = "%s   ·   Day %d of 48" % [state.season(),state.day()]
+	var hour := floori(24.0*(state.tick % Colony.TICKS)/Colony.TICKS)
+	labels.clock.text = "%02d:00     ·     %s" % [hour, "Paused   /   Space to start" if not speed else "Running at %d×" % speed]
+	for key in ["pause","1","3","12"]:
+		buttons[key].set_pressed_no_signal(speed == key.to_int())
+	labels.Builders.text = str(state.free_workers())
+	labels.Drivers.text = "%d / 4" % state.sites[state.index_of("yard")].staff
+	labels.Timber.text = str(state.timber_left())
+	labels.Grain.text = str(state.total("grain","granary"))
+	labels.Flour.text = str(state.total("flour"))
+	labels.Bread.text = str(state.total("bread","forum"))
+	var meals := floori(float(state.total("bread","forum"))/state.rules.households)
+	labels["Food days"].text = str(meals)
+	labels["Food days"].add_theme_color_override("font_color",RUST if meals < 3 else BONE)
+	var missing := PackedStringArray()
+	for kind in ["granary","mill","oven"]:
+		if state.index_of(kind) == -1:
+			missing.append(kind)
+	if not missing.is_empty():
+		labels.goal.text = "Plan by the road · " + ", ".join(missing)
+	elif state.housing() < state.rules.households:
+		labels.goal.text = "House all 12 families. Each courtyard has space for two."
+	elif state.day() <= 18:
+		labels.goal.text = "Keep four harvesters in the field for days 13–18."
+	elif state.day() <= 36:
+		labels.goal.text = "Deliver 12 sacks by day 36. Check carts at the supply yard."
+	else:
+		labels.goal.text = "Feed every family through winter. Watch the forum stores."
+	labels.housing.text = "Households sheltered      %d / 12" % mini(12,state.housing())
+	var seed := mini(int(state.rules.seed),state.total("grain","granary"))
+	labels.seed.text = "Seed held in reserve        %d / 12" % seed
+	labels.levy.text = "Levy due on day 36          %d / 12" % state.delivered
+	buttons.ship.disabled = state.delivered >= state.rules.requisition or state.day() > 36
+	buttons.ship.text = "Suspend shipments" if state.send_grain else "Authorize grain levy"
+	if buttons.ship.disabled:
+		buttons.ship.text = "Levy fulfilled" if state.delivered >= state.rules.requisition else "Deadline passed"
+	labels.note.text = state.logbook.front()
+	for key in TOOLS:
+		buttons[key].set_pressed_no_signal(key == tool)
+		if state.definitions.has(key):
+			var spec: Dictionary = state.definitions[key]
+			buttons[key].tooltip_text = "%s   ·   %d timber\n%s" % [spec.name,spec.wood,spec.description]
+	inspector.visible = selected >= 0
+	if selected >= 0:
+		_inspect(state,selected,following)
+	if state.finished():
+		labels.result.text = "The colony has prospered." if state.succeeded() else "The colony fell short of its charter."
+		labels.tally.text = "Families housed        %d of 12\nMissed suppers         %d\nGrain sent on time     %d of 12\nSeed reserved           %d of 12\nBread left in forum     %d\nHarvest gathered       %d sacks" % [
+			mini(12,state.housing()),state.hungry,state.delivered,seed,state.total("bread","forum"),state.total("harvest")]
+
+
+func _inspect(state: Colony, id: int, following: int) -> void:
+	var site: Dictionary = state.sites[id]
+	var spec: Dictionary = state.definitions[site.kind]
+	labels.site.text = spec.name
+	labels.description.text = spec.description
+	labels.status.text = state.status(id)
+	var stock := PackedStringArray()
+	for item in ["wood","grain","flour","bread"]:
+		if site[item] and (item != "wood" or not site.built or site.kind == "yard"):
+			stock.append("%d %s" % [site[item],item])
+	labels.stock.text = "   ·   ".join(stock)
+	var staffed: bool = spec.has("staff") and site.built
+	labels.staff.visible = staffed
+	buttons.plus.visible = staffed
+	buttons.minus.visible = staffed
+	if staffed:
+		labels.staff.text = "Assigned   %d / %d" % [site.staff,spec.staff]
+	buttons.priority.visible = not site.built
+	buttons.priority.text = "Clear priority" if state.priority == id else "Build first"
+	selected_cart = -1
+	for i in state.carts.size():
+		var job: Dictionary = state.carts[i].job
+		if not job.is_empty() and (site.kind == "yard" or job.source == id or job.to == id):
+			selected_cart = i
+			if following == i:
+				break
+	labels.cargo.text = "No current deliveries"
+	buttons.cart.visible = following >= 0 or selected_cart >= 0
+	buttons.cart.text = "Stop following" if following >= 0 else "Follow cart"
+	if selected_cart >= 0:
+		var cart: Dictionary = state.carts[selected_cart]
+		var job: Dictionary = cart.job
+		var dest: String = state.definitions[state.sites[job.to].kind].name
+		var phase := "Hauling" if job.loaded else "Collecting"
+		if state.blocked(cart):
+			phase = "Road cut · waiting with" if job.loaded else "Road cut · waiting for"
+		labels.cargo.text = "%s %d %s for %s" % [phase,job.amount,job.item,dest]

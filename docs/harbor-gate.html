@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The last sailing · Imperium: Rome</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #292c23;
+    --muted: #666559;
+    --clay: #903b21;
+    --green: #30563e;
+    --line: #d6ceba;
+    --paper: #f8f5ec;
+    --serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    font: 16px/1.42 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    color: var(--ink);
+    background: #ece7db;
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, p, fieldset { margin: 0 }
+  button, select { color: inherit; font: inherit; cursor: pointer }
+  main {
+    max-width: 1190px;
+    margin: clamp(0px, 3vw, 42px) auto;
+    background: var(--paper);
+    box-shadow: 0 8px 40px #382c1314;
+  }
+  header {
+    padding: 32px clamp(24px, 4vw, 54px);
+    background: linear-gradient(90deg, #151e15f5 0%, #172015c9 32%, #1e211606 74%),
+                url('harbor-gate.png') center 13% / cover;
+    color: #fffaf0;
+    min-height: clamp(240px, 23vw, 311px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  header p { text-wrap: pretty; max-width: 428px; font-size: 1.04rem }
+  .kicker {
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    font-size: .72rem;
+    color: #f3d491;
+  }
+  h1, h2, .result { font-family: var(--serif); font-weight: 500 }
+  h1 { font-size: clamp(2.8rem, 5vw, 4.8rem); line-height: 1.05; margin: 13px 0; letter-spacing: -.04em }
+  h2 { font-size: 1.7rem; line-height: 1.1 }
+  .layout { display: grid; grid-template-columns: 31% 1fr }
+  form, section { padding: 28px clamp(20px, 3.3vw, 44px) }
+  form { border-right: 1px solid var(--line); background: #f4efe2 }
+  .formTitle, .row { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+  button {
+    background: transparent;
+    color: var(--clay);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-size: .9rem;
+    border: 0;
+    padding: 6px;
+  }
+  input { margin: 0; cursor: pointer; accent-color: var(--green) }
+  :focus-visible { outline: 3px solid #a85327; outline-offset: 3px }
+  label { display: block; font-weight: 560; font-size: .94rem; cursor: pointer }
+  fieldset { padding: 14px 0 0; margin-top: 20px; border: 0; min-width: 0 }
+  legend, .label, th {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 670;
+    color: var(--muted);
+    padding: 0;
+  }
+  .label { margin: 21px 0 8px }
+  select {
+    background-color: #fffcf4;
+    border: 1px solid #bcb6a4;
+    padding: 9px 10px;
+    font-size: .94rem;
+    width: 100%;
+    border-radius: 4px;
+  }
+  .option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line) }
+  .option input { width: 19px; height: 19px; flex: 0 0 auto }
+  small, .legend { display: block; color: var(--muted); font-size: .84rem; font-weight: 400; margin-top: 4px }
+  .priority { display: flex; align-items: center; gap: 8px; margin-bottom: 9px }
+  .priority input { width: 17px; height: 17px }
+  section { min-width: 0 }
+  .result { color: var(--green); font-size: clamp(1.65rem, 2.6vw, 2.4rem); line-height: 1.14; margin: 9px 0 6px }
+  #reason { font-size: .96rem; min-height: 2.85em; text-wrap: pretty }
+  .short { color: var(--clay) }
+  table { width: 100%; text-align: right; border-collapse: collapse; margin-top: 21px; font-variant-numeric: tabular-nums }
+  thead { border-bottom: 1px solid #a9a38e }
+  th { padding-bottom: 8px; font-size: .68rem }
+  td { padding: 11px 0; border-bottom: 1px solid var(--line); font-size: .95rem }
+  tr > :first-child, tr > :nth-child(2) { text-align: left }
+  tr > :first-child { padding-right: 9px }
+  tr > :nth-child(n+3) { padding-left: 9px }
+  .trips { display: flex; flex-wrap: wrap; gap: 5px }
+  .load { font-size: .82rem; font-weight: 550; display: inline-block; padding: 5px 8px; border-radius: 3px; white-space: nowrap }
+  .bread { color: #714608; background: #f2e5c8 }
+  .water { color: #25576a; background: #dce9e9 }
+  .wine { color: #863337; background: #f0ded8 }
+  .paired { color: #285338; background: #dbe6d4 }
+  .idle { color: var(--muted); background: #eae6dc }
+  .legend { margin-top: 12px }
+  details { border-top: 1px solid var(--line); padding: 16px clamp(20px, 3.3vw, 44px); font-size: .93rem }
+  summary { cursor: pointer; color: var(--green); font-weight: 560 }
+  details p { max-width: 80ch; margin: 10px 0 }
+  @media (max-width: 950px) {
+    main { margin: 0 }
+    .layout { grid-template-columns: 30% 1fr }
+    form, section { padding: 22px 18px }
+    .load { padding: 5px }
+    header { background-image: linear-gradient(90deg, #141c13f5 0%, #141c13bc 46%, #141c1310 100%), url('harbor-gate.png') }
+  }
+  @media (max-width: 740px) {
+    .layout { display: block }
+    form { border-right: 0; border-bottom: 1px solid var(--line) }
+    header { padding: 26px 18px; background-position: 58% 20%; background-image: linear-gradient(90deg, #151e15eb, #151e1585), url('harbor-gate.png') }
+    header p { font-size: .97rem; max-width: 350px }
+    .option { padding: 11px 0 }
+    .priority { display: inline-flex; margin: 0 12px 0 0 }
+    #reason { min-height: auto }
+    .trips { flex-direction: column; align-items: flex-start; gap: 2px }
+    .load { padding: 2px 4px; font-size: .76rem }
+    td { font-size: .88rem }
+    th { font-size: .59rem; letter-spacing: .02em }
+    tr > :nth-child(n+3) { padding-left: 3px }
+    tr > :first-child { padding-right: 4px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker">Imperium: Rome &nbsp; / &nbsp; Harbor Gate</div>
+    <h1>The last sailing</h1>
+    <p>Feed 12 households through four dry days. Get 12 jars of wine aboard by dusk on day three. Your only cart can make three trips a day.</p>
+  </header>
+  <div class="layout">
+    <form id="orders">
+      <div class="formTitle">
+        <h2>Orders</h2>
+        <button type="button" id="restore-orders">Reset</button>
+      </div>
+      <label class="label" for="reserve">Water stored before the drought</label>
+      <select id="reserve">
+        <option value="24">24 rations · existing tank</option>
+        <option value="32">32 rations · extra storage</option>
+        <option value="48">48 rations · full reserve</option>
+      </select>
+      <label class="option">
+        <span>Staff the quay<small>One wine cart per day can bring water back.</small></span>
+        <input type="checkbox" id="crew" checked>
+      </label>
+      <label class="option">
+        <span>Close the gate on day 2<small>Block access to the spring and the ship for repairs.</small></span>
+        <input type="checkbox" id="gate" checked>
+      </label>
+      <fieldset>
+        <legend>After drinking water, prioritize</legend>
+        <label class="priority"><input type="radio" name="policy" value="meals" checked>Feeding families</label>
+        <label class="priority"><input type="radio" name="policy" value="trade" id="trade">Filling the ship</label>
+      </fieldset>
+    </form>
+    <section aria-labelledby="report">
+      <div class="row">
+        <h2 id="report">Dispatch ledger</h2>
+        <span id="shipped"></span>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <p class="result" id="outcome"></p>
+        <p id="reason"></p>
+      </div>
+      <table aria-label="Cart trips, food and water left after supper, and total jars shipped">
+        <thead><tr><th>Day</th><th>Cart trips</th><th>Bread</th><th>Water</th><th>Aboard</th></tr></thead>
+        <tbody id="days"></tbody>
+      </table>
+      <p class="legend">Start with 12 bread rations. Each supper uses 12 bread and 12 water. The ledger shows what’s left at dusk. Negative numbers show that day’s shortfall.</p>
+    </section>
+  </div>
+  <details>
+    <summary>How much can one cart carry?</summary>
+    <p>The hill starts with 12 bread rations and the chosen water reserve. Each household needs one of each at dusk. The oven sits inside the gate. The spring and ship are outside.</p>
+    <p>One round trip moves four bread rations, eight water rations or four jars of wine. A dock worker can stage eight water rations for the return leg of one wine trip each day. Wine leaves at the end of day three.</p>
+    <p>This planning exercise compares every feasible mix of trips. It assumes goods are ready, trips take equal time and extra storage was filled before the drought. In the colony, staffing the quay and building tanks consume labor and materials.</p>
+  </details>
+</main>
+<script>
+const orders = document.getElementById('orders');
+const reserve = document.getElementById('reserve');
+const crew = document.getElementById('crew');
+const gate = document.getElementById('gate');
+const trade = document.getElementById('trade');
+
+const trips = {
+  bread: 'Bread',
+  water: 'Water',
+  wine: 'Wine',
+  paired: 'Wine + water',
+  idle: 'Idle'
+};
+
+// Only the mix matters because arrivals precede the evening draw.
+function dayPlans(day, staffed, closed) {
+  const open = !(closed && day === 2);
+  const canShip = open && day <= 3;
+  const plans = [];
+  for (let paired = 0; paired <= (canShip && staffed ? 1 : 0); paired++) {
+    for (let wine = 0; wine <= (canShip ? 3 - paired : 0); wine++) {
+      const available = 3 - paired - wine;
+      for (let water = 0; water <= (open ? available : 0); water++) {
+        for (let bread = 0; bread <= available - water; bread++) {
+          plans.push({bread, water, wine, paired, idle: available - water - bread});
+        }
+      }
+    }
+  }
+  return plans;
+}
+
+function advance(state, plan) {
+  const bread = state.bread + 4 * plan.bread - 12;
+  const water = state.water + 8 * (plan.water + plan.paired) - 12;
+  const shipped = state.shipped + 4 * (plan.wine + plan.paired);
+  return {
+    bread: Math.max(0, bread),
+    water: Math.max(0, water),
+    shipped,
+    missedBread: state.missedBread + Math.max(0, -bread),
+    missedWater: state.missedWater + Math.max(0, -water),
+    days: [...state.days, {plan, bread, water, shipped}]
+  };
+}
+
+function bestSchedule(startWater, staffed, closed, shipFirst) {
+  let states = [{bread: 12, water: startWater, shipped: 0, missedBread: 0, missedWater: 0, days: []}];
+  for (let day = 1; day <= 4; day++) {
+    const plans = dayPlans(day, staffed, closed);
+    const reachable = new Map();
+    for (const state of states) {
+      for (const plan of plans) {
+        const next = advance(state, plan);
+        if (next.shipped > 12) continue;
+        const key = [next.bread, next.water, next.shipped, next.missedBread, next.missedWater].join(',');
+        if (!reachable.has(key)) reachable.set(key, next);
+      }
+    }
+    states = [...reachable.values()];
+  }
+  states.sort((a, b) => {
+    const meals = a.missedBread - b.missedBread;
+    const cargo = b.shipped - a.shipped;
+    const priority = shipFirst ? cargo || meals : meals || cargo;
+    return a.missedWater - b.missedWater || priority || a.bread + a.water - b.bread - b.water;
+  });
+  return states[0];
+}
+
+function showPlan() {
+  const startWater = Number(reserve.value);
+  const result = bestSchedule(startWater, crew.checked, gate.checked, trade.checked);
+  const outcome = document.getElementById('outcome');
+  const reason = document.getElementById('reason');
+  const ledger = document.getElementById('days');
+  document.getElementById('shipped').textContent = result.shipped + ' of 12 jars shipped';
+  const missing = 12 - result.shipped;
+  outcome.classList.toggle('short', Boolean(result.missedBread || missing));
+  if (result.missedBread) {
+    outcome.textContent = result.missedBread + ' meals missed';
+    reason.textContent = 'Water and wine take priority. The cart needs ' +
+      extraTrips(result.missedBread) + ' to bring enough bread to the hill.';
+  } else if (missing) {
+    outcome.textContent = 'Everyone eats. ' + missing + ' jars stay ashore.';
+    reason.textContent = 'The cart needs ' + extraTrips(missing) +
+      ' to fill the ship. ' + (crew.checked ? 'Store more water before the gate closes.' :
+      'Try staffing the quay to carry water on the return trip.');
+  } else {
+    outcome.textContent = 'Everyone eats. The ship sails full.';
+    const paired = result.days.reduce((total, day) => total + day.plan.paired, 0);
+    reason.textContent = paired ? 'The dock crew saves ' + paired +
+      ' trips by sending water back uphill with the wine cart.' :
+      'The cisterns hold all four days of drinking water, leaving three trips for wine.';
+  }
+  ledger.replaceChildren();
+  result.days.forEach(({plan, bread, water, shipped}, index) => {
+    const row = ledger.insertRow();
+    const label = row.insertCell();
+    label.textContent = index + 1;
+    if (gate.checked && index === 1) {
+      const closure = document.createElement('small');
+      closure.textContent = 'Closed';
+      label.append(closure);
+    }
+    const loads = document.createElement('div');
+    loads.className = 'trips';
+    row.insertCell().append(loads);
+    for (const [type, name] of Object.entries(trips)) {
+      for (let count = 0; count < plan[type]; count++) {
+        const load = document.createElement('span');
+        load.className = 'load ' + type;
+        load.textContent = name;
+        loads.append(load);
+      }
+    }
+    for (const value of [bread, water, shipped]) {
+      const cell = row.insertCell();
+      cell.textContent = value;
+      if (value < 0) cell.className = 'short';
+    }
+  });
+}
+
+function extraTrips(units) {
+  const tripsNeeded = units / 4;
+  return tripsNeeded === 1 ? 'one more trip' : tripsNeeded + ' more trips';
+}
+
+orders.addEventListener('change', showPlan);
+document.getElementById('restore-orders').addEventListener('click', () => {
+  orders.reset();
+  showPlan();
+});
+showPlan();
+</script>
+</body>
+</html>

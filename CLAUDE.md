@@ -8,10 +8,10 @@ change as any rule it describes.
 - `src/sim/` is pure rules: no `Node`, no rendering, no input, no autoloads.
   It must run headless. `src/ui/` reads state and sends commands, and never
   changes state directly.
-- All campaign state lives in `GameState` and must round-trip through
-  `to_dict()` / `from_dict()`.
-- Content (units, buildings, trees, great people, deities, events) goes in
-  `data/`, not in code.
+- Colony state lives in `src/sim/colony.gd` and must round-trip through
+  `to_dict()` / `from_dict()`. Keep saves separate from the legacy campaign.
+- Colony buildings, founding stock and initial survey live in `data/colony.json`.
+- Include new game dependencies in the macOS resource list in `export_presets.cfg`.
 - Randomness in rules uses a seeded generator stored in the state.
 - Use `preload` with a const for cross-script references in `src/sim/` and
   `tests/`, not `class_name`, so scripts load without an import step.
@@ -24,10 +24,11 @@ change as any rule it describes.
 ```sh
 godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd
+godot --headless --path . --script res://tests/colony_playthrough.gd
 ```
 
 ## Content boundaries
 
-Mechanics and ideas from Civilization VI, Total War: Rome II and Divide et
-Impera are fine. Do not add art, audio, map files or data tables taken from
-them. All art is generated in code for this project.
+Manor Lords is the reference for colony mechanics. Use original code, art,
+audio, maps, interface, and balancing data. Colony art can use original
+modeled assets and materials alongside procedural meshes.
