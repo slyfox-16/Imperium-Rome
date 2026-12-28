@@ -69,6 +69,9 @@ func rebuild(roads: Array, sites: Array, definitions: Dictionary) -> void:
 			return start.distance_squared_to(graph.get_point_position(a)) < start.distance_squared_to(graph.get_point_position(b)))
 		for i in range(1, along.size()):
 			graph.connect_points(along[i - 1], along[i])
+	for i in entrances:
+		if sites[i].kind == "arch" and sites[i].get("closed",false):
+			graph.set_point_disabled(entrances[i],true)
 
 
 func route(from: int, to: int) -> Array:

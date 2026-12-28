@@ -53,6 +53,11 @@ func _play() -> void:
 	await process_frame
 	_check(game.state.tick == 0,"paused at launch")
 	_check(game.state.ready_to_found(),"empty coastline")
+	_button("charter")
+	await process_frame
+	_check(game.hud.council.visible,"founding charter")
+	await _capture("charter")
+	game._leave_council("close|")
 	_button("Frontier")
 	_click(_world(0,0))
 	_check(game.stake == Vector2.ZERO,"mark camp")
@@ -61,6 +66,25 @@ func _play() -> void:
 	await process_frame
 	_check(game.state.level == "Frontier" and game.state.sites.size() == 2,"camp and road exit only")
 	await _capture("encampment")
+	_button("council")
+	await process_frame
+	await process_frame
+	var desk := game.hud.council
+	_check(desk.visible and desk.page=="Overview","open council")
+	await _capture("overview")
+	_click(desk.menu.get_child(1).get_global_rect().get_center())
+	await process_frame
+	await process_frame
+	_check(desk.page=="Build","building catalog")
+	await _capture("build")
+	var catalog := desk.body.get_child(-1)
+	_click(catalog.get_child(0).get_child(0).get_global_rect().get_center())
+	_check(game.tool=="market" and game.hud.modal=="","market tool")
+	_click(_world(27,1))
+	_check(game.state.index_of("market")==2,"market placement")
+	_button("undo")
+	_check(game.state.sites.size()==2,"undo market")
+	_click(_world(0,0),MOUSE_BUTTON_RIGHT)
 	_button("map")
 	await process_frame
 	await process_frame
@@ -131,6 +155,21 @@ func _play() -> void:
 		game.state.step()
 	game._update_hud()
 	await _capture("summer")
+	_button("council")
+	var paused := game.state.tick
+	for tab in desk.TABS:
+		desk.open(game.state,tab)
+		await process_frame
+		_check(desk.page==tab,"visit "+tab)
+		if tab in ["Households","Supplies","Province","Defense","Government"]:
+			await _capture(tab.to_lower())
+	for i in game.state.sites.size():
+		desk.open(game.state,"Site",i)
+		await process_frame
+		if i==game.state.index_of("farm"):
+			await _capture("farm")
+	game._leave_council("close|")
+	_check(game.state.tick==paused,"council is paused")
 	while game.state.tick < Colony.YEAR*Colony.TICKS-1:
 		game.state.step()
 	game._command("1")
@@ -153,5 +192,32 @@ func _play() -> void:
 	_button("new")
 	_button("restart_now")
 	_check(game.state.ready_to_found() and game.hud.modal == "","start over")
+	game.state.found(Vector2.ZERO,"Settler")
+	var display := game.state
+	display.rules.households = 60
+	var n := 0
+	for key in display.civic.book.buildings:
+		if n%8==0:
+			display.build_road(Vector2(-110,30+n*3),Vector2(110,30+n*3))
+		var lot := display._site(key,Vector2((n%8-4)*20,38+floori(n/8.0)*24))
+		lot.built = true
+		lot.staff = 1 if display.definitions[key].has("staff") else 0
+		display.sites.append(lot)
+		n += 1
+	display._rebuild()
+	for j in 2*Colony.TICKS:
+		display.step()
+	game._home()
+	game._update_hud()
+	display.civic.command(display,"muster","Spears")
+	game.focus = Vector2(0,63)
+	game.zoom = 93
+	await process_frame
+	await _capture("streets")
+	game._command("council")
+	for i in range(2,display.sites.size()):
+		desk.open(display,"Site",i)
+		await process_frame
+	game._leave_council("close|")
 	print("Colony playthrough failures: ",problems)
 	quit(1 if problems else 0)

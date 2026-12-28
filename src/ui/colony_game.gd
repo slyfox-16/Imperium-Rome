@@ -4,7 +4,7 @@ const Colony := preload("res://src/sim/colony.gd")
 const Roads := preload("res://src/sim/roads.gd")
 const Landscape := preload("res://src/ui/colony_view.gd")
 const Dashboard := preload("res://src/ui/colony_hud.gd")
-const AUTUMN := "user://frontier-autumn.json"
+const AUTUMN := "user://civitas-autumn.json"
 const HOME := Vector2(1,2)
 const DEFAULT_ANGLE := 0.57
 const DEFAULT_ZOOM := 39.0
@@ -28,6 +28,7 @@ var start := Vector2.INF
 var site_names := false
 var last_cursor := Vector2.INF
 var benchmarking := false
+var visiting := false
 
 
 func _ready() -> void:
@@ -35,6 +36,7 @@ func _ready() -> void:
 	add_child(camera)
 	add_child(hud)
 	hud.command.connect(_command)
+	hud.council.leave.connect(_leave_council)
 	camera.fov = 48.0
 	camera.near = 0.22
 	camera.far = 1380
@@ -49,8 +51,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_take_screenshot(arg.trim_prefix("--screenshot="))
-		if arg == "--benchmark-colony":
-			_benchmark()
+		if arg in ["--benchmark-colony","--benchmark-civitas"]:
+			_benchmark(arg=="--benchmark-civitas")
 
 
 func _quality() -> void:
@@ -62,6 +64,11 @@ func _quality() -> void:
 
 
 func _update_camera() -> void:
+	if visiting:
+		camera.position = Landscape.ground(focus)+Vector3.UP*1.8
+		camera.rotation = Vector3(-0.075,angle,0)
+		view.sight_range(12)
+		return
 	var pitch := deg_to_rad(13 + 49*smoothstep(14,104,zoom) + 20*smoothstep(132,342,zoom))
 	var center := Landscape.ground(focus)
 	camera.position = center + Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,angle)*zoom
@@ -117,6 +124,7 @@ func _load_game(next: Colony) -> void:
 
 
 func _home() -> void:
+	visiting = false
 	focus = HOME
 	angle = DEFAULT_ANGLE
 	zoom = DEFAULT_ZOOM
@@ -130,6 +138,7 @@ func _home() -> void:
 
 
 func _region() -> void:
+	visiting = false
 	focus = Vector2(0,117)
 	angle = 0
 	zoom = 410
@@ -160,12 +169,42 @@ func _before_founding(action: String) -> void:
 	_update_hud()
 
 
+func _leave_council(message: String) -> void:
+	var parts := message.split("|")
+	_dialog("")
+	match parts[0]:
+		"build":
+			_select(-1)
+			_command(parts[1])
+		"locate":
+			_home()
+			_select(int(parts[1]))
+			focus = Roads.point(state.sites[selected].pos)
+			zoom = 55
+		"survey":
+			_select(-1)
+			var destination: Vector2 = Roads.point(state.civic.d.districts[int(parts[1])].pos)
+			var issue := state.explore(destination)
+			hud.announce(issue if issue else "Survey dispatched. Run the clock for the return trip.")
+		"visit": _command("visit")
+		"successor": _dialog("new")
+	view.refresh(state)
+	_update_hud()
+
+
 func _command(action: String) -> void:
+	if benchmarking:
+		return
+	if action in ["council","manage","charter"]:
+		_dialog("council")
+		hud.council.open(state,"Charter" if state.ready_to_found() else ("Site" if action=="manage" and selected>=0 else "Overview"),selected)
+		return
 	var warning := ""
 	if state.ready_to_found():
 		_before_founding(action)
 		return
-	if action in Dashboard.TOOLS or action in Dashboard.INDUSTRY or action in Colony.WORKS:
+	if action in Dashboard.TOOLS or action in Dashboard.INDUSTRY or action in Colony.WORKS or state.civic.book.buildings.has(action) or action in ["frontage","canal"]:
+		visiting = false
 		if action in Colony.WORKS and state.project_error(action) != "":
 			_select(-1)
 			_update_hud()
@@ -184,7 +223,15 @@ func _command(action: String) -> void:
 				angle = 0.14
 	else:
 		match action:
-			"cancel": _select(-1)
+			"visit":
+				visiting = not visiting
+				_select(-1)
+				zoom = 34
+				if visiting:
+					hud.announce("Street view    ·    WASD to walk    /    Q and E to turn    /    V to return")
+			"cancel":
+				visiting = false
+				_select(-1)
 			"pause": _time(0)
 			"toggle": _time(0 if speed else resume_speed)
 			"1","3","12": _time(action.to_int())
@@ -212,7 +259,12 @@ func _command(action: String) -> void:
 			"load","load_year": _load_game(Colony.restore())
 			"autumn","retry": _load_game(Colony.restore(AUTUMN))
 			"restart","new": _dialog("new")
-			"restart_now": _load_game(Colony.new(true))
+			"restart_now":
+				var next := Colony.new(true)
+				next.civic.d.campaign = state.civic.d.campaign
+				next.civic.d.wealth += 5*int(next.civic.d.campaign)
+				next.civic.d.knowledge += 2*int(next.civic.d.campaign)
+				_load_game(next)
 			"spring":
 				state.next_spring()
 				_select(-1)
@@ -239,11 +291,18 @@ func _update_hud() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or event.meta_pressed:
 		return
+	var shortcut: bool = event.keycode==KEY_C or OS.get_keycode_string(event.keycode)==state.civic.d.shortcut
 	if hud.modal != "":
-		if event.keycode == KEY_ESCAPE:
+		if hud.modal=="council" and (event.keycode==KEY_ESCAPE or shortcut):
+			_leave_council("close|")
+		elif event.keycode == KEY_ESCAPE:
 			_command("close")
 		return
+	if shortcut:
+		_command("manage" if selected>=0 else "council")
+		return
 	match event.keycode:
+		KEY_V: _command("visit")
 		KEY_SPACE: _command("toggle")
 		KEY_1: _command("1")
 		KEY_3: _command("3")
@@ -264,7 +323,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if hud.modal != "":
+	if benchmarking or hud.modal != "":
 		return
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		_pan(-event.relative*zoom*0.0015)
@@ -297,6 +356,8 @@ func _pick(screen: Vector2) -> int:
 	var result := -1
 	for i in state.sites.size():
 		var site: Dictionary = state.sites[i]
+		if site.kind=="ruin":
+			continue
 		var r: float = state.definitions[site.kind].radius * 0.86
 		var height := 4.3
 		match site.kind:
@@ -348,6 +409,13 @@ func _click(screen: Vector2) -> void:
 				_select(-1)
 				_home()
 				hud.announce("Surveyors dispatched. Run the clock to complete the trip.")
+		"frontage","canal":
+			if not start.is_finite():
+				start = p.round()
+			else:
+				result = state.frontage(start,p.round(),true) if tool=="frontage" else state.dig(start,p.round())
+				if result=="":
+					_select(-1)
 		"road":
 			if not start.is_finite():
 				if Colony.inside(state.snap(p),0):
@@ -393,6 +461,17 @@ func _preview() -> void:
 			radius = 8
 			hint = "Survey within 92 m   ·   Costs one household for 1–3 days"
 			error = state.scout_error(p)
+		"frontage":
+			radius = 6.0
+			hint = "Click the first house center beside a road."
+			if start.is_finite():
+				error = state.frontage(start,p)
+				hint = "Click to plan %d courtyards" % [1+floori(start.distance_to(p)/13.5)]
+		"canal":
+			hint = "Start near a reservoir. Roads crossing the channel gain bridges."
+			if start.is_finite():
+				error = state.canal_error(start,p)
+				hint = "Dig for one tool and %d planks" % ceili(start.distance_to(p)/40.0)
 		"road":
 			if not start.is_finite():
 				hint = "Choose a start point. Snap to an existing road to connect it."
@@ -413,6 +492,9 @@ func _preview() -> void:
 			var spec: Dictionary = state.definitions[tool]
 			radius = spec.radius
 			hint = "%s   ·   %d timber   ·   Click to place   ·   Esc to finish" % [spec.name,spec.wood]
+			if tool in ["farm","well","grove","pit","forester"]:
+				var soil := state.civic.terrain(p)
+				hint = "%s    /    %d wood    /    sand %d%%    /    woods %d%%    /    %s" % [spec.name,spec.wood,soil.sand,soil.wood,"wet" if soil.wet else "dry"]
 			error = state.plan_error(tool,p)
 	view.show_plan(p,radius,from,error == "",tool == "survey")
 	hud.hint(("" if hud.map_open else hint) if error == "" else error,error == "")
@@ -424,7 +506,7 @@ func _process(delta: float) -> void:
 	var move := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	move += Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
 		int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
-	_pan(move*delta*zoom*0.6)
+	_pan(move*delta*(5.0 if visiting else zoom*0.6))
 	angle += (int(Input.is_key_pressed(KEY_E))-int(Input.is_key_pressed(KEY_Q))) * delta * 1.6
 	fraction += delta*speed*Colony.TICKS/60.0
 	var before := state.tick
@@ -470,7 +552,39 @@ func _take_screenshot(path: String) -> void:
 	get_tree().quit()
 
 
-func _benchmark() -> void:
+func _benchmark_districts() -> void:
+	# A reproducible rendering and service-load fixture, outside player saves.
+	state.rules.households = 200
+	state.sites[0].bread = 4000
+	var catalog: Array = state.civic.book.buildings.keys()
+	catalog.erase("salina")
+	for x in [-174,174]:
+		state.roads.append([[x,54],[x,254]])
+	state.roads.append([[10,46],[10,254]])
+	for row in 9:
+		var y := 54+row*25
+		state.roads.append([[-174,y],[174,y]])
+		for col in 16:
+			var n := row*16+col
+			if n>=136:
+				break
+			var kind: String = catalog[n/3] if n%3==0 and n/3<catalog.size() else "house"
+			if col==7:
+				kind = "granary"
+			var site := state._site(kind,Vector2(-135+19*col,y+10))
+			if kind=="granary":
+				site.bread = 1500
+			site.built = true
+			site.staff = 1 if state.definitions[kind].has("staff") else 0
+			site.wood = int(state.definitions[kind].wood)
+			state.earned_timber += int(site.wood)
+			state.sites.append(site)
+	state._rebuild()
+	for i in Colony.TICKS:
+		state.step()
+
+
+func _benchmark(large := false) -> void:
 	# Start in summer with active milling and deliveries. Never touch a player save.
 	benchmarking = true
 	state.found(Vector2.ZERO,"Magistrate")
@@ -482,6 +596,8 @@ func _benchmark() -> void:
 	state.toggle_shipping()
 	for i in 14*Colony.TICKS:
 		state.step()
+	if large:
+		_benchmark_districts()
 	_time(3)
 	_update_hud()
 	for i in 90:
@@ -490,18 +606,20 @@ func _benchmark() -> void:
 	var began := Time.get_ticks_usec()
 	var previous := began
 	var start_tick := state.tick
+	print("Start at ",state.tick," speed ",speed," modal ",hud.modal," missed ",state.shortage)
 	const FRAMES := 3600
 	for i in FRAMES:
 		var travel := TAU*i/900.0
 		angle = DEFAULT_ANGLE+0.54*sin(travel)
 		zoom = 76.0-54.0*cos(travel) + 235*pow(maxf(0.0,-cos(travel)),6.0)
-		focus = HOME+Vector2(26*sin(travel),36*sin(travel*2))
+		focus = (Vector2(0,124) if large else HOME)+Vector2(26*sin(travel),36*sin(travel*2))
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		times.append((now-previous)*0.001)
 		previous = now
 	times.sort()
 	var seconds := (previous-began)*0.000001
+	print("Households ",state.rules.households," / sites ",state.sites.size()," / max ms ",times[-1]," / speed ",speed," / missed ",state.shortage)
 	print("Colony benchmark: viewport ",get_viewport().get_texture().get_size()," scale ",get_viewport().scaling_3d_scale)
 	print("%d frames, %.1f fps, median %.2f ms, p95 %.2f ms. Sim ticks %d in %.2f seconds." % [
 		FRAMES,FRAMES/seconds,times[FRAMES/2],times[ceili(FRAMES*0.95)-1],state.tick-start_tick,seconds])

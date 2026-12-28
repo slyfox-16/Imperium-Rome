@@ -5,6 +5,13 @@ families need homes and supper. Rome expects grain by the end of autumn.
 Run the town in pausable real time across successive years. Each levy earns
 a charter to invest in a trading harbor, smiths’ guild or civic forum.
 
+Press **C** to set your founding terms or open the Council. Pick a mandate,
+develop the streets, negotiate with neighboring districts and decide which
+families can leave the harvest to defend the town. A promoted house can be
+a permanent workshop. A supplied street can become a district of villas.
+
+[Play the twelve research cases and check feature coverage](docs/civitas.md)
+
 ![Choosing the site of Portus Aureus in the Mac build](docs/coast.png)
 
 ## Play on Apple Silicon
@@ -52,10 +59,17 @@ near the sandy northern shore for fishing or settle inland for shorter ore route
 
 ## Beyond the levy
 
+**Council → Build** adds 37 plans to the original toolbar. Staff a macellum
+near the yard and a well near your first street. Select a house and open
+**Manage site** to inspect food groups and missing services after dusk.
+Use **Supplies** to choose an item, then set its trade policy. **Overview**
+shows the current mandate, additional requests from Rome and approaching raids.
+Completing your mandate lets you keep playing or found a successor town.
+
 Press **M** to inspect the region. Use **Survey** to send a free household
 to a question mark. Outcrops inside the marked radius become identified when
 the party returns. Extend roads to the new sites. A quarry cuts stone and a
-mine extracts one of copper, tin or gold. A smith combines one copper and
+mine extracts copper, tin, gold or iron ore. A smith combines one copper and
 one tin into a bronze tool. Carts carry stone, tools and gold to the yard.
 
 | Public work | Requirements in addition to a charter | Benefit |
@@ -76,6 +90,7 @@ A day takes a minute at 1×. At 12× a full year takes four minutes of running t
 | Cancel tool or selection | Right click or Esc |
 | Inspect region / show site and deposit names | M / L |
 | Undo the most recent unsupplied plan | U |
+| Council or selected site / walk at street level | C / V |
 | Pause or resume / choose speed | Space / 1, 3 or on-screen 12× |
 | Move | WASD, arrow keys, middle drag or two-finger scroll |
 | Orbit / zoom | Q and E / wheel or pinch |
@@ -85,10 +100,9 @@ A day takes a minute at 1×. At 12× a full year takes four minutes of running t
 
 The Guide also offers restart, the latest autumn checkpoint and 3D resolution
 limits of 1280 × 720, 1600 × 900 and 1920 × 1080. The default is 1600 × 900.
-Text scales separately. Saves use `user://frontier.json` and
-`user://frontier-autumn.json`. A new autumn replaces the previous checkpoint.
-Load falls back to the original `user://colony.json` when no new manual save
-exists. The old build keeps its own manual save and checkpoint.
+Text scales separately. Saves use `user://civitas.json` and
+`user://civitas-autumn.json`. A new autumn replaces the previous checkpoint.
+Load falls back to `user://frontier.json`, then `user://colony.json`. The old build keeps its own manual save and checkpoint.
 
 ## Tests and measurement
 
@@ -112,9 +126,12 @@ For a repeatable Metal run, unpack the export into `build/` and use
 The benchmark starts in summer with eleven new lots, 12 households and 3×
 simulation. It warms up for 90 frames, moves the camera between street and
 regional views for 3,600 frames, prints frame times and simulation ticks, then quits.
+Replace `--benchmark-colony` with `--benchmark-civitas` to run a synthetic
+200-household district with 149 sites and the same camera sweep at 3×.
 
 ## Project map
 
+- [Council data and recipes](data/civitas.json), [commands](src/sim/civitas.gd), [district services](src/sim/districts.gd), [production](src/sim/colony_supply.gd), [province](src/sim/province.gd) and [Council UI](src/ui/council.gd)
 - [Rules and building data](data/colony.json), [simulation](src/sim/colony.gd) and [road routing](src/sim/roads.gd)
 - [Game controls](src/ui/colony_game.gd), [dashboard](src/ui/colony_hud.gd), [landscape](src/ui/colony_view.gd) and [architectural kit](src/ui/roman_kit.gd)
 - [Design and longer-term scope](docs/design.md), [concept art](docs/harbor-gate.png) and [research notes](docs/field-notes.md)

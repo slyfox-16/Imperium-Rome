@@ -38,9 +38,21 @@ to the yard. A timber crew supplies renewable construction wood.
 
 Timely deliveries unlock one civic charter per year. The harbor and guild
 can be built in either order. They unlock the civic forum and a larger town.
-The game continues after this milestone. The following sections describe
-the broader design. Named families, water distribution, armed conflict and
-a full maritime trade simulation remain future work.
+The game continues after this milestone. The [Civitas guide](civitas.md)
+maps the 294 research entries to the 0.5 build, including its limits.
+
+The Council links named households to addresses, work, meals and service
+coverage. At dawn the colony allocates labor, water and draft animals. During
+the day carts reserve and move goods, crews build and the harvest progresses.
+At dusk field crews thresh sheaves, workshops draw nearby unreserved inputs,
+merchants and porter teams move stock, services visit homes and families eat.
+Disease, incidents, raids, accounts and mandate progress follow supper.
+The clock pauses in Council. Site service reports describe the last round.
+
+The government can sponsor families, tax covered houses and fund supply lines
+to four districts. Water and combat use a network and a scheduled strength
+calculation respectively. Maritime routes share ships with expeditions and
+escorts. The remaining sections include broader design goals beyond this build.
 
 ## Founding the colony
 
@@ -507,9 +519,9 @@ and contracts, then match new jobs. A dusk delivery counts for that day's
 meal. Reserve outputs before starting a recipe. A completed batch can never
 overflow a store or spend its inputs twice.
 
-New saves use format `colony-2` in `user://frontier.json`. A second file
-at `user://frontier-autumn.json` stores the latest day 25 checkpoint.
-The loader also understands `colony-1` and credits an already delivered levy.
+New saves use format `colony-3` in `user://civitas.json`. A second file
+at `user://civitas-autumn.json` stores the latest day 25 checkpoint.
+The loader migrates `colony-2` and `colony-1` manual saves and credits an already delivered levy.
 Persist the clock, seed and random state, IDs, road edits, stocks, reservations,
 jobs, route progress, deadlines, household histories and pending decisions.
 Rebuild caches after load. Validate a temporary save before replacing the
@@ -523,12 +535,21 @@ Target a MacBook Pro with M4 Pro and 24 GB unified memory. The project uses
 Godot 4.8, GDScript and a native arm64 macOS export.
 [Engine configuration](../project.godot) · [Export preset](../export_presets.cfg)
 
+The 0.5 arm64 export ran the synthetic `--benchmark-civitas` scenario on
+an M4 Pro using Metal at 1600 × 900, with V-Sync disabled. A 200-household
+district with 149 sites advanced 120 simulation ticks at 3× in 25.11 seconds.
+Across 3,600 measured frames the mean was 143.4 FPS. Median frame time was
+6.90 ms, the 95th percentile was 7.56 ms and the slowest frame took 28.24 ms.
+macOS reported a peak footprint of 1.13 GB. The run covers a camera sweep
+and a day change. Large road edits, long sessions and different display
+resolutions need separate measurements.
+
 The 0.4 arm64 export ran on an M4 Pro at 1600 × 900 on Metal.
 With 12 households at 3×, the [camera benchmark](../README.md#tests-and-measurement)
 averaged 118.4 FPS over 3,600 frames after warm-up. The median frame took
 8.34 ms and the 95th percentile took 9.46 ms. The simulation advanced 146
 ticks in 30.40 seconds. macOS reported a peak process footprint of 1.01 GB.
-This measures the current summer scene. It excludes startup and does not
+This measures the 0.4 summer scene. It excludes startup and does not
 establish performance at the larger population target below.
 
 - Aim for 60 FPS at 1600 × 900 internal 3D resolution with 200 households at
