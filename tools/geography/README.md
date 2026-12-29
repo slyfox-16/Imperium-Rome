@@ -1,4 +1,6 @@
-# Map builder
+# Archived 4X map builder
+
+The colony uses its own coastal map. This tool only affects the older campaign.
 
 Builds `data/maps/mediterranean.json`, the campaign map, from open geographic
 data. The game does not need this tool to run. Use it only to change the map.

@@ -16,6 +16,7 @@ vec3 sample_tile(sampler2D atlas, vec2 coords, float index) {
 	return textureGrad(atlas, (cell + inside) * 0.5, dFdx(coords)*0.488, dFdy(coords)*0.488).rgb;
 }
 
+uniform float region_kind = 0.0;
 void fragment() {
 	float material = round(UV2.x);
 	vec3 tint = pow(COLOR.rgb, vec3(2.2));
@@ -40,9 +41,16 @@ void fragment() {
 		tint *= mix(grass, straw, blend) * (0.46 + 0.98*variation + 0.97*meadow);
 		float grove = sin(world.x*0.061)+sin(world.z*0.076)+cos((world.z-world.x)*0.04);
 		tint *= mix(vec3(1.08,1.05,0.95),vec3(0.53,0.75,0.64),smoothstep(-0.5,2.0,grove));
+		float drainage = smoothstep(0.72,0.96,sin(world.x*0.035+world.z*0.021+meadow*4.0));
+		tint *= mix(vec3(1.0),vec3(0.62,0.81,0.59),drainage*(region_kind==1.0?0.79:0.25));
+		if (region_kind==2.0) {
+			tint = mix(tint,sample_tile(land,ground*0.36,1.0)*vec3(0.77,0.68,0.46),0.33);
+		}
 		float beach = smoothstep(22.0,40.0,-world.z+variation*5.0);
 		vec3 sand = sample_tile(land,ground*0.68,1.0)*vec3(1.05,1.06,0.98);
 		tint = mix(tint,sand*(1.0-0.44*smoothstep(0.0,0.92,-world.y)),beach);
+		float wet_sand = smoothstep(0.22,0.79,-world.y+0.16*variation);
+		tint *= mix(vec3(1.0),vec3(0.54,0.61,0.64),wet_sand);
 		if (world.y > 3.0) {
 			// Break up distant ridges with exposed rock and scrub.
 			vec3 rock = sample_tile(buildings, world.xz*0.054, 2.0);
@@ -53,6 +61,8 @@ void fragment() {
 		float dust = sample_tile(land,world.xz * 0.4,0.0).r;
 		if (track > 0.389 + dust*0.18) { discard; }
 		tint = sample_tile(land,world.xz*0.32,1.0);
+		float rut = 1.0-smoothstep(0.01,0.064,abs(track-0.24));
+		tint *= (1.0-0.24*rut);
 		tint *= (1.0 - smoothstep(0.31,0.5,track)*0.47) * (0.68 + dust*0.75);
 	}
 	ALBEDO = tint;

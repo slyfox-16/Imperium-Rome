@@ -26,7 +26,13 @@ func matches_schema(saved: Dictionary, defaults: Dictionary) -> bool:
 
 
 func valid_record(saved: Dictionary, count: int) -> bool:
-	if not matches_schema(saved,d) or saved.rally>=count or saved.districts.size()!=book.districts.size():
+	if saved.get("priority") not in ["Food","Water","Health","Security"]:
+		return false
+	if saved.get("trophy") not in ["Civic","Military","Commerce"] or saved.get("enemy") not in ENEMIES:
+		return false
+	if saved.get("standard") not in ["Red","Blue","Gold"] or saved.get("draft") not in ["Plow","Haul","Saw"]:
+		return false
+	if not matches_schema(saved,d) or saved.rally < -1 or saved.post < -1 or saved.post>=count or saved.rally>=count or saved.districts.size()!=book.districts.size():
 		return false
 	for key in book.options:
 		if not book.options[key].any(func(v):return saved.options.get(key)==v):
@@ -35,13 +41,13 @@ func valid_record(saved: Dictionary, count: int) -> bool:
 		if not district is Dictionary or not matches_schema(district,d.districts[0]) or district.resource not in book.prices:
 			return false
 	for key in saved.trade:
-		if key not in book.prices or not saved.trade[key] is Dictionary or not matches_schema(saved.trade[key],{"mode":"","target":0}):
+		if key not in book.prices or not saved.trade[key] is Dictionary or saved.trade[key].get("mode") not in ["Off","Import","Export","Balance"] or not matches_schema(saved.trade[key],{"mode":"","target":0}):
 			return false
 	for order in saved.orders:
-		if not order is Dictionary or not matches_schema(order,{"site":0,"due":0,"kind":""}) or order.site<0 or order.site>=count:
+		if not order is Dictionary or not matches_schema(order,{"site":0,"due":0,"kind":""}) or order.kind not in ["herd","ox","mules","horses"] or order.site<0 or order.site>=count:
 			return false
 	for family in saved.families:
-		if not family is Dictionary or not matches_schema(family,d.families[0]) or family.home>=count or family.job>=count:
+		if not family is Dictionary or not matches_schema(family,d.families[0]) or family.home < -1 or family.job < -2 or family.home>=count or family.job>=count:
 			return false
 	for canal in saved.channels:
 		if not canal is Array or canal.size()!=2 or not canal.all(func(p):return p is Array and p.size()==2):
@@ -50,8 +56,10 @@ func valid_record(saved: Dictionary, count: int) -> bool:
 
 
 func dawn(t) -> void:
+	t.frontier.open_day(t)
 	roster(t)
 	waterworks(t)
+	Logistics.prepare(t)
 	d.bees = ids("house").any(func(i):return t.sites[i].yard_type=="Apiary" and t.sites[i].occupants>0)
 	ox_left = int(d.ox)
 	for i in ids("farm"):
@@ -86,6 +94,7 @@ func dusk(t) -> int:
 	conflict(t)
 	if t.rules.households!=d.families.size():
 		census(t)
+	t.frontier.close_day(t)
 	mandate(t)
 	return missed
 
@@ -114,6 +123,8 @@ func promote(t, i: int) -> String:
 		var needs := requirements(t,i,lot.tier+1)
 		if needs:
 			return "Missing "+", ".join(needs)
+		if lot.tier == 3 and d.families.any(func(f):return f.home==i and f.job==Levy.SERVICE):
+			return "Stand down this household before promotion"
 		if lot.tier == 3 and (lot.specialty!="" or t.free_workers()<lot.beds):
 			return "Villas require an ordinary home and free families"
 	if lot.tier>=2:
@@ -162,6 +173,8 @@ func local(t, i: int, action: String, value: String) -> String:
 			lot.since = date(t)
 			t.version += 1
 		"convert":
+			if d.families.any(func(f):return f.home==i and f.job==Levy.SERVICE):
+				return "Stand down this household before conversion"
 			if lot.tier<2 or lot.tier==4 or lot.specialty!="" or t.free_workers()<lot.beds or lot.occupants!=lot.beds:
 				return "Fill a level II or III house and release one worker per bed"
 			if value!="estate" and not book.recipes.has(value):
@@ -238,13 +251,23 @@ func local(t, i: int, action: String, value: String) -> String:
 				return "Protected or occupied. Release staff and livestock first."
 			if t.carts.any(func(cart):return cart.at==i or cart.job.get("source")==i or cart.job.get("to")==i) or d.orders.any(func(o):return o.site==i):
 				return "Wait for carts or livestock deliveries"
-			var yard: Dictionary = t.sites[t.index_of("yard")]
-			for key in book.prices:
-				yard[key] += lot[key]
-			var refund := floori(lot.wood*0.5)
-			yard.wood += refund
-			t.earned_timber += refund-int(t.definitions[lot.kind].wood)
+			if distance(t,t.index_of("yard"),i)==INF:
+				return "Reconnect this site before salvaging it"
+			if t.porters.any(func(job):return job.source==i or job.to==i):
+				return "Wait for porter deliveries"
+			if lot.vein>=0:
+				t.veins[str(lot.vein)] = int(lot.stock)
+			# Keep the former entrance until all reclaimed material reaches the yard.
+			var yard: int = t.index_of("yard")
+			var door: Vector2 = t.network.graph.get_point_position(t.network.entrances[i])
+			for key in book.prices.keys()+["logs"]:
+				if lot[key]>0:
+					Logistics.send(t,i,yard,key,lot[key],"Salvage")
+			lot.logs = floori(lot.wood*0.5)
+			Logistics.send(t,i,yard,"logs",lot.logs,"Salvage")
+			t.earned_timber -= int(t.definitions[lot.kind].wood)
 			t.sites[i] = t._site("ruin",Roads.point(lot.pos))
+			t.sites[i].door = Roads.pair(door)
 			t.sites[i].built = true
 			t._rebuild()
 			t._reroute()
@@ -254,6 +277,8 @@ func local(t, i: int, action: String, value: String) -> String:
 
 
 func command(t, action: String, value := "", i := -1) -> String:
+	if not t.ready_to_found() and not t.finished() and action in ["oath","partner","relief","sailing","companion","pact"]:
+		return t.frontier.command(t,action,value,i)
 	if action=="name":
 		if value.strip_edges().is_empty():
 			return "Enter a colony name"
@@ -368,6 +393,7 @@ func command(t, action: String, value := "", i := -1) -> String:
 		"ally","claim","settle","demesne","shipping","improve":
 			return district_action(t,int(value),"route" if action=="shipping" else action)
 		"muster": return muster(t,value)
+		"enlist": return muster(t,"Spears",value)
 		"release": release(t)
 		"guard":
 			if not t.owns("curia") or d.guard>=1+2*ids("tower").size()+staffed(t,"legion") or d.purse<6:

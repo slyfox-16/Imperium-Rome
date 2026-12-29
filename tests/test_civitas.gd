@@ -30,6 +30,12 @@ func days(t: Colony, count: int) -> void:
 		t.step()
 
 
+func supply_shift(t: Colony) -> void:
+	t.civic.dawn(t)
+	for k in Colony.TICKS:
+		Colony.Logistics.move(t)
+
+
 func test_every_building_and_recipe() -> void:
 	var t := start()
 	for kind in t.civic.book.buildings:
@@ -47,7 +53,7 @@ func test_every_building_and_recipe() -> void:
 			lot.batch = 1
 			t.civic.ox_left = 1
 			for key in recipe.inputs:
-				t.sites[0][key] += recipe.inputs[key]
+				lot[key] += recipe.inputs[key]
 			var amount := int(lot[recipe.good])
 			t.civic.run_shop(t,shop,1)
 			expect_eq(int(lot[recipe.good])-amount,int(recipe.count),kind+" "+recipe.good)
@@ -130,7 +136,7 @@ func test_draft_oats_pastures_and_competing_salt() -> void:
 	c.run_shop(t,saw,1)
 	expect_eq(t.sites[saw].planks,0)
 	c.d.draft = "Saw"
-	c.dawn(t)
+	supply_shift(t)
 	c.run_shop(t,saw,1)
 	expect_eq(t.sites[saw].planks,3)
 	var pen := add(t,"pasture",14)
@@ -143,10 +149,12 @@ func test_draft_oats_pastures_and_competing_salt() -> void:
 	yard.salt = 1
 	yard.fish = 4
 	yard.pork = 3
+	supply_shift(t)
 	c.run_shop(t,works,1)
 	expect_eq(t.total("cheese"),3)
 	for n in [1,2]:
 		t.sites[works].mode = n
+		supply_shift(t)
 		c.run_shop(t,works,1)
 		expect_true(t.sites[works].reason.contains("salt"))
 	t.sites[works].mode = 3
@@ -155,6 +163,7 @@ func test_draft_oats_pastures_and_competing_salt() -> void:
 	yard.fish = 0
 	yard.pork = 0
 	expect_eq(c.supper(t),12,"protected oats")
+	supply_shift(t)
 	c.run_shop(t,works,1)
 	expect_eq(t.total("feed"),4)
 	t.tick = 36*t.TICKS
@@ -173,16 +182,19 @@ func test_bills_rotations_and_alternate_drinks() -> void:
 	shop.mode = 2
 	t.sites[0].apples = 5
 	shop.reserve = 3
+	supply_shift(t)
 	c.run_shop(t,brew,1)
 	expect_eq(shop.cider,0)
 	shop.reserve = 2
 	shop.limit = 4
+	supply_shift(t)
 	c.run_shop(t,brew,1)
 	expect_eq(shop.cider,4)
 	expect_eq(t.total("apples"),2)
 	t.sites[0].honey = 4
 	shop.mode = 3
 	shop.reserve = 0
+	supply_shift(t)
 	c.run_shop(t,brew,1)
 	expect_eq(shop.mead,4)
 	var farm := add(t,"farm",-26,3)

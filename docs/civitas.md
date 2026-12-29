@@ -4,7 +4,21 @@
 
 Open **Founding options** or press **C** before founding. The default mandate is **Prosperity**. Reach 24 prosperity, 36 culture and 60 favor together. Prosperity counts each occupied courtyard bed once per housing level. Culture counts the services reaching those beds. Fulfill Rome’s additional requests and hold festivals to earn favor. The grain levy still earns one charter a year. It is possible to fulfill the levy with a town that misses the mandate.
 
-Choose **Open** for endless play. **Dominion** requires three supplied settlements to be founded. **Pacification** rewards removing all camps and resolving rival claims through force or diplomacy. **Monument** requires twelve consecutive days with a triumphal arch and its chosen threshold. All victories allow continued play. The successor option starts a new coast with five extra wealth and two knowledge per completed mandate in the current lineage.
+Choose **Open** for endless play. **Dominion** requires three settlements with food and active routes for six consecutive days. **Pacification** rewards removing all camps and resolving rival claims through force or diplomacy. With no rivals or camps at founding, survey two districts and sign road pacts with both. **Monument** requires twelve consecutive days with a triumphal arch and its chosen threshold. All victories allow continued play. The successor option starts a new coast with five extra wealth and two knowledge per completed mandate in the current lineage.
+
+## After the levy
+
+Choose one annual obligation in **Overview**. Success earns ten favor and four knowledge. Spending a charter on a public work is a separate decision.
+
+| Obligation | What to do | What changes |
+| --- | --- | --- |
+| Port | Connect a trading harbor. After you pledge, porters stage 12 wine and 48 bread while reserving two days of bread in town. Free a driver and optionally a second family for the quay, then start a convoy. | Supply twelve ridge families for four days. Ship at least eight jars by the third evening without missed meals or water shortages. Each jar earns two wealth. |
+| Road | Survey a district and spend eight bread on a road pact in Province. Rally at a connected post and hold at least six defense for six days in a row. | The road brings twelve copper. Each pact also brings six bread on day 37. |
+| Civic | Maintain well or fountain service for twelve housed families on six consecutive evenings. | A household petitions to settle. Check Government for the response. |
+
+The ridge starts with a day of bread and 24 water. The town contributes another eight or 24 water if available. Each day offers three trips except day two, when the watch closes the road. With a quay worker and 24 starting water, choosing bread first ships eight jars and feeds everyone. Wine first ships twelve but leaves four meals short. Save eight more water before departure to achieve both goals. The [browser exercise](harbor-gate.html) lets you compare the plans.
+
+If fewer than four days of food remain, **Overview** offers an advance of three days of bread once a year. Twelve wealth falls due next spring. A surviving family can sponsor a fallen recruit’s dependents for six bread and a vacant bed within six days.
 
 ## A route through the twelve cases
 
@@ -28,8 +42,8 @@ Begin near the bay on Settler with spring supplies. Build a fishery, wheat field
 ## What travels where
 
 - Drivers carry freight on the road graph. Each cargo is reserved before pickup. An interrupted road or closed gate can strand a wagon.
-- Porters collect other goods at dusk over connected roads. A staffed granary gathers food and a warehouse gathers ordinary goods. Each tier adds handling capacity. Food can spoil outside covered storage. A cask extends storage life.
-- A family can collect supper within 160 road meters of a pantry or granary. The market ordinarily reaches 100 meters. Its own supplier, labor, filters, stock and nearby demand determine coverage. The top food estimate counts eligible stores before address-specific access and ration policy.
+- Porters start workshop and market runs at dawn. Goods stay in transit until the porter arrives. A cut road stalls the load. Open **Sites** at either end to see cargo, route and time remaining. A staffed granary gathers food and a warehouse gathers ordinary goods. Each tier adds handling capacity. Food can spoil outside covered storage. A cask extends storage life.
+- A family can collect supper within 160 road meters of a pantry or granary. The market ordinarily reaches 100 meters. Its own supplier, labor, filters, stock and nearby demand determine coverage. The top food estimate counts eligible stores before address-specific access and ration policy. Overview shows how many households could eat now.
 - The **Build** page offers streets, land, craft and civic buildings. Draw rows from first to last courtyard center. A channel starts within 30 meters of a staffed reservoir site and costs a tool plus one plank per 40 meters. Crossings have bridges. Open the sluice to deliver water. Hold reserves for drought or flush pollution.
 - Each season brings a separate imperial request. Completing one adds reputation and can support a workshop privilege. A rank II town can choose one lasting civic privilege. Staff schools to study additional improvements.
 - A damaged workplace needs a tool or a free family and three spare timber. A marked gate blocks the road at its entrance when closed. Select a tower, wall, camp or port to set a rally point. Defense orders resolve at raid time.
@@ -43,7 +57,7 @@ The prefixes identify the games reviewed. ML covers Manor Lords, II and IV cover
 | Research IDs | Where to look | Implemented behavior and limits |
 | --- | --- | --- |
 | ML001-008 | Founding options | Select the stake, seed the ore layout, tune rivals, season, weather, meals, raids, aquifers, dues and mandate. Rival districts have fixed locations and the coastline is shared. |
-| ML009-012 | Streets | Snap roads on or off, dig channels with bridge crossings and mark the endpoints of a row of courtyards. Lots have fixed footprints. There is no cliff traversal or arbitrary polygon subdivision. |
+| ML009-012 | Streets | Snap roads on or off, dig channels with bridge crossings and mark the endpoints of a row of courtyards. Curved streets create adjoining courtyard polygons with adjustable depth and fixed entrances. Surveyed fields use convex boundaries. |
 | ML013-014 | Land | Placement reports sand, woodland and groundwater. Nearby construction affects foraging, pasture economies and appeal. The report is a cursor readout. |
 | ML015-019 | Sites | Free families build in priority order. Timber competes for oxen. Monument construction needs two drivers, blocks and mortar. Expand, promote or salvage buildings. Specialized construction is a staffing check. |
 | ML020-026 | Census | Families fill vacancies and take jobs by distance and skill. There is a twelve-day housing grace period, seasonal staffing, a fetch radius, boarding and house expansion. Work areas use route distance. |
@@ -58,7 +72,7 @@ The prefixes identify the games reviewed. ML covers Manor Lords, II and IV cover
 | ML068-073 | Food craft | Milk, fish and pork compete for salt. Malt, fruit, honey and grapes feed different beverage orders. Taberna service requires labor and stock. |
 | ML074-082 | Craft | Logs, planks, charcoal, iron, parts, arms, armor, textile and masonry chains are selectable workshop orders. |
 | ML083-086 | Sites | Fetch range, minimum inputs, surplus targets, maintenance, illness and extended shifts affect actual output. The ledger counts output and absences. It does not track each worker’s minutes. |
-| ML087-093 | Storage | Porters move limited loads to filtered stores. Upgrade capacity, buy work animals and reserve draft power. Core carts travel continuously. Supplementary porter trips resolve at dusk. |
+| ML087-093 | Storage | Porters move limited loads to filtered stores. Upgrade capacity, buy work animals and reserve draft power. Core carts travel continuously. Porters travel 1.6 meters per tick and can still be on the road overnight. |
 | ML094-101 | Streets | Build multiple macella, choose suppliers, reserve buffer stock, exclude goods and inspect nearby families’ coverage. A market has a fixed footprint. Direct meals and qualification for promotion use distinct checks. |
 | ML102 | Vigiles | Weather can damage unprotected sites. Wells and watch stations protect nearby sites. Fire and repairs resolve as incidents. |
 | ML103-107 | Government | Separate local wealth, treasury and influence. Covered homes pay tax. Tithes consume bread. Annual dues depend on year, population and policy. |
@@ -106,4 +120,4 @@ The prefixes identify the games reviewed. ML covers Manor Lords, II and IV cover
 
 ## Verification
 
-The [Civitas tests](../tests/test_civitas.gd) cover every new building mesh and recipe, household access, markets, production, military losses, outposts, repairs, interrupted roads, hydraulic connections, save migration, mandate completion and a three-year Magistrate economy without granted resources. The [scene playthrough](../tests/colony_playthrough.gd) clicks through the build menu, visits the Council pages, plays the original first year and opens every new building’s inspector. The grouped research index is not a claim of a separate automated test per entry.
+The [Civitas tests](../tests/test_civitas.gd) cover every new building mesh and recipe, household access, markets, production, military losses, outposts, repairs, interrupted roads, hydraulic connections, save migration, mandate completion and a three-year Magistrate economy without granted resources. The [scene playthrough](../tests/colony_playthrough.gd) clicks through the build menu, visits the Council pages, plays the original first year and opens every new building’s inspector. The [Colonia playthrough](../tests/colonia_playthrough.gd) covers parcel placement, levy service and the assembly. [Freight and levy regressions](../tests/test_colonia.gd) and [campaign tests](../tests/test_colonia_rules.gd) exercise the save boundary. The grouped research index is not a claim of a separate automated test per entry.

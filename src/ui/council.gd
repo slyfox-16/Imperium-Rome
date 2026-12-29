@@ -25,6 +25,8 @@ var scroll: ScrollContainer
 var top: Label
 var footer: Label
 var serif: Font
+var census_page := 0
+var settings := {"effects":60,"ambience":40,"motion":true,"large":false}
 var warning := ""
 var pending := ""
 var name_edit: LineEdit
@@ -45,7 +47,7 @@ func words(parent: Control, value: String, width: int, tint := IVORY, px := 17, 
 	var label := Label.new()
 	parent.add_child(label)
 	label.custom_minimum_size = Vector2(width,30)
-	label.add_theme_font_size_override("font_size",px)
+	label.add_theme_font_size_override("font_size",px+int(settings.large and parent!=self)*2)
 	label.add_theme_color_override("font_color",tint)
 	if title:
 		label.add_theme_font_override("font",serif)
@@ -60,12 +62,13 @@ func btn(parent: Control, label: String, action: String, value := "", i := -1, w
 	var b := Button.new()
 	parent.add_child(b)
 	b.text = label
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_stylebox_override("focus",skin(Color("554233"),GOLD))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.custom_minimum_size = Vector2(width,41)
 	b.clip_text = true
 	b.tooltip_text = hint if hint else label
-	b.add_theme_font_size_override("font_size",16)
+	b.add_theme_font_size_override("font_size",16+int(settings.large))
 	b.add_theme_color_override("font_color",GOLD if active else IVORY)
 	b.add_theme_stylebox_override("normal",skin(Color("674239") if active else Color("2b4042"),Color("c9a25d") if active else Color("47615d")))
 	b.add_theme_stylebox_override("hover",skin(Color("425552"),GOLD))
@@ -75,6 +78,12 @@ func btn(parent: Control, label: String, action: String, value := "", i := -1, w
 
 
 func setup(font: Font) -> void:
+	var config := ConfigFile.new()
+	if config.load("user://colonia-settings.cfg")==OK:
+		for key in settings:
+			var option = config.get_value("local",key,settings[key])
+			if typeof(option)==typeof(settings[key]):
+				settings[key] = option
 	serif = font
 	add_theme_stylebox_override("panel",skin(Color("132326fc"),Color("ae935f")))
 	words(self,"C O U N C I L",214,GOLD,19,true).position = Vector2(32,26)
@@ -122,6 +131,18 @@ func _pressed(action: String, value: String, i: int) -> void:
 		return
 	var reset := true
 	match action:
+		"setting":
+			reset = false
+			if settings[value] is bool:
+				settings[value] = not settings[value]
+			else:
+				settings[value] = (settings[value]+20)%120
+			var config := ConfigFile.new()
+			for key in settings:
+				config.set_value("local",key,settings[key])
+			if config.save("user://colonia-settings.cfg")!=OK:
+				warning = "Could not save preferences"
+		"census_page": census_page = int(value)
 		"tab": page = value
 		"section": section = value
 		"site":
@@ -166,6 +187,9 @@ func line(value: String, tint := IVORY) -> void:
 
 
 func refresh(reset := false) -> void:
+	var previous := get_viewport().gui_get_focus_owner()
+	var focus_text: String = previous.text if previous is Button else ""
+	var offset := scroll.scroll_vertical
 	for parent in [body,menu]:
 		for child in parent.get_children():
 			parent.remove_child(child)
@@ -192,6 +216,13 @@ func refresh(reset := false) -> void:
 		"Record": records()
 	if reset:
 		scroll.scroll_vertical = 0
+	else:
+		scroll.set_deferred("scroll_vertical",offset)
+		if focus_text and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			for child in body.find_children("*","Button",true,false):
+				if child.text==focus_text:
+					child.grab_focus()
+					break
 
 
 func charter() -> void:
@@ -206,6 +237,10 @@ func charter() -> void:
 	r = row()
 	btn(r,"Shuffle outcrops    ·    %d" % d.map_seed,"shuffle","",-1,322)
 	name_box(r)
+	if d.options.mission=="Pacification" and d.options.camps==0 and d.options.rivals=="None":
+		line("Peaceful mandate. Sign two district road pacts to win.",TEAL)
+	if d.options.start in ["Autumn","Winter"]:
+		line("The normal harvest has ended. Winter starts with the levy closed. Secure food for spring.",ALERT)
 	head("Origins and geography")
 	line("Etruscans work more iron and wood at the cost of herd yield. Sabines favor crops. Mariners replenish shoals faster. Latins have no production modifier.",MUTED)
 	line("Valleys have abundant groundwater. Highlands are sandy and wooded. A late start leaves less time for the first levy. Choose Open for an endless mandate.",MUTED)
@@ -224,13 +259,16 @@ func name_box(r: Control) -> void:
 func overview() -> void:
 	var mission: String = d.options.mission
 	var goal: String = {"Prosperity":"Reach 24 prosperity, 36 culture and 60 favor together.",
-		"Dominion":"Settle three districts and provision their workers.",
-		"Pacification":"Remove every camp. Befriend or displace all rivals.",
+		"Dominion":"Supply three settlements on working routes for six consecutive days.  %d / 6" % town.frontier.data.fed,
+		"Pacification":"Sign two road pacts with surveyed districts." if d.options.camps==0 and d.options.rivals=="None" else "Remove every camp. Befriend or displace all rivals.",
 		"Monument":"Maintain a triumphal arch and its chosen rating for twelve days.",
 		"Open":"Govern without a final victory condition."}[mission]
 	head("Mandate    /    "+mission,goal if not d.victory else "Achieved    •    "+d.victory+"    /    Free play continues")
 	line("Prosperity   %d      •      Culture   %d      •      Peace   %d      •      Favor   %d      •      Reputation   %d      •      Score   %d" % [d.prosperity,d.culture,d.peace,d.favor,d.reputation,d.score],TEAL)
-	line("%d families    /    %d beds    /    %d committed    /    %d ill    /    %d injured    /    %d%% approval    /    %d hope" % [town.rules.households,town.housing(),sim.locked(town),d.sick,d.wounds,d.approval,d.hope])
+	line("%d families    /    %d beds    /    %d committed    /    %d ill    /    %d injured    /    %d%% approval    /    %d hope" % [town.rules.households,town.housing(),sim.locked(town)+town.frontier.committed(),d.sick,d.wounds,d.approval,d.hope])
+	var shortfall: int = sim.supper(town,false)
+	line("Food in stores   %d     /     Can eat now   %d of %d     /     Current stocks, diets and roads" % [town.provisions(),d.families.size()-shortfall,d.families.size()],ALERT if shortfall else TEAL)
+	assembly()
 	var next: Array = sim.request()
 	head("Dispatches from Rome","Extra requests are independent of the annual grain levy. Each delivery earns six wealth, three influence and eight favor.")
 	var r := row()
@@ -259,13 +297,58 @@ func overview() -> void:
 		btn(row(),"Found successor  •  carry the legacy","successor","",-1,360)
 
 
+func assembly() -> void:
+	var f: Dictionary = town.frontier.data
+	if town.delivered>=town.rules.requisition and f.year!=town.year:
+		head("The assembly awaits your choice","One obligation for this year, independent of public works. Success earns ten favor and four knowledge.")
+		var r := row()
+		btn(r,"Port   ·   Last sailing","oath","Port",-1,334)
+		btn(r,"Road   ·   Guard a pact","oath","Road",-1,334)
+		btn(r,"Civic   ·   Supply water","oath","Civic",-1,334)
+		line("Port requires 12 wine and 48 bread. Road requires six days guarding a signed pact. Civic requires six days of water for twelve housed families.",MUTED)
+	elif f.year==town.year and f.won:
+		line(f.last,TEAL)
+	elif f.year==town.year and f.pledge=="Port":
+		head("The last sailing","Supply a twelve-family ridge for four days. Wine leaves on day three. Day two closes the gate. A quay worker can bring water back with a wine load. Stage eight jars or more with no shortages.")
+		if f.sailing:
+			line(f.sailing.log if f.sailing.log else "Convoy leaves at dawn",TEAL)
+			line("Shipped %d / 12    ·    Ridge water %d    ·    Missed meals %d    ·    Unserved water %d" % [f.sailing.shipped,f.sailing.water,f.sailing.missed,f.sailing.dry])
+		else:
+			var stock := "Build a trading harbor first"
+			if town.owns("port"):
+				var port: Dictionary = town.sites[town.index_of("port")]
+				stock = "Harbor    %d / 12 wine    ·    %d / 48 bread    ·    %d water in reserve" % [port.wine,port.bread,d.water]
+			line(stock,TEAL)
+			line("Porters keep two days of bread in town. Each convoy needs one driver. Extra water and a second family help fill the ship.",MUTED)
+			var r := row()
+			for plan in ["Bread","Wine","Bread + Crew","Wine + Crew"]:
+				btn(r,plan+" first" if not "+" in plan else plan,"sailing",plan,-1,242)
+	elif f.year==town.year:
+		var task := "Sign a road pact in Province and rally six defense at a connected post" if f.pledge=="Road" else "Serve twelve housed families with wells or fountains"
+		head("%s obligation    /    %d of 6 days" % [f.pledge,f.progress],task)
+	if town.provisions()<town.rules.households*4 and f.relief!=town.year:
+		btn(row(),"Borrow three days of bread    ·    12 wealth next spring","relief","",-1,584)
+	if f.survivors:
+		btn(row(),"Sponsor dependents of %s    ·    6 bread and a bed" % f.survivors[0].name,"companion","",-1,584)
+	if f.missed:
+		var r := row()
+		words(r,"Last supper    /    %d missed meals" % f.missed,466,ALERT)
+		if f.first_missed>=0:
+			btn(r,"Find first missed home","locate",str(f.first_missed),-1,264)
+		else:
+			words(r,"First shortage at camp",300,MUTED)
+
+
 func plans() -> void:
 	head("Extend the colony","Choose a plan, then click beside a road. The main toolbar holds the founding buildings and the three charter projects.")
 	var r := row()
 	for key in SECTIONS:
 		btn(r,key,"section",key,-1,259,section==key)
+	if section=="Land":
+		btn(row(),"Survey a field   ·   3–10 corners","build","parcel",-1,385)
 	if section=="Streets":
 		r = row()
+		btn(r,"Curved street","build","vicus",-1,248,false,"Choose a road, a destination and a bend toward the homes.")
 		btn(r,"Plan housing row","build","frontage",-1,258,false,"Choose first and last house centers along a road.")
 		btn(r,"Dig water channel","build","canal",-1,258,false,"Start near a reservoir. Spend a tool and one plank per 40 m. Roads bridge the water.")
 		btn(r,"Road snap    ·    "+("On" if d.snap else "Off"),"snap","",-1,258)
@@ -298,21 +381,39 @@ func sites() -> void:
 
 
 func households() -> void:
-	head("The census","Each family works as a unit. A specialist keeps the entire household plot. Schools train residents for care and research.")
+	head("The census","Call up a worker to leave one job for the spear levy. Stand down returns the family to the labor pool.")
 	line("Educated   %d     /     Children   %d     /     Unburied   %d     /     Refuse   %d     /     New family   %d of 6" % [d.educated,d.children.size(),d.dead,d.refuse,d.growth],TEAL)
-	for family in d.families:
+	var pages := ceili(d.families.size()/12.0)
+	census_page = clampi(census_page,0,maxi(0,pages-1))
+	if pages>1:
+		var controls := row()
+		btn(controls,"Previous","census_page",str(census_page-1))
+		words(controls,"Page %d of %d" % [census_page+1,pages],196,TEAL)
+		btn(controls,"Next","census_page",str(census_page+1))
+	for family in d.families.slice(census_page*12,census_page*12+12):
 		var r := row()
-		words(r,"%s    ·    %d" % [family.name,family.age],174)
-		words(r,"%s   /   %s" % [family.skill,family.likes],194,MUTED)
-		words(r,"Mood   %d" % family.mood,110)
+		words(r,"%s\nAge %d" % [family.name,family.age],132)
+		words(r,"%s\n%s" % [family.skill,family.likes],149,MUTED)
+		words(r,"Mood %d" % family.mood,90)
+		var help: String = "Partner  ·  "+family.members[1].duty
+		var roles := PackedStringArray()
+		for member in family.members:
+			roles.append("%s (%d)   ·   %s" % [member.role,member.age,member.duty])
+		btn(r,help,"partner",str(family.id),-1,181,false,"\n".join(roles)+"\nToggle help at harvest instead of the garden.")
 		if family.home>=0:
 			btn(r,"Home  #%d" % [family.home+1],"site","",family.home,154)
 		else:
 			words(r,"Camp",154,ALERT)
-		if family.job>=0:
-			btn(r,"%s   #%d" % [town.definitions[town.sites[family.job].kind].name,family.job+1],"site","",family.job,270)
+		if family.id in town.frontier.convoy():
+			words(r,"Convoy  ·  "+family.members[0].duty,245,GOLD)
+		elif family.job == Colony.Levy.SERVICE:
+			words(r,"Serving in the levy",245,GOLD)
+		elif family.job>=0:
+			btn(r,"%s   #%d" % [town.definitions[town.sites[family.job].kind].name,family.job+1],"site","",family.job,196)
+			if town.sites[family.job].kind!="house":
+				btn(r,"Call up","enlist",str(family.id),-1,112,false,"Release one shift and issue a spear and shield. Stand down returns the family to the labor pool.")
 		else:
-			words(r,"Reserve",180,MUTED)
+			btn(r,"Levy spears","enlist",str(family.id),-1,218,false,"Call this household with a spear and shield from the yard.")
 
 
 func site_button(r: Control, key: String, title: String, value := "", width := 204) -> void:
@@ -336,6 +437,12 @@ func inspect() -> void:
 		if lot[key] and (key!="wood" or lot.kind=="yard"):
 			stock.append("%d %s" % [lot[key],key])
 	line("Here    /    "+("No goods" if not stock else "     ".join(stock)),TEAL)
+	if lot.has("parcel"):
+		line("Surveyed area   ·   %d m²    /    Permanent street entrance" % Colony.Vicus.area(lot.parcel))
+	for job in town.porters:
+		if i in [job.source,job.to]:
+			var eta := "Road cut" if town.network.route(job.source,job.to).is_empty() else "%d ticks left" % ceili((Roads.length(job.path)-job.distance)/Colony.Logistics.SPEED)
+			line("%s    /    %d %s   ·   #%d → #%d   ·   %s" % [job.reason,job.amount,job.item,job.source+1,job.to+1,eta],TEAL)
 	if lot.damage:
 		site_button(row(),"repair","Repair    ·    1 tool or 3 wood + builder","",374)
 	if spec.has("staff"):
@@ -581,6 +688,9 @@ func province() -> void:
 			btn(r,"Claim","claim",str(n))
 			if region.owner=="Rival":
 				btn(r,"Gift   ·   5 wealth","ally",str(n))
+		if known and n not in town.frontier.data.pacts:
+			btn(row(),"Sign "+region.name+" road pact   ·   8 bread","pact",str(n),-1,414)
+	line("Signed pacts   %d    /    Each district brings six winter rations." % town.frontier.data.pacts.size(),TEAL)
 	line("Two gifts secure an ally. Every three days a route exchanges three bread for local output. Hire a charter for three wealth per trip, assign a ship or staff a mule station.",MUTED)
 	head("Exploration and shipping","Land expeditions take six days. A free ship halves the journey. Open caches for iron and a relic or send them to Rome using a tool.")
 	var r := row()
@@ -591,7 +701,7 @@ func province() -> void:
 
 
 func defense() -> void:
-	head("The garrison","A militiaman takes a family away from work and carries the best available armor. Release returns surviving soldiers and their gear.")
+	head("The garrison","Call a specific family from Households. Carts deliver weapons to the yard. Stand down to return gear and labor.")
 	line("Attack   %d    /    Defense   %d    /    %s    /    Morale   %d    /    Fatigue   %d    /    Camps   %d" % [sim.strength(town,true),sim.strength(town),"Raids off" if d.options.raids=="Off" else "%s strength %d in %d days" % [d.enemy,sim.threat(town),maxi(0,d.raid-sim.date(town))],d.morale,d.fatigue,d.camps],TEAL)
 	var r := row()
 	for unit in sim.ARMS:
@@ -603,6 +713,13 @@ func defense() -> void:
 	btn(r,"Leave shelter" if d.shelter else "Shelter two","shelter")
 	btn(r,"Release escort" if d.escort else "Fleet escort","escort")
 	line("Guards   %d     /     Guards cost one each and auxiliaries cost four every fourth day. Hover a unit to see its equipment." % d.guard,MUTED)
+	var yard: Dictionary = town.sites[town.index_of("yard")]
+	line("Supply yard    /    %d spears    ·    %d shields    ·    %d swords    ·    %d bows    ·    %d pikes    ·    %d arbalests" % [yard.spears,yard.shields,yard.swords,yard.bows,yard.pikes,yard.arbalests],TEAL)
+	for soldier in d.militia:
+		line("%s    /    %s    /    %s" % [soldier.family,soldier.type,soldier.armor if soldier.armor else "Unarmored"],IVORY)
+	line("Approach   ·   "+town.frontier.data.watch+"    /    "+(town.frontier.data.battle if town.frontier.data.battle else "Face the threatened road before the raid."),TEAL)
+	for wounded in town.frontier.data.wounded:
+		line("%s recovering until day %d" % [wounded.name,wounded.until],ALERT)
 	head("Battle orders","Brace spears against horse. Loose ranks resist arrows. Attack with engines or press forward. Running makes camps easier to reach but tires militia. Volley fire risks friendly wounds.")
 	r = row()
 	for key in ["stance","line","facing","fire","march"]:
@@ -626,6 +743,11 @@ func records() -> void:
 	name_box(controls)
 	btn(controls,"Key   ·   "+d.shortcut,"shortcut")
 	btn(controls,"High contrast" if d.accessibility else "Standard labels","accessibility")
+	var prefs := row()
+	for key in ["ambience","effects","motion","large"]:
+		var label := "Large type" if key=="large" else str(key).capitalize()
+		var value := ("On" if settings[key] else "Off") if settings[key] is bool else str(settings[key])+"%"
+		btn(prefs,label+"   ·   "+value,"setting",key,-1,236)
 	line("Honors    /    "+(", ".join(d.honors) if d.honors else "No mandates completed yet"),TEAL)
 	head("The annual accounts","Recorded production, losses and transactions. The previous account closes on advancing to spring.")
 	for title in ["This year","Last year"]:

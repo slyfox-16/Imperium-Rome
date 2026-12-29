@@ -39,15 +39,40 @@ to the yard. A timber crew supplies renewable construction wood.
 Timely deliveries unlock one civic charter per year. The harbor and guild
 can be built in either order. They unlock the civic forum and a larger town.
 The game continues after this milestone. The [Civitas guide](civitas.md)
-maps the 294 research entries to the 0.5 build, including its limits.
+maps the 294 research entries to the 0.6 build, including its limits.
 
-The Council links named households to addresses, work, meals and service
-coverage. At dawn the colony allocates labor, water and draft animals. During
-the day carts reserve and move goods, crews build and the harvest progresses.
-At dusk field crews thresh sheaves, workshops draw nearby unreserved inputs,
-merchants and porter teams move stock, services visit homes and families eat.
-Disease, incidents, raids, accounts and mandate progress follow supper.
-The clock pauses in Council. Site service reports describe the last round.
+Each family has a permanent number, a principal worker, a partner and
+sometimes an apprentice. An adult can tend a garden or help a field within
+160 road meters. Workshop shifts accrue in ticks. The owner of an unfilled
+shift can be called up if a spear and shield reach the yard. A levy loss leaves
+dependents at camp for six days. A bed and six bread let them resettle.
+Paid guards draw on the treasury separately.
+
+A curved street uses a quadratic centerline sampled twice per lot. The same
+segments carry freight and define entrances. The bend determines which side
+receives homes. The player can vary plot depth from 15 to 27 meters. A plot of
+at least 345 m² increases backyard yield. A surveyed field uses 3–10 corners
+and scales harvest potential by area relative to 400 m². The preview rejects
+crossings, concavity and plots without access. Until a cart commits material,
+the street and its entire row can be undone together.
+
+At dawn the colony allocates labor, water and draft animals. Porters start
+market, workshop, export and harbor trips. During the day wagons and porters
+move along the road graph. Crews build, work and harvest. At dusk field crews
+thresh, workshops use delivered inputs, merchants trade and stores collect
+produce. Services reach homes before supper. Families consume perishable food
+first. Disease, incidents, raids, accounts and mandate progress follow.
+Council pauses the clock. Its food forecast uses current routes, stock and
+diet rules. The address report shows the last service round.
+
+After each successful grain levy the player can [choose an annual obligation](civitas.md#after-the-levy)
+in addition to spending the charter on a public work. A harbor crew is
+unavailable for other shifts for the duration of the sailing. Shipment
+priority and cistern reserves affect who eats while the gate is closed.
+The road obligation depends on a signed pact and a connected rally point.
+The civic obligation measures sustained water service at occupied addresses.
+A peaceful Pacification start needs two pacts and Dominion needs six
+consecutive days of supplied operation in three outposts.
 
 The government can sponsor families, tax covered houses and fund supply lines
 to four districts. Water and combat use a network and a scheduled strength
@@ -511,29 +536,58 @@ withdrawn while no timber is reserved for it.
 
 ### Simulation contract
 
-Keep rules in pure GDScript under `src/sim/`, data in `data/` and command
-input and presentation under `src/ui/`. Give each site, lot of goods, job,
-household and agreement a stable ID. At each tick apply queued orders in
-sequence, update access, resolve arrivals and completed work, settle due needs
-and contracts, then match new jobs. A dusk delivery counts for that day's
-meal. Reserve outputs before starting a recipe. A completed batch can never
-overflow a store or spend its inputs twice.
+Rules live in pure GDScript under `src/sim/`, content in `data/` and input
+and presentation under `src/ui/`. Colony owns the 96-tick day. Vicus checks
+geometry, Logistics transfers local freight, Levy binds soldiers to families
+and Frontier resolves annual obligations. The Council issues commands.
+A delivery on the last tick precedes supper and counts toward the day 36
+deadline. A cart reservation reduces available stock. Loaded goods belong to
+the trip until arrival. If a route is cut, the load waits. A split projects
+progress onto the new route. Depletion belongs to the deposit. Even salvaged
+ore has to travel back to the yard.
 
-New saves use format `colony-3` in `user://civitas.json`. A second file
-at `user://civitas-autumn.json` stores the latest day 25 checkpoint.
-The loader migrates `colony-2` and `colony-1` manual saves and credits an already delivered levy.
-Persist the clock, seed and random state, IDs, road edits, stocks, reservations,
-jobs, route progress, deadlines, household histories and pending decisions.
-Rebuild caches after load. Validate a temporary save before replacing the
-previous one. Test each rule with the [headless runner](../tests/run_tests.gd),
-including interrupted tasks, conflicting reservations, simultaneous arrivals,
-pause, save round trips and identical outcomes across camera and speed changes.
+Some actions still use immediate spending checks, including construction
+fees, repairs and diplomatic gifts. The ridge convoy resolves daily travel
+slots. Regional traders, household service visits and raid contact remain
+aggregate calculations. The 3D map shows local freight and military musters.
+The longer-term direction above includes further terrain and tactical work.
+
+New saves use `colony-4` in `user://civitas.json`. The day 25 checkpoint in
+`user://civitas-autumn.json` is available only for the same settlement and
+year. Loading migrates formats 1–3 in memory. Pre-Council colonies receive
+a grace period relative to their actual date. A temporary file must pass
+validation before replacement. A verified previous slot becomes its
+`.bak` recovery file. Player preferences live in `user://colonia-settings.cfg`.
+Save data includes the calendar, family IDs, parcels, entrances, remaining
+deposits, deliveries in progress, levy kit and unfinished obligations.
+The road graph, route caches and rendered geometry are rebuilt on load.
+
+Run [the test suite and both scene playthroughs](../README.md#tests-and-measurement)
+after rule changes. The [balance runner](../tools/balance/README.md) compares
+the same opening on three difficulties. The [resource check](../tools/check_colony.py)
+verifies the export list and data references.
 
 ### Performance on Apple Silicon
 
 Target a MacBook Pro with M4 Pro and 24 GB unified memory. The project uses
 Godot 4.8, GDScript and a native arm64 macOS export.
 [Engine configuration](../project.godot) · [Export preset](../export_presets.cfg)
+
+The 0.6 arm64 export ran two 3,600-frame camera sweeps with 149 sites
+and 200 starting households on an M4 Pro, Metal at 1600 × 900 with V-Sync
+disabled. Both runs had a median frame time of 6.90 ms. Peak process
+footprint was about 1.06 GB.
+
+| Scenario | Average FPS | 95th percentile | Slowest frame |
+| --- | ---: | ---: | ---: |
+| 3× camera sweep | 144.0 | 7.55 ms | 29.86 ms |
+| 12× with 20 road edits | 145.8 | 8.04 ms | 58.83 ms |
+
+The stress run alternated adding and removing a 65 m road every 180 frames.
+Edit frames ranged up to 15.12 ms. The two frames above 50 ms ended at dusk
+on ticks 1,728 and 1,920. Road and vegetation meshes now retain unchanged
+segments and tiles. Service and household calculations after edits still
+deserve profiling at the day boundary. These are short, synthetic runs.
 
 The 0.5 arm64 export ran the synthetic `--benchmark-civitas` scenario on
 an M4 Pro using Metal at 1600 × 900, with V-Sync disabled. A 200-household

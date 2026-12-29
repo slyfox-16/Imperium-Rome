@@ -2,6 +2,10 @@ extends RefCounted
 ## The colony clock, households and local inventories. No rendering or frame time.
 
 const Content := preload("res://src/sim/content.gd")
+const Logistics := preload("res://src/sim/logistics.gd")
+const Frontier := preload("res://src/sim/frontier.gd")
+const Vicus := preload("res://src/sim/vicus.gd")
+const Levy := preload("res://src/sim/levy.gd")
 const Roads := preload("res://src/sim/roads.gd")
 const Civitas := preload("res://src/sim/civitas.gd")
 var civic := Civitas.new()
@@ -19,6 +23,13 @@ var network := Roads.new()
 var sites: Array = []
 var roads: Array = []
 var carts: Array = []
+# A slot identity, independent of the simulation seed and the colony title.
+var settlement := "%d-%d" % [int(Time.get_unix_time_from_system()*1000000),Time.get_ticks_usec()]
+var recovered := false
+var migrated := false
+var veins := {}
+var porters := []
+var frontier := Frontier.new()
 var tick := 0
 var hungry := 0
 var shortage := 0
@@ -285,7 +296,7 @@ func succeeded() -> bool:
 
 
 func free_workers() -> int:
-	var free := int(rules.households) - int(not expedition.is_empty()) - civic.locked(self)
+	var free := int(rules.households) - int(not expedition.is_empty()) - civic.locked(self) - frontier.committed()
 	for site in sites:
 		free -= int(site.staff)
 	return free
@@ -320,6 +331,9 @@ func assign(id: int, change: int) -> String:
 			if not carts[i].job.is_empty():
 				return "This driver has a delivery. Wait for unloading."
 	site.staff += change
+	# Released families cannot also complete a full daily shift at dusk.
+	site.workforce = maxi(0,int(site.workforce)+change)
+	civic.census(self)
 	return ""
 
 
@@ -338,8 +352,13 @@ func _rebuild() -> void:
 
 
 func _reroute() -> void:
+	frontier.recount(self)
 	# A changed road may move an entrance. Keep progress on unchanged routes
 	# and re-dispatch from the last stop only when a route actually changes.
+	for cargo in porters:
+		var route := network.route(cargo.source,cargo.to)
+		if route:
+			Roads.redirect(cargo,route)
 	for cart in carts:
 		if cart.job.is_empty() or blocked(cart):
 			continue
@@ -352,8 +371,7 @@ func _reroute() -> void:
 					same = false
 					break
 		if not same:
-			job.path = path
-			job.distance = 0
+			Roads.redirect(job,path)
 
 
 static func inside(pos: Vector2, margin: float) -> bool:
@@ -382,10 +400,12 @@ func plan_error(kind: String, pos: Vector2) -> String:
 		if (kind == "quarry") != (rock[0] == "stone"):
 			return "Use a quarry for stone and a mine for metal."
 		for lot in sites:
-			if lot.vein == vein and not lot.deep:
+			if lot.vein == vein:
 				return "This deposit is already worked."
 	for site in sites:
-		if site.kind != "ruin" and pos.distance_to(Roads.point(site.pos)) < spec.radius + definitions[site.kind].radius:
+		if site.has("parcel") and Vicus.touches(site.parcel,pos,spec.radius):
+			return "Inside a surveyed courtyard."
+		if not site.has("parcel") and site.kind != "ruin" and pos.distance_to(Roads.point(site.pos)) < spec.radius + definitions[site.kind].radius:
 			return "Overlaps an existing plot."
 	for canal in civic.d.channels:
 		if pos.distance_to(Roads.projection(pos,canal))<spec.radius+1.2:
@@ -415,6 +435,7 @@ func place(kind: String, pos: Vector2) -> String:
 	var site := _site(kind,pos)
 	if kind in ["quarry","mine"]:
 		site.vein = deposit(pos)
+		site.stock = int(veins.get(str(site.vein),96))
 	if kind in WORKS:
 		_pay(kind,1)
 	sites.append(site)
@@ -426,6 +447,26 @@ func undo_plan() -> String:
 	var id := sites.size()-1
 	if id < rules.sites.size() or sites[id].built:
 		return "There is no new plan to undo."
+	if sites[id].has("survey"):
+		var batch: Array = sites[id].survey
+		var first := int(batch[0])
+		var road := int(batch[1])
+		if first+batch[2]!=sites.size() or road+2*batch[2]!=roads.size() or roads.size()-road!=sites[id].survey_lines.size():
+			return "This street has changed. Cancel the district before editing roads."
+		for r in range(road,roads.size()):
+			for end in 2:
+				if not Roads.point(roads[r][end]).is_equal_approx(Roads.point(sites[id].survey_lines[r-road][end])):
+					return "This street has changed since the survey."
+		for n in range(first,sites.size()):
+			if sites[n].built or sites[n].wood or reserved(n,"wood",true):
+				return "The street already has material or construction."
+		sites.resize(first)
+		roads.resize(road)
+		if priority>=first:
+			priority = -1
+		_rebuild()
+		_reroute()
+		return ""
 	if sites[id].wood or reserved(id,"wood",true):
 		return "Timber is already committed to the last plan."
 	if priority == id:
@@ -450,6 +491,8 @@ func road_error(a: Vector2, b: Vector2) -> String:
 	if a.distance_to(b) < 3:
 		return "Extend the road at least three meters."
 	for site in sites:
+		if site.has("parcel") and Vicus.crosses(site.parcel,a,b):
+			return "Road crosses a surveyed courtyard."
 		var p := Roads.point(site.pos)
 		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < definitions[site.kind].radius - 0.3:
 			return "Road crosses a building plot."
@@ -467,6 +510,8 @@ func canal_error(a: Vector2, b: Vector2) -> String:
 	for lot in sites:
 		if lot.kind=="ruin":
 			continue
+		if lot.has("parcel") and Vicus.crosses(lot.parcel,a,b):
+			return "Channel crosses a surveyed courtyard."
 		var p := Roads.point(lot.pos)
 		if p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b)) < definitions[lot.kind].radius:
 			return "Leave space around existing lots."
@@ -602,6 +647,8 @@ func _dispatch(cart: Dictionary) -> void:
 		var need := int(definitions[sites[id].kind].wood) - int(sites[id].wood) - reserved(id, "wood", true)
 		if _offer(cart, "yard", id, "wood", mini(4, need)):
 			return
+	if Levy.dispatch(self,cart):
+		return
 	# Batch shipments to avoid sending a driver across the province for a single ore.
 	if _batch(cart,pantry(),"fishery","fish",96,8):
 		return
@@ -663,7 +710,7 @@ func _move(cart: Dictionary) -> void:
 	else:
 		cart.at = job.to
 		var store: Dictionary = sites[job.to]
-		if job.item == "logs":
+		if job.item == "logs" and store.kind=="yard":
 			earned_timber += int(job.amount)
 			store.wood += job.amount
 		elif job.item == "fish":
@@ -711,6 +758,7 @@ func _build() -> void:
 				rules.households += 4
 			site.workforce = site.staff
 			civic.index(self)
+			civic.census(self)
 			_note(spec.name + " completed.")
 			version += 1
 		break
@@ -720,6 +768,10 @@ func _produce(id: int) -> void:
 	var site: Dictionary = sites[id]
 	var hands := maxi(0,int(site.staff)-int(site.offline))
 	if not site.built or hands <= 0 or site.damage:
+		return
+	if civic.book.recipes.has(site.kind) or site.kind in ["salina","pit","grove","compost","pasture"]:
+		if civic.distance(self,index_of("yard"),id)<INF:
+			site.labor += int(site.workforce)
 		return
 	if site.kind in ["mine","quarry","forester"] and year>1 and site.strain>=12:
 		if civic.take(self,"tools",1,id):
@@ -742,6 +794,8 @@ func _produce(id: int) -> void:
 					site.strain += 1
 					if not site.deep:
 						site.stock -= 1
+						if site.vein>=0:
+							veins[str(site.vein)] = site.stock
 		"smith":
 			if site.copper > 0 and site.tin > 0 and site.tools < 16:
 				site.work += hands
@@ -751,7 +805,7 @@ func _produce(id: int) -> void:
 					site.tin -= 1
 					civic.grant(site,"tools",2 if owns("guild") else 1)
 		"farm":
-			civic.reap(self,site,hands)
+			civic.reap(self,site,hands+frontier.helpers(self,id))
 		"mill", "oven":
 			var input := "grain" if site.kind == "mill" else "flour"
 			var output := "flour" if site.kind == "mill" else "bread"
@@ -768,6 +822,7 @@ func step() -> void:
 		return
 	if tick%TICKS == 0:
 		civic.dawn(self)
+	Logistics.move(self)
 	_scout()
 	for i in int(sites[index_of("yard")].staff):
 		_move(carts[i])
@@ -846,22 +901,26 @@ func status(id: int) -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"format":"colony-3", "civic":civic.d, "draft_left":civic.ox_left, "population":int(rules.households), "timber":int(rules.timber), "year":year, "level":level, "surveys":surveys, "expedition":expedition,
+	return {"format":"colony-4", "settlement":settlement,"porters":porters,"veins":veins,"frontier":frontier.data, "civic":civic.d, "draft_left":civic.ox_left, "population":int(rules.households), "timber":int(rules.timber), "year":year, "level":level, "surveys":surveys, "expedition":expedition,
 		"planted":planted, "landed":landed, "charters":charters, "earned_timber":earned_timber, "tick": tick, "sites": sites, "roads": roads, "carts": carts,
 		"hungry": hungry, "shortage": shortage, "delivered": delivered, "shipping": send_grain, "priority": priority, "log": logbook}.duplicate(true)
 
 
 static func from_dict(data: Dictionary):
-	if data.get("format") not in ["colony-1","colony-2","colony-3"]:
+	if data.get("format") not in ["colony-1","colony-2","colony-3","colony-4"]:
 		return null
+	var modern: bool = data.format in ["colony-3","colony-4"]
+	var current: bool = data.format=="colony-4"
 	for key in ["sites", "carts", "roads", "log"]:
 		if not data.get(key) is Array:
 			return null
 	for key in ["tick", "hungry", "priority", "delivered"]:
 		if typeof(data.get(key)) not in [TYPE_INT, TYPE_FLOAT]:
 			return null
+	data = data.duplicate(true)
 	var level_name = data.get("level","Legacy")
 	var colony = load("res://src/sim/colony.gd").new(level_name != "Legacy")
+	colony.migrated = not current
 	if level_name != "Legacy":
 		if data.sites.is_empty() or not data.sites[0] is Dictionary or not _valid_point(data.sites[0].get("pos")):
 			return null
@@ -900,11 +959,19 @@ static func from_dict(data: Dictionary):
 			return null
 		if data.format == "colony-1":
 			site.merge(colony._site(site.kind,Roads.point(site.pos)))
-		if data.format != "colony-3":
+		if not modern:
 			colony.civic.init_lot(site)
 		if typeof(site.get("vein")) not in [TYPE_INT,TYPE_FLOAT]:
 			return null
 		_normalize(site)
+		if not current:
+			site.merge({"labor":0,"door":[]})
+		if not site.get("door") is Array or (site.door.size() and not _valid_point(site.door)):
+			return null
+		if site.has("curve") and (not site.curve is Array or site.curve.size()!=3 or not site.curve.all(_valid_point)):
+			return null
+		if site.has("parcel") and not Vicus.valid(site.parcel,Roads.point(site.pos),site.kind):
+			return null
 		if not colony.civic.valid_lot(site,colony._site(site.kind,Roads.point(site.pos))):
 			return null
 		site.vein = int(site.vein)
@@ -940,7 +1007,7 @@ static func from_dict(data: Dictionary):
 			if not _valid_id(job.get(key), data.sites.size()):
 				return null
 			job[key] = int(job[key])
-		if job.get("item") not in GOODS or not job.get("loaded") is bool:
+		if job.get("item") not in GOODS + Levy.FREIGHT or not job.get("loaded") is bool:
 			return null
 		if not job.get("path") is Array or job.path.is_empty() or not job.path.all(_valid_point):
 			return null
@@ -953,8 +1020,16 @@ static func from_dict(data: Dictionary):
 	colony.sites = data.sites
 	if colony.owns("capitol"):
 		colony.rules.households += 4
-	if data.format=="colony-3":
-		if not data.get("civic") is Dictionary or not colony.civic.valid_record(data.civic,data.sites.size()):
+	if modern:
+		if not data.get("civic") is Dictionary or not data.civic.get("families") is Array:
+			return null
+		if not current:
+			for k in data.civic.families.size():
+				var old = data.civic.families[k]
+				if not old is Dictionary:
+					return null
+				old.merge({"id":k,"members":colony.civic.members(k)})
+		if not colony.civic.valid_record(data.civic,data.sites.size()):
 			return null
 		if typeof(data.get("draft_left")) not in [TYPE_INT,TYPE_FLOAT]:
 			return null
@@ -981,8 +1056,54 @@ static func from_dict(data: Dictionary):
 	colony.priority = int(data.priority)
 	colony.logbook = data.log
 	colony._rebuild()
-	if data.format!="colony-3":
+	if not modern:
 		colony.civic.census(colony)
+		colony.civic.d.raid = colony.civic.date(colony)+int(colony.civic.d.options.grace)
+	if current:
+		if not data.get("settlement") is String or data.settlement.is_empty() or not data.get("veins") is Dictionary:
+			return null
+		colony.settlement = data.settlement
+		for k in data.veins:
+			if not k is String or not k.is_valid_int() or not _valid_id(int(k),colony.rules.deposits.size()) or not _valid_id(data.veins[k],97):
+				return null
+		colony.veins = _normalize(data.veins)
+		if not data.get("porters") is Array or not Logistics.restore(colony,data.porters):
+			return null
+		for family in colony.civic.d.families:
+			if family.members.size() not in [2,3] or not family.members[1] is Dictionary or not family.members[1].has("duty"):
+				return null
+			var partner: Dictionary = family.members[1]
+			if partner.duty not in ["Home","Harvest"] or (partner.duty=="Harvest" and not _valid_id(partner.get("field"),colony.sites.size())):
+				return null
+		if not colony.frontier.restore(colony,data.get("frontier")):
+			return null
+	for i in colony.sites.size():
+		var lot: Dictionary = colony.sites[i]
+		if lot.vein>=0:
+			var key := str(lot.vein)
+			if current and colony.veins.has(key) and lot.stock!=colony.veins[key]:
+				return null
+			if lot.stock!=96:
+				colony.veins[key] = lot.stock
+		if lot.has("survey"):
+			if not lot.survey is Array or lot.survey.size()!=3 or not lot.get("survey_lines") is Array:
+				return null
+			for line in lot.survey_lines:
+				if not line is Array or line.size()!=2 or not line.all(_valid_point):
+					return null
+			if not lot.survey.all(func(n):return typeof(n)==TYPE_INT and n>=2) or lot.survey[0]<colony.rules.sites.size() or lot.survey[1]<colony.rules.roads.size() or lot.survey[2]>8:
+				return null
+		if lot.vendor < -1 or lot.vendor>=colony.sites.size() or lot.link < -1 or lot.link>=colony.sites.size() or lot.mode<0 or lot.labor<0:
+			return null
+		if not lot.schedule.all(func(n):return _valid_id(n+1,6) if typeof(n) in [TYPE_FLOAT,TYPE_INT] else false):
+			return null
+	for cart in colony.carts:
+		if not cart.job.is_empty():
+			var job: Dictionary = cart.job
+			if job.source==job.to or colony.at_site(job.source,job.item)<0 or job.distance>Roads.length(job.path)+0.01:
+				return null
+	if colony.free_workers()<0 or colony.priority < -1 or colony.priority>=colony.sites.size() or not Levy.restore(colony):
+		return null
 	return colony
 
 
@@ -1016,19 +1137,46 @@ func save(path := SAVE) -> bool:
 		return false
 	file.store_string(JSON.stringify(to_dict(), "", true, true))
 	file.close()
-	if restore(temp) == null:
+	if _read(temp) == null:
 		return false
+	# Never overwrite a valid backup with a corrupt primary.
+	if _read(path) != null:
+		if DirAccess.copy_absolute(path,path+".bak.tmp")!=OK or _read(path+".bak.tmp")==null:
+			return false
+		if DirAccess.rename_absolute(path+".bak.tmp",path+".bak")!=OK:
+			return false
 	return DirAccess.rename_absolute(temp, path) == OK
 
 
+func checkpoint(path: String):
+	if ready_to_found() or tick<24*TICKS:
+		return null
+	var previous = restore(path)
+	if previous==null or previous.settlement!=settlement or previous.year!=year or previous.tick!=24*TICKS:
+		return null
+	return previous
+
+
 static func has_save() -> bool:
-	return FileAccess.file_exists(SAVE) or FileAccess.file_exists(FRONTIER) or FileAccess.file_exists(ORIGINAL_SAVE)
+	return FileAccess.file_exists(SAVE) or FileAccess.file_exists(SAVE+".bak") or FileAccess.file_exists(FRONTIER) or FileAccess.file_exists(ORIGINAL_SAVE)
 
 
 static func restore(path := SAVE):
-	if path == SAVE and not FileAccess.file_exists(SAVE):
+	if path == SAVE and not FileAccess.file_exists(SAVE) and not FileAccess.file_exists(SAVE+".bak"):
 		path = FRONTIER if FileAccess.file_exists(FRONTIER) else ORIGINAL_SAVE
+	var primary = _read(path)
+	if primary!=null:
+		return primary
+	var backup = _read(path+".bak")
+	if backup!=null:
+		backup.recovered = true
+	return backup
+
+
+static func _read(path: String):
 	if not FileAccess.file_exists(path):
 		return null
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return from_dict(data) if data is Dictionary else null
+	var parser := JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(path))!=OK or not parser.data is Dictionary:
+		return null
+	return from_dict(parser.data)

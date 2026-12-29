@@ -146,15 +146,29 @@ func gate() -> void:
 	box(Y*5.25,Vector3(6.1,0.65,1.55),STONE)
 
 
-func home(tint: Color) -> void:
+func home(tint: Color, variant := 0) -> void:
 	plane(Y*0.035,9.3,9.3,PAVING,Color("e6cfa7"))
-	room(Vector3(0,0,-2.9),8.9,3.35,2.95,tint)
+	room(Vector3(0,0,-2.9),8.9,3.35,2.95+variant*0.11,tint)
+	if variant==1:
+		for j in 4:
+			var x := -1.65+j*1.28
+			cylinder(Vector3(x,0.06,0.13),0.12,0.09,2.35,CREAM,8,STONE)
+		roof(Vector3(0.26,2.41,-0.5),4.55,1.55,0.41,Color("efdabb"))
+	elif variant==2:
+		for side in [-1,1]:
+			box(Vector3(side*1.15,0,4.33),Vector3(0.34,2.38,0.4),STONE)
+		roof(Vector3(0,2.38,4.32),2.95,0.89,0.53)
+		vessel(Vector3(-1.7,0.05,3.64),1.24)
+	elif variant==3:
+		room(Vector3(3.22,0,1.57),2.64,4.77,2.36,Color("eab989"),false)
 	room(Vector3(-3.25,0,1.34),2.6,4.66,2.5,CREAM,false)
 	box(Vector3(4.35,0,1.66),Vector3(0.36,1.6,5.8),PLASTER)
 	for sign_x: int in [-1,1]:
 		box(Vector3(2.78*sign_x,0,4.4),Vector3(3.4,1.35,0.42),STONE)
 		box(Vector3(2.78*sign_x,1.35,4.4),Vector3(3.52,0.12,0.54),TILE)
 	cistern(Vector3(0.36,0.05,1.6))
+	if variant==3:
+		return
 	for i in 3:
 		vessel(Vector3(3.6,0.05,i*0.75),0.84)
 	for z in [0,3]:
@@ -229,7 +243,7 @@ func building(site: Dictionary, radius: float, tint: Color) -> void:
 				for i in 5-j:
 					box(Vector3(0,0.32*j,0.68+0.35*i+0.16*j),Vector3(6,0.31,0.33),OAK)
 		"house":
-			home(tint)
+			home(tint,absi(hash(site.pos))%4)
 			if site.tier>1 or site.extra:
 				room(Vector3(0,3.35,-2.88),7.4,3,2.6,CREAM if site.tier<4 else Color("eddaa9"))
 			if site.specialty:

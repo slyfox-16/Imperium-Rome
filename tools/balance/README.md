@@ -1,4 +1,14 @@
-# Balance games
+# Colony balance
+
+Run the first year once per difficulty with a fixed camp, buildings and staffing.
+The report counts missed meals, housing, grain delivered, seed left and the
+outcome. It never reads or writes a save. Use the same opening to compare difficulty settings.
+
+```sh
+godot --headless --path . --script res://tools/balance/run_colony.gd
+```
+
+## Archived 4X balance games
 
 Plays whole games with every power run by the computer, Rome included, and
 prints a report in Markdown.

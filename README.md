@@ -10,6 +10,24 @@ develop the streets, negotiate with neighboring districts and decide which
 families can leave the harvest to defend the town. A promoted house can be
 a permanent workshop. A supplied street can become a district of villas.
 
+## New in Colonia 0.6
+
+- **Survey a street.** Choose **C → Build → Streets → Curved street**.
+  Click an existing road, choose an endpoint 34–136 m away and move the
+  cursor to bend the road toward the homes. Adjust depth with **[** and **]**.
+  Click to commit. **U** reverses an untouched street and its plots together.
+- **Mark a field.** In **Build → Land**, choose **Survey a field**. Mark 3–10
+  corners around a convex area of 180–1,100 m². Leave one corner 3–10 m from
+  a road. Close the field by clicking its first corner. **U** removes a corner.
+- **Choose who serves.** In **Households**, send a partner to help harvest,
+  recruit a reserve family or pull a worker from a job. A spear levy needs
+  a spear and shield at the yard. Check **Sites** for incoming goods and
+  **Defense** for muster time, road access and the stand down order.
+- **Decide what follows the levy.** When Rome receives its grain, open
+  **Council → Overview**. [Choose a four-day sailing, defend a frontier road
+  or supply water to twelve families](docs/civitas.md#after-the-levy).
+  Each choice leaves the public works charter available to spend.
+
 [Play the twelve research cases and check feature coverage](docs/civitas.md)
 
 ![Choosing the site of Portus Aureus in the Mac build](docs/coast.png)
@@ -100,9 +118,13 @@ A day takes a minute at 1×. At 12× a full year takes four minutes of running t
 
 The Guide also offers restart, the latest autumn checkpoint and 3D resolution
 limits of 1280 × 720, 1600 × 900 and 1920 × 1080. The default is 1600 × 900.
-Text scales separately. Saves use `user://civitas.json` and
-`user://civitas-autumn.json`. A new autumn replaces the previous checkpoint.
-Load falls back to `user://frontier.json`, then `user://colony.json`. The old build keeps its own manual save and checkpoint.
+Council → Record has larger type, reduced motion and separate ambience and
+effects levels. Saves use `user://civitas.json` and
+`user://civitas-autumn.json`. Return to autumn checks the colony, year and day 25.
+Each slot keeps its last valid save as a `.bak` file. The game can recover it
+if the latest save is damaged. When the manual slot and backup are absent,
+Load checks `user://frontier.json`, then `user://colony.json`. Saving a migrated
+town writes the 0.6 format. Keep a separate copy if you use older builds.
 
 ## Tests and measurement
 
@@ -110,13 +132,17 @@ On macOS the executable is usually `/Applications/Godot.app/Contents/MacOS/Godot
 With it on your path as `godot`, run the following commands from the project root.
 
 ```sh
+python3 tools/check_colony.py
 godot --headless --path . --import
+godot --headless --path . --script res://tools/balance/run_colony.gd
 godot --headless --path . --script res://tests/run_tests.gd
 godot --headless --path . --script res://tests/colony_playthrough.gd
+godot --headless --path . --script res://tests/colonia_playthrough.gd
 ```
 
-The playthrough sends mouse events through the actual scene, advances the
-clock, checks the winter report and restarts. It leaves player saves alone.
+Both playthroughs send mouse events through the actual scene. The first checks
+the winter report. The second surveys a street and field, enlists a family and
+chooses an obligation. Neither writes player saves.
 For a repeatable Metal run, unpack the export into `build/` and use
 
 ```sh
@@ -128,14 +154,17 @@ simulation. It warms up for 90 frames, moves the camera between street and
 regional views for 3,600 frames, prints frame times and simulation ticks, then quits.
 Replace `--benchmark-colony` with `--benchmark-civitas` to run a synthetic
 200-household district with 149 sites and the same camera sweep at 3×.
+Use `--benchmark-edits` for the 12× sweep with 20 road changes. The
+[balance tool](tools/balance/README.md) compares the same opening across difficulties.
 
 ## Project map
 
 - [Council data and recipes](data/civitas.json), [commands](src/sim/civitas.gd), [district services](src/sim/districts.gd), [production](src/sim/colony_supply.gd), [province](src/sim/province.gd) and [Council UI](src/ui/council.gd)
 - [Rules and building data](data/colony.json), [simulation](src/sim/colony.gd) and [road routing](src/sim/roads.gd)
+- [Parcels](src/sim/vicus.gd), [local freight](src/sim/logistics.gd), [militia](src/sim/levy.gd), [annual obligations](src/sim/frontier.gd) and [sound effects](src/ui/soundscape.gd)
 - [Game controls](src/ui/colony_game.gd), [dashboard](src/ui/colony_hud.gd), [landscape](src/ui/colony_view.gd) and [architectural kit](src/ui/roman_kit.gd)
 - [Design and longer-term scope](docs/design.md), [concept art](docs/harbor-gate.png) and [research notes](docs/field-notes.md)
-- [The last sailing](docs/harbor-gate.html) is a separate browser exercise for future harbor logistics.
+- [The last sailing](docs/harbor-gate.html) is the original browser exercise behind the Port obligation.
 
 The earlier 4X code and regression tests remain in the repository. Only
 the colony scene, its dependencies and its data ship in the Mac app.

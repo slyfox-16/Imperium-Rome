@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the campaign map from open geographic data.
+"""Builds the archived 4X campaign map from open geographic data.
 
     python3 tools/geography/build_map.py
 

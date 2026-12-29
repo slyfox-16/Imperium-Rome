@@ -22,10 +22,18 @@ var walkers := []
 var distance_walked := 0.0
 var last_version := -1
 var last_season := ""
-var covers: MeshInstance3D
+var covers := {}
+var groundcover := {}
+var coverage := {}
+var motion := true
+var water_material := ShaderMaterial.new()
+var loads := {}
 var fields: MeshInstance3D
 var gardens: MeshInstance3D
 var streets_mesh: MeshInstance3D
+var roads_drawn := {}
+var land_signature := -1
+var garden_signature := -1
 var lots: Array[MeshInstance3D] = []
 var completed: Array[int] = []
 var road_count := 0
@@ -36,6 +44,7 @@ var tours := []
 var tour_day := -1
 var preview := MeshInstance3D.new()
 var preview_material := StandardMaterial3D.new()
+var halo := TorusMesh.new()
 var marker := MeshInstance3D.new()
 var ships: Array[Node3D] = []
 var skiff_mesh: Mesh
@@ -91,7 +100,6 @@ func _ready() -> void:
 	preview_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	preview.material_override = preview_material
 	add_child(preview)
-	var halo := TorusMesh.new()
 	halo.inner_radius = 0.959
 	halo.outer_radius = 1.0
 	marker.mesh = halo
@@ -165,7 +173,7 @@ func _landscape() -> void:
 				land.quad(a,b,tip,tip,Kit.STONE,Color("baa288"))
 				previous = next
 	_instance(self,land.mesh(solid))
-	var sea_mat := ShaderMaterial.new()
+	var sea_mat := water_material
 	sea_mat.shader = preload("res://src/ui/sea.gdshader")
 	var water := PlaneMesh.new()
 	water.size = Vector2(2000,1000)
@@ -200,8 +208,11 @@ func _landscape() -> void:
 		groves[index].append(Transform3D(basis,Vector3(x,_height(x,z),z)))
 
 
-func _forest(state: Colony) -> void:
+func _forest(state: Colony, changed: Array) -> void:
 	for index in groves:
+		var tile := Rect2(index.x*78,index.z*78,78,78)
+		if changed and not changed.any(func(bounds):return bounds.intersects(tile)):
+			continue
 		var transforms: Array = []
 		for transform in groves[index]:
 			var p := Vector2(transform.origin.x,transform.origin.z)
@@ -209,7 +220,7 @@ func _forest(state: Colony) -> void:
 				continue
 			var clear := true
 			for site in state.sites:
-				if p.distance_to(Roads.point(site.pos)) < state.definitions[site.kind].radius+2:
+				if p.distance_to(Roads.point(site.pos)) < state.definitions[site.kind].radius+2 or (site.has("parcel") and Colony.Vicus.touches(site.parcel,p,1.3)):
 					clear = false
 					break
 			if clear:
@@ -251,40 +262,52 @@ func _outcrops(state: Colony) -> void:
 		outcrops = _instance(self,rocks.mesh(solid))
 
 
-func _greenery(state: Colony) -> void:
-	var plants := Kit.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 501
-	_forest(state)
-	_outcrops(state)
-	for i in 11200:
-		var p := Vector2(rng.randf_range(-305,305),rng.randf_range(-29,310))
-		if i > 5200:
-			p.y = rng.randf_range(-32,54)
-		var kind := 3
-		var size := rng.randf_range(0.25,0.86)
-		if i < 1950:
-			kind = 2
-			size = rng.randf_range(0.9,2.3)
-		var width := size*rng.randf_range(0.8,1.3)
-		var color := Color.WHITE*rng.randf_range(0.66,1.0)
-		if Roads.nearest(p,state.roads,2.0+size*0.15).is_finite():
+# Keep plant layout immutable. Only remesh cells touched by an edited
+# road or building. A 48 m tile also gives the renderer useful culling.
+func _greenery(state: Colony, changed: Array) -> void:
+	_forest(state,changed)
+	if not changed or state.rules.deposits.any(func(v):return changed.any(func(bounds):return bounds.has_point(Vector2(v[1],v[2])))):
+		_outcrops(state)
+	if groundcover.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 501
+		for i in 11200:
+			var p := Vector2(rng.randf_range(-305,305),rng.randf_range(-29,310))
+			if i>5200:
+				p.y = rng.randf_range(-32,54)
+			var key := Vector2i((p/48.0).floor())
+			if not groundcover.has(key):
+				groundcover[key] = []
+			var size := rng.randf_range(0.9,2.3) if i<1950 else rng.randf_range(0.25,0.86)
+			groundcover[key].append([p,size*rng.randf_range(0.8,1.3),size,2 if i<1950 else 3,rng.randf_range(0.66,1.0),i%6==0])
+	for key in groundcover:
+		var tile := Rect2(Vector2(key)*48.0,Vector2(48,48))
+		if changed and not changed.any(func(bounds):return bounds.intersects(tile)):
 			continue
-		var clear := true
-		for site in state.sites:
-			if p.distance_to(Roads.point(site.pos)) < state.definitions[site.kind].radius * 1.13:
-				clear = false
-				break
-		if clear:
-			plants.plant(ground(p),width,size,kind,color)
-			if i%6 == 0:
+		var roads := state.roads.filter(func(edge):return tile.intersects(Rect2(Roads.point(edge[0]),Vector2.ZERO).expand(Roads.point(edge[1])).grow(3)))
+		var sites := state.sites.filter(func(lot):return lot.kind!="ruin" and tile.grow(55 if lot.has("parcel") else state.definitions[lot.kind].radius*1.2).has_point(Roads.point(lot.pos)))
+		var signature := hash([roads,sites.map(func(s):return [s.kind,s.pos,s.get("parcel")])])
+		if coverage.get(key)==signature:
+			continue
+		coverage[key] = signature
+		if covers.has(key):
+			covers[key].queue_free()
+			covers.erase(key)
+		var plants := Kit.new()
+		for sample in groundcover[key]:
+			var p: Vector2 = sample[0]
+			if Roads.nearest(p,roads,2.0+sample[2]*0.15).is_finite():
+				continue
+			if sites.any(func(s):return Colony.Vicus.touches(s.parcel,p,0.3) if s.has("parcel") else p.distance_to(Roads.point(s.pos))<state.definitions[s.kind].radius*1.13):
+				continue
+			plants.plant(ground(p),sample[1],sample[2],sample[3],Color.WHITE*sample[4])
+			if sample[5]:
 				for j in 5:
-					var nearby := p + Vector2.RIGHT.rotated(j*2.4)*(0.25+0.29*j)
+					var nearby := p+Vector2.RIGHT.rotated(j*2.4)*(0.25+0.29*j)
 					plants.plant(ground(nearby),0.9,0.6,3,Color("c4bb8c"))
-	if covers:
-		covers.queue_free()
-	covers = _instance(town,plants.mesh(foliage))
-	covers.extra_cull_margin = 14
+		if not plants.vertices.is_empty():
+			covers[key] = _instance(town,plants.mesh(foliage))
+			covers[key].extra_cull_margin = 12
 
 
 func _gardens(state: Colony) -> void:
@@ -300,6 +323,17 @@ func _gardens(state: Colony) -> void:
 				plants.plant(center+p,1.3,1.05,2,Color("b7c977"))
 		if site.kind == "farm" and site.built and state.day() <= 18 and state.civic.crop(state,site)!="Fallow":
 			var crop: String = state.civic.crop(state,site)
+			if site.has("parcel"):
+				var points := Colony.Vicus.polygon(site.parcel)
+				var bounds := Rect2(points[0],Vector2.ZERO)
+				for point in points:
+					bounds = bounds.expand(point)
+				for i in ceili(bounds.size.x/0.85):
+					for j in ceili(bounds.size.y/1.15):
+						var p := bounds.position+Vector2(i*0.85,j*1.15)
+						if Geometry2D.is_point_in_polygon(p,points):
+							wheat.plant(ground(p)+Y*0.08,1.38,1.27,3 if crop in ["Wheat","Rye","Barley","Oats"] else 2,Color.WHITE)
+				continue
 			for i in 26:
 				for j in 16:
 					wheat.plant(center+Vector3(i*0.7-8.75,0.09,j*1.15-8.6),1.45,1.27,3 if crop in ["Wheat","Rye","Barley","Oats"] else 2,Color.WHITE if crop=="Wheat" else Color("bace82"))
@@ -341,25 +375,54 @@ func refresh(state: Colony) -> void:
 		return
 	tour_day = -1
 	var reset := last_version < 0
+	solid.set_shader_parameter("region_kind",float(["Coast","Valley","Highlands"].find(state.civic.d.options.terrain)))
 	last_version = state.version
-	if reset or road_count != state.roads.size() or lots.size() != state.sites.size():
-		_greenery(state)
-	if reset or road_count != state.roads.size() or channel_count!=state.civic.d.channels.size():
+	var land := hash([state.civic.d.map_seed,state.sites.map(func(s):return [s.kind,s.pos,s.get("parcel")])])
+	var changed := []
+	if reset or road_count!=state.roads.size() or channel_count!=state.civic.d.channels.size():
 		channel_count = state.civic.d.channels.size()
-		_streets(state)
+		changed = _streets(state)
 		road_count = state.roads.size()
+	if reset or land!=land_signature or changed:
+		_greenery(state,[] if reset or land!=land_signature else changed)
+		land_signature = land
 	while lots.size() > state.sites.size():
 		lots.pop_back().queue_free()
 		completed.pop_back()
 	for i in state.sites.size():
 		var site: Dictionary = state.sites[i]
-		var signature := hash([site.kind,site.built,site.tier,site.extra,site.specialty,site.mode,site.herd,site.young,site.closed])
+		var signature := hash([site.pos,site.kind,site.built,site.tier,site.extra,site.specialty,site.mode,site.herd,site.young,site.closed,site.get("parcel")])
 		if i < lots.size() and not reset and completed[i] == signature:
 			continue
 		var kit := Kit.new()
 		var tint: Color = [Color("f7e7d3"),Color.WHITE,Color("f2d4b7")][i%3]
-		kit.building(site,state.definitions[site.kind].radius,tint)
+		var yaw := 0.0
+		if site.kind=="farm" and site.has("parcel"):
+			var poly := Colony.Vicus.polygon(site.parcel)
+			if not Geometry2D.is_polygon_clockwise(poly):
+				poly.reverse()
+			for k in poly.size():
+				var a := ground(poly[k-1]-Roads.point(site.pos))
+				var b := ground(poly[k]-Roads.point(site.pos))
+				kit.quad(Y*0.04,a+Y*0.04,a.lerp(b,0.5)+Y*0.04,b+Y*0.04,Kit.DIRT,Color("bb9268") if site.built else Color("a0aa86"))
+				kit.beam(a+Y*0.29,b+Y*0.29,0.18,Kit.WOOD)
+				kit.box(b,Vector3(0.25,0.85,0.25),Kit.OAK)
+		else:
+			kit.building(site,state.definitions[site.kind].radius,tint)
+		if site.kind=="house" and site.has("parcel"):
+			var corners := Colony.Vicus.polygon(site.parcel)
+			var center := Roads.point(site.pos)
+			var front := corners[0].lerp(corners[1],0.5)-center
+			yaw = atan2(front.x,front.y)
+			for j in [1,2,3]:
+				var a := ground(corners[j]-center).rotated(Y,-yaw)
+				var b := ground(corners[(j+1)%4]-center).rotated(Y,-yaw)
+				kit.beam(a+Y*0.64,b+Y*0.64,0.16,Kit.WOOD)
+				var posts := ceili(a.distance_to(b)/3.3)
+				for n in posts+1:
+					kit.box(a.lerp(b,float(n)/posts),Vector3(0.2,1.05,0.2),Kit.OAK)
 		var lot := _instance(town,kit.mesh(solid),ground(Roads.point(site.pos)))
+		lot.rotation.y = yaw
 		if i == lots.size():
 			lots.append(lot)
 			completed.append(signature)
@@ -367,6 +430,10 @@ func refresh(state: Colony) -> void:
 			lots[i].queue_free()
 			lots[i] = lot
 			completed[i] = signature
+	var crops := hash([state.year,land,state.sites.map(func(s):return [s.built,s.rotation,s.yard_type])])
+	if not reset and crops==garden_signature:
+		return
+	garden_signature = crops
 	_gardens(state)
 	for boat in fishing_boats.values():
 		boat.queue_free()
@@ -376,21 +443,31 @@ func refresh(state: Colony) -> void:
 			fishing_boats[i] = _instance(town,skiff_mesh)
 
 
-func _streets(state: Colony) -> void:
+# Retain unedited segments and return only the footprints that need new vegetation.
+func _streets(state: Colony) -> Array:
 	if streets_mesh:
 		streets_mesh.queue_free()
 		streets_mesh = null
-	if state.roads.is_empty():
-		return
-	var streets := Kit.new()
+	var changed := []
+	var keep := {}
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 324
 	for line in state.roads:
-		var a := ground(Roads.point(line[0]))+Y*0.054
-		var b := ground(Roads.point(line[1]))+Y*0.054
+		var start := Roads.point(line[0])
+		var end := Roads.point(line[1])
+		var key := Rect2(start,end-start)
+		keep[key] = true
+		if roads_drawn.has(key):
+			continue
+		changed.append(key.abs().grow(4))
+		var streets := Kit.new()
+		rng.seed = hash(key)
+		var a := ground(start)+Y*0.054
+		var b := ground(end)+Y*0.054
 		var side := (b-a).normalized().cross(Y)
 		var span := side * (2.35 if line == state.roads[0] else 1.62)
-		streets.quad(a-span,a+span,b+span,b-span,Kit.ROAD,Color.WHITE,span.length()*2)
+		# Overlap the short segments slightly to close seams at bends.
+		var lip := (b-a).normalized()*0.73
+		streets.quad(a-lip-span,a-lip+span,b+lip+span,b+lip-span,Kit.ROAD,Color.WHITE,span.length()*2)
 		for s: int in [-1,1]:
 			var offset := side*s*0.83 + Y*0.016
 			for i in int(a.distance_to(b)*1.2):
@@ -401,6 +478,15 @@ func _streets(state: Colony) -> void:
 				var from := a.lerp(b,rng.randf()) + offset
 				var to := from.move_toward(b+offset,rng.randf_range(0.2,1.1))
 				streets.quad(from-w,from+w,to+w,to-w,Kit.DIRT,Color("e0cdaa"))
+		roads_drawn[key] = _instance(town,streets.mesh(solid))
+	for key in roads_drawn.keys():
+		if not keep.has(key):
+			changed.append(key.abs().grow(4))
+			roads_drawn[key].queue_free()
+			roads_drawn.erase(key)
+	if state.civic.d.channels.is_empty():
+		return changed
+	var streets := Kit.new()
 	for canal in state.civic.d.channels:
 		var a := ground(Roads.point(canal[0]))+Y*0.093
 		var b := ground(Roads.point(canal[1]))+Y*0.093
@@ -418,12 +504,22 @@ func _streets(state: Colony) -> void:
 				var center := ground(p)+along*(i-7.5)*0.4+Y*0.18
 				streets.beam(center-cross,center+cross,0.38,Kit.WOOD)
 	streets_mesh = _instance(town, streets.mesh(solid))
+	return changed
 
 
 func highlight(state: Colony, id: int) -> void:
 	marker.visible = id >= 0
 	if id >= 0:
 		var site: Dictionary = state.sites[id]
+		if site.has("parcel"):
+			var corners := Colony.Vicus.polygon(site.parcel)
+			var boundary := Kit.new()
+			for j in corners.size():
+				boundary.beam(ground(corners[j-1])+Y*0.83,ground(corners[j])+Y*0.83,0.27,Color.WHITE)
+			marker.transform = Transform3D.IDENTITY
+			marker.mesh = boundary.mesh(solid)
+			return
+		marker.mesh = halo
 		marker.position = ground(Roads.point(site.pos))+Y*0.16
 		var r: float = state.definitions[site.kind].radius
 		marker.scale = Vector3(r,1,r)
@@ -451,6 +547,37 @@ func show_plan(p: Vector2, radius: float, start: Vector2, valid: bool, survey :=
 	preview.mesh = mesh.mesh(preview_material)
 
 
+func field_outline(shape: Array, valid: bool) -> void:
+	preview.visible = true
+	preview_material.albedo_color = Color("85de99") if valid else Color("ff7347")
+	var mesh := Kit.new()
+	for i in shape.size():
+		var p := ground(Roads.point(shape[i]))+Y*0.28
+		mesh.beam(ground(Roads.point(shape[i-1]))+Y*0.28,p,0.49,Color.WHITE)
+		var size := 3.0 if i==0 else 1.3
+		mesh.plane(p,size,size,Kit.SOLID)
+	preview.mesh = mesh.mesh(preview_material)
+
+
+func show_vicus(plan: Dictionary) -> void:
+	preview.visible = true
+	preview_material.albedo_color = Color(0.49,0.92,0.65,0.62)
+	var mesh := Kit.new()
+	for edge in plan.lines:
+		var a := ground(Roads.point(edge[0]))+Y*0.22
+		var b := ground(Roads.point(edge[1]))+Y*0.22
+		var offset := (b-a).normalized().cross(Y)*1.62
+		mesh.quad(a-offset,a+offset,b+offset,b-offset,Kit.SOLID)
+	for home in plan.homes:
+		var corners := Colony.Vicus.polygon(home.parcel)
+		for i in corners.size():
+			var a := ground(corners[i-1])+Y*0.23
+			var b := ground(corners[i])+Y*0.23
+			mesh.beam(a,b,0.36,Color.WHITE)
+		mesh.plane(ground(Roads.point(home.pos))+Y*0.23,7,7,Kit.SOLID)
+	preview.mesh = mesh.mesh(preview_material)
+
+
 func _make_movers() -> void:
 	for color in ["Red","Blue","Gold"]:
 		var unit := Kit.new()
@@ -465,6 +592,18 @@ func _make_movers() -> void:
 	var cargo := Kit.new()
 	cargo.sacks(Vector3(-0.72,0.92,-0.8),7)
 	var cargo_mesh := cargo.mesh(solid)
+	loads.sacks = cargo_mesh
+	var timber := Kit.new()
+	for k in 5:
+		timber.box(Vector3(-0.62+k*0.32,1.1,-0.3),Vector3(0.29,0.38,2.5),Kit.OAK)
+	loads.timber = timber.mesh(solid)
+	var arms := Kit.new()
+	for k in 5:
+		var base := Vector3(k*0.22-0.55,0.9,-0.56)
+		arms.beam(base,base+Vector3(0.07,1.48,1.4),0.08,Kit.WOOD)
+		arms.box(base+Vector3(0.07,1.47,1.39),Vector3(0.12,0.31,0.13),Kit.SOLID,Kit.CREAM)
+	arms.box(Vector3(-0.19,0.93,0.25),Vector3(1.1,0.77,0.12),Kit.SOLID,Kit.RED)
+	loads.arms = arms.mesh(solid)
 	for i in 4:
 		var vehicle := _instance(self,wagon)
 		_instance(vehicle,cargo_mesh).scale = Vector3(0.68,0.82,0.8)
@@ -528,7 +667,7 @@ func _formation(state: Colony) -> void:
 
 func animate(state: Colony, fraction: float, seconds: float) -> void:
 	for i in ships.size():
-		var phase := Time.get_ticks_msec()*0.001 + i
+		var phase := Time.get_ticks_msec()*0.001 + i if motion else 0.0
 		ships[i].position.y = -0.88+sin(phase*1.2)*0.085
 		ships[i].rotation.z = sin(phase*0.92)*0.033
 	for i in walkers.size():
@@ -541,13 +680,17 @@ func animate(state: Colony, fraction: float, seconds: float) -> void:
 		return
 	_patrols(state)
 	_formation(state)
+	water_material.set_shader_parameter("movement",float(motion))
+	water_material.set_shader_parameter("skiff",Vector2(9999,9999))
 	for i in fishing_boats:
 		var boat: Node3D = fishing_boats[i]
 		var dock: Dictionary = state.sites[i]
 		var phase := (state.tick+fraction)*TAU/Colony.TICKS if dock.staff > 0 else 0.0
 		boat.position = Vector3(dock.pos[0]+2.6+sin(phase)*5.0,-0.91,-65.0-17*(1-cos(phase)))
 		boat.rotation.y = atan2(5*cos(phase),-17*sin(phase))
-		boat.rotation.z = sin(Time.get_ticks_msec()*0.0016+i)*0.055
+		boat.rotation.z = sin(Time.get_ticks_msec()*0.0016+i)*0.055 if motion else 0.0
+		if dock.staff:
+			water_material.set_shader_parameter("skiff",Vector2(boat.position.x,boat.position.z))
 	distance_walked += seconds
 	for i in wagons.size():
 		var wagon: Node3D = wagons[i]
@@ -563,6 +706,8 @@ func animate(state: Colony, fraction: float, seconds: float) -> void:
 				wagon.rotation.y = 1.57
 			continue
 		var job: Dictionary = cart.job
+		var cargo: MeshInstance3D = wagon.get_child(0)
+		cargo.mesh = loads.arms if job.item in Colony.Levy.FREIGHT else (loads.timber if job.item in ["wood","logs"] else loads.sacks)
 		var progress := float(job.distance)
 		if not state.blocked(cart):
 			progress += fraction*state.cart_speed()
@@ -573,6 +718,15 @@ func animate(state: Colony, fraction: float, seconds: float) -> void:
 			wagon.rotation.y = atan2(next.x-p.x,next.y-p.y)
 	for i in walkers.size():
 		var person: Node3D = walkers[i]
+		if i<state.porters.size():
+			var load: Dictionary = state.porters[i]
+			var at := Roads.position(load.path,load.distance)
+			var next := Roads.position(load.path,load.distance+0.4)
+			person.position = ground(at)+Y*0.1-X*0.53
+			person.rotation.y = atan2(next.x-at.x,next.y-at.y)
+			person.get_child(0).rotation.x = sin(distance_walked*7.2)*0.4
+			person.get_child(1).rotation.x = -person.get_child(0).rotation.x
+			continue
 		if i<tours.size():
 			var patrol: Dictionary = tours[i]
 			var meters := float(patrol.length)
