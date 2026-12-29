@@ -184,7 +184,7 @@ func _make_founding() -> void:
 	start_panel = _panel(self,Rect2(32,34,386,442))
 	_label(start_panel,"",Rect2(25,19,330,24),"I M P E R I U M    /    R O M E",GOLD,14)
 	_label(start_panel,"",Rect2(24,50,350,50),"Choose your shore",BONE,33,true)
-	_label(start_panel,"",Rect2(25,108,337,65),"Scout the coast, then click open land to mark your camp. You can move the stake until you settle.",FAINT,16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(start_panel,"survey_detail",Rect2(25,108,337,65),"Scout the coast, then click open land to mark your camp. You can move the stake until you settle.",FAINT,16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(start_panel,"",Rect2(25,189,334,20),"EXPLORE",GOLD,13)
 	for i in 3:
 		_button(start_panel,["bay","forest","ridge"][i],Rect2(24+i*114,218,108,40),["The bay","Pinewood","Uplands"][i])
@@ -209,6 +209,15 @@ func founding(state: Colony, level: String, stake: Vector2) -> void:
 		"Famine after %d lean nights." % terms.hunger_limit if terms.hunger_limit else "No famine."]
 	buttons.restore.disabled = not Colony.has_save()
 	buttons.settle.disabled = not stake.is_finite()
+	if stake.is_finite():
+		var soil := state.civic.terrain(stake)
+		var ore := INF
+		for deposit in state.rules.deposits:
+			if deposit[0]!="stone":
+				ore = minf(ore,stake.distance_to(Vector2(deposit[1],deposit[2])))
+		labels.survey_detail.text = "%s    ·    Woods %d%%\nNearest ore %d m    ·    Shore %d m\n%s" % ["Groundwater" if soil.wet else "Dry soil",soil.wood,roundi(ore),maxi(0,int(stake.y+40)),"Winter start. Levy already closed." if state.civic.d.options.start=="Winter" else "Move the stake to compare another site."]
+	else:
+		labels.survey_detail.text = "Mark a camp to compare groundwater, woodland, ore and access to the coast."
 	labels.stake.text = "Click to mark a site" if not stake.is_finite() else "Site    %d  /  %d" % [stake.x,stake.y]
 
 
@@ -484,6 +493,8 @@ func update_town(state: Colony, speed: int, tool: String, selected: int, followi
 	labels.Bread.text = str(state.total("bread",state.pantry()))
 	var meals := floori(float(state.provisions())/state.rules.households)
 	labels["Food days"].text = str(meals)
+	labels["Food days"].tooltip_text = "Eligible rations before distance and household diets. %d missed last supper." % state.frontier.data.missed
+	labels["Food days"].mouse_filter = Control.MOUSE_FILTER_PASS
 	labels["Food days"].add_theme_color_override("font_color",RUST if meals < 3 else BONE)
 	var missing := PackedStringArray()
 	for kind in ["farm","granary","mill","oven"]:
@@ -493,6 +504,20 @@ func update_town(state: Colony, speed: int, tool: String, selected: int, followi
 		labels.goal.text = "Food shortage! %d of %d lean nights before abandonment." % [state.shortage,state.rules.hunger_limit]
 	elif not state.expedition.is_empty():
 		labels.goal.text = "Survey underway   ·   %d hours left" % ceili(state.expedition.left/4.0)
+	elif state.frontier.data.missed:
+		labels.goal.text = "%d missed supper. Check access and relief in Council." % state.frontier.data.missed
+	elif state.delivered>=state.rules.requisition and state.frontier.data.year!=state.year:
+		labels.goal.text = "Charter earned. Choose Port, Road or Civic in Council."
+	elif state.frontier.data.year==state.year and not state.frontier.data.won:
+		var f: Dictionary = state.frontier.data
+		if f.pledge!="Port":
+			labels.goal.text = "%s obligation · %d / 6 days. Check Council." % [f.pledge,f.progress]
+		elif f.sailing:
+			labels.goal.text = "Convoy finished short. Review the log in Council." if f.sailing.day==4 else "Convoy · %d of 4 days done · %d wine shipped" % [f.sailing.day,f.sailing.shipped]
+		else:
+			labels.goal.text = "Port · Stage 12 wine and 48 bread. Open Council."
+	elif state.day()>36 and state.delivered<state.rules.requisition:
+		labels.goal.text = "Levy closed. Keep food and 12 seed for spring."
 	elif not missing.is_empty():
 		labels.goal.text = "Plan by a road · " + ", ".join(missing)
 	elif state.charters > 0 and not state.owns("capitol"):

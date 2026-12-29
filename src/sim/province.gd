@@ -1,7 +1,6 @@
 extends "res://src/sim/districts.gd"
 ## Merchant visits, supply lines, military expeditions and the imperial mandate.
-const ARMS := {"Spears":["spears","shields"],"Blades":["swords","shields"],"Archers":["bows"],
-	"Pikes":["pikes"],"Bolts":["arbalests"],"Horse":["swords"]}
+const ARMS := Levy.ARMS
 const REQUESTS := [["bread",16],["tools",3],["cohort",1],["wine",6],["tiles",6]]
 const ENEMIES := ["Horse","Spears","Archers","Siege"]
 
@@ -70,21 +69,22 @@ func merchant(t) -> void:
 			var due := date(t)%(2 if route else 6) == 0
 			var load := 4+2*int(d.horses)+int(d.fleet>0 and t.owns("port"))*4
 			var left := available(t,key,i,shop.radius)-int(rule.target)
+			var dest: int = t.index_of(t.pantry()) if book.food.has(key) else t.index_of("yard")
+			if key=="grain":
+				var choices := near(t,i,ids("granary"),shop.radius)
+				dest = -1 if choices.is_empty() else choices.front()
+			if left<0 and rule.mode in ["Import","Balance"]:
+				if dest<0 or distance(t,i,dest)>shop.radius:
+					shop.reason = "No receiving store in range for "+key
+					continue
+				if key=="grain":
+					left = int(t.sites[dest].grain)-int(rule.target)
+				left += Logistics.inbound(t,dest,key)
+				left = mini(0,left)
 			if left > 0 and rule.mode in ["Export","Balance"] and key not in book.raw:
 				if book.prices[key] >= 5 and not route:
 					shop.reason = "Buy a route for "+key
 					continue
-				var cargo := mini(left,load-int(shop[key]))
-				if cargo>0:
-					for j in near(t,i,ready,shop.radius):
-						if j == i:
-							continue
-						var n := mini(cargo,supply(t,j,key))
-						t.sites[j][key] -= n
-						shop[key] += n
-						cargo -= n
-						if cargo<=0:
-							break
 				if due:
 					var amount := mini(left,mini(shop[key],load))
 					if amount and int(d.prices.get(key,0)) < int(book.prices[key])+2:
@@ -99,10 +99,11 @@ func merchant(t) -> void:
 				var unit := price(key,true)
 				var quantity := mini(load,mini(-left,floori(float(d.wealth)/unit)))
 				if quantity>0:
-					var dest: int = t.index_of(t.pantry()) if book.food.has(key) else t.index_of("yard")
-					if key == "grain" and ids("granary"):
-						dest = ids("granary").front()
-					t.sites[dest][key] += quantity
+					shop[key] += quantity
+					var sent := Logistics.send(t,i,dest,key,quantity,"Merchant")
+					if sent!=quantity:
+						shop[key] -= quantity-sent
+						continue
 					d.wealth -= unit*quantity
 					d.prices[key] = maxi(-3,int(d.prices.get(key,0))-1)
 					record("imports",quantity*unit)
@@ -229,27 +230,8 @@ func cycle(dict: Dictionary, key: String, choices: Array) -> void:
 	dict[key] = choices[(choices.find(dict[key])+1)%choices.size()]
 
 
-func muster(t, arm: String) -> String:
-	if t.free_workers()<1:
-		return "Release a family before calling a levy"
-	if arm=="Horse" and d.horses<1:
-		return "Order a horse first"
-	var cost := {}
-	for key in ARMS[arm]:
-		cost[key] = 1
-	var problem := spend(t,cost)
-	if problem != "":
-		return problem
-	if arm=="Horse":
-		d.horses -= 1
-	var armor := ""
-	for item in ["cuirass","mail","helmets","padding"]:
-		if take(t,item,1):
-			armor = item
-			break
-	d.militia.append({"type":arm,"armor":armor})
-	mobilize(t)
-	return ""
+func muster(t, arm: String, family := "") -> String:
+	return Levy.recruit(t,arm,family)
 
 
 func mobilize(t) -> void:
@@ -270,12 +252,16 @@ func release(t) -> void:
 		if soldier.type == "Horse":
 			d.horses += 1
 	d.militia.clear()
+	census(t)
 
 
 func strength(t, attacking := false) -> int:
 	var power := int(d.guard)*4+int(d.mercs)*6
-	var army: bool = power>0 or not d.militia.is_empty()
+	var army: bool = power>0
 	for unit in d.militia:
+		if t.frontier.data.wounded.any(func(w):return w.name==unit.family):
+			continue
+		army = true
 		var bonus := 2
 		if unit.type in ["Spears","Pikes"] and d.enemy=="Horse" and d.stance=="Brace":
 			bonus += 3
@@ -284,6 +270,9 @@ func strength(t, attacking := false) -> int:
 		if unit.type in ["Horse","Blades"] and d.enemy=="Archers":
 			bonus += 3
 		power += bonus+int({"":0,"cuirass":3,"mail":2,"helmets":1,"padding":1}[unit.armor])
+	if d.rally>=0 and (d.arrive>date(t) or distance(t,t.index_of("yard"),d.rally)==INF):
+		army = false
+		power = 0
 	if attacking and army:
 		power += 3*t.total("ballista")+2*int(d.stance=="Press")
 	if army:
@@ -308,6 +297,8 @@ func strength(t, attacking := false) -> int:
 				power += 2*int(site.workforce)
 			elif site.kind=="wall" or site.closed:
 				power += int(site.tier) if d.enemy!="Siege" else 0
+		if army and d.options.raids!="Off" and d.facing!=t.frontier.data.watch and date(t)>=d.raid-3:
+			power = maxi(0,power-2)
 		power += int(d.escort)*3+int(d.shelter)*2+int(d.blessing=="Mars")*2
 		power += d.districts.filter(func(r):return r.ally).size()*2
 	return maxi(0,power)
@@ -357,6 +348,7 @@ func conflict(t) -> void:
 	if day < d.raid:
 		return
 	var won := strength(t)>=threat(t)
+	t.frontier.data.battle = "Day %d  ·  %s road  ·  %d defense against %d  ·  %s" % [t.day(),t.frontier.data.watch,strength(t),threat(t),"Held" if won else "Breached"]
 	if won:
 		d.peace = mini(100,d.peace+5)
 		d.influence += 3
@@ -368,9 +360,7 @@ func conflict(t) -> void:
 		d.peace = maxi(0,d.peace-10)
 		d.morale = maxi(0,d.morale-12)
 		if d.militia and t.rules.households>1:
-			d.militia.pop_back()
-			t.rules.households -= 1
-			d.dead += 1
+			Levy.casualty(t)
 		if d.morale<=20:
 			release(t)
 			d.morale = 30
@@ -378,7 +368,9 @@ func conflict(t) -> void:
 			d.fleet -= 1
 		t._note("Raiders broke through. Wealth and peace fell.")
 	if d.fire=="Volley" and d.militia.size()>1:
-		d.wounds += 1
+		var wounded: Dictionary = d.militia.back()
+		t.frontier.data.wounded.append({"name":wounded.family,"until":day+3})
+		t._note(wounded.family+" was wounded by a volley and needs three days of rest.")
 	d.raid += 8 if d.options.raids=="Frequent" else 20
 	d.enemy = ENEMIES[(ENEMIES.find(d.enemy)+1)%4]
 	d.camps = mini(3,d.camps+1)
@@ -447,7 +439,7 @@ func mandate(t) -> void:
 	d.held = d.held+1 if t.owns("monument") and feat else 0
 	d.score = int(d.culture+d.prosperity+d.peace+d.favor+d.reputation*10+regions*25)
 	var goals := {"Prosperity":d.prosperity>=24 and d.culture>=36 and d.favor>=60,
-		"Dominion":regions>=3,"Pacification":allies==4 and d.camps==0,"Monument":d.held>=12,"Open":false}
+		"Dominion":t.frontier.data.fed>=6,"Pacification":allies==4 and d.camps==0 and (d.options.rivals!="None" or d.options.camps>0 or t.frontier.data.pacts.size()>=2),"Monument":d.held>=12,"Open":false}
 	for achievement in goals:
 		if goals[achievement] and achievement not in d.honors:
 			d.honors.append(achievement)

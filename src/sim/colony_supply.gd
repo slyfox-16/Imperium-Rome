@@ -1,6 +1,8 @@
 extends RefCounted
 ## Local stocks, daily hand porters and production orders. Cart freight remains
 ## on Colony's tick clock. Every withdrawal excludes loads promised to wagons.
+const Logistics := preload("res://src/sim/logistics.gd")
+const Levy := preload("res://src/sim/levy.gd")
 const Content := preload("res://src/sim/content.gd")
 const Roads := preload("res://src/sim/roads.gd")
 var book: Dictionary = Content.load_json("res://data/civitas.json")
@@ -35,14 +37,16 @@ var store_routes := {}
 
 func _init() -> void:
 	for key in book.options:
-		d.options[key] = int(book.options[key][0]) if key in ["camps","grace"] else book.options[key][0]
+		if key in ["camps","grace"]:
+			book.options[key] = book.options[key].map(func(n):return int(n))
+		d.options[key] = book.options[key][0]
 
 
 func init_lot(lot: Dictionary) -> void:
 	for key in book.prices:
 		if not lot.has(key):
 			lot[key] = 0
-	lot.merge({"tier":1, "extra":false, "yard_type":"Courtyard", "since":0,
+	lot.merge({"labor":0,"door":[],"tier":1, "extra":false, "yard_type":"Courtyard", "since":0,
 		"specialty":"", "rotation":["Wheat","Wheat","Wheat"], "soil":100, "sand":50,
 		"weeds":0, "sown":true, "fertilized":0, "blight":0, "sheaves":0, "strain":0,
 		"mode":0, "limit":0, "reserve":0, "batch":-1, "radius":200, "destination":"Local",
@@ -79,8 +83,7 @@ func ids(kind: String) -> Array:
 func distance(t, a: int, b: int) -> float:
 	var key := Vector2i(a,b)
 	if not distances.has(key):
-		var path: Array = t.network.route(a,b)
-		distances[key] = INF if path.is_empty() else Roads.length(path)
+		distances[key] = t.network.distance(a,b)
 	return distances[key]
 
 
@@ -193,6 +196,8 @@ func harvest_limit(t, lot: Dictionary) -> int:
 	if kind in ["Fallow","Clover"]:
 		return 0
 	var potential := 144 if t.planted else 72
+	if lot.has("parcel"):
+		potential = roundi(potential*t.Vicus.area(lot.parcel)/400.0)
 	if t.year == 1 and kind == "Wheat" and d.options.weather != "Severe":
 		return potential
 	return roundi(potential*fertility(t,lot)*0.01*(1.0 if lot.sown else 0.75))
@@ -270,7 +275,7 @@ func run_shop(t, i: int, hands: int) -> void:
 		lot.reason = "Needs a crew or powered gears"
 		return
 	var dest := i
-	if lot.destination != "Local":
+	if lot.destination != "Local" and order.good not in Levy.FREIGHT:
 		var choices := near(t,i,ids(lot.destination),lot.radius)
 		choices = choices.filter(func(n): return t.sites[n].filter in ["All",order.good])
 		if choices.is_empty():
@@ -281,15 +286,23 @@ func run_shop(t, i: int, hands: int) -> void:
 		if lot.limit and t.total(order.good) >= lot.limit:
 			lot.reason = "Target reached"
 			break
+		if dest==i and lot[order.good]+order.count>24*lot.tier:
+			lot.reason = "Output full. Assign a store or arrange pickup."
+			break
 		if order.inputs.has("logs") and ox_left == 0:
 			lot.reason = "Ox committed elsewhere"
 			break
-		lot.reason = spend(t,order.inputs,i,lot.radius,lot.reserve)
-		if lot.reason != "":
-			break
+		for key in order.inputs:
+			if t.at_site(i,key)<order.inputs[key]:
+				lot.reason = "Waiting for %s at the door" % key
+				return
+		for key in order.inputs:
+			lot[key] -= int(order.inputs[key])
 		if order.inputs.has("logs"):
 			ox_left -= 1
-		grant(t.sites[dest],order.good,int(order.count))
+		grant(lot,order.good,int(order.count))
+		if dest!=i:
+			Logistics.send(t,i,dest,order.good,int(order.count),"Finished goods")
 		if lot.batch > 0:
 			lot.batch -= 1
 			if lot.batch == 0:
@@ -373,13 +386,17 @@ func wild(t, i: int, hands: int) -> void:
 func tend(t, i: int) -> void:
 	var lot: Dictionary = t.sites[i]
 	var n := int(lot.occupants)
+	if lot.specialty=="":
+		n -= t.frontier.away(t,i)
 	var day: int = t.day()
 	if n <= 0 or lot.tier == 4:
 		return
 	if lot.specialty != "" and lot.specialty != "estate":
-		run_shop(t,i,n)
+		run_shop(t,i,mini(n,int(lot.workforce)))
 		return
 	var amount := (2 if lot.extra else 1)*(2 if lot.specialty == "estate" else 1)
+	if lot.has("parcel") and t.Vicus.area(lot.parcel)>=345:
+		amount += 1
 	var age := date(t)-int(lot.since)
 	match lot.yard_type:
 		"Carrots","Cabbage","Beets":
@@ -413,7 +430,8 @@ func produce(t) -> void:
 		var lot: Dictionary = t.sites[i]
 		if lot.damage or distance(t,i,t.index_of("yard")) == INF:
 			continue
-		var hands := int(lot.workforce)
+		var hands := int(lot.labor/t.TICKS)
+		lot.labor = int(lot.labor)%t.TICKS
 		if lot.kind == "house":
 			tend(t,i)
 		elif book.recipes.has(lot.kind):
@@ -438,25 +456,34 @@ func produce(t) -> void:
 
 func collect(t, i: int, food: bool) -> void:
 	var lot: Dictionary = t.sites[i]
-	var slots := int(lot.tier*lot.workforce)
+	var slots := int(lot.tier*lot.workforce)-int(lot.visits)
 	lot.queue = 0
-	if slots == 0:
+	if slots <= 0:
 		return
-	for j in near(t,i,ready,lot.radius):
+	# Pick up backyard produce before freight already served by cart.
+	var suppliers := near(t,i,ready,lot.radius)
+	suppliers.sort_custom(func(a,b):return t.sites[a].kind=="house" and t.sites[b].kind!="house")
+	for j in suppliers:
 		var source: Dictionary = t.sites[j]
-		if source.kind in ["yard","forum","granary","store","exchange","market","tavern"]:
+		if source.kind in ["yard","forum","granary","store","exchange","market","tavern","port"]:
 			continue
+		var room := 4*int(lot.tier)
+		var picked := false
 		for key in book.prices:
-			if not source[key] or lot.filter not in ["All",key] or book.food.has(key) != food:
+			if not source[key] or key in Levy.FREIGHT or lot.filter not in ["All",key] or book.food.has(key) != food:
 				continue
-			var amount := mini(4*lot.tier,supply(t,j,key))
+			var amount := mini(room,supply(t,j,key))
 			if amount == 0:
 				continue
 			if slots <= 0:
 				lot.queue += 1
 				continue
-			source[key] -= amount
-			lot[key] += amount
+			if recipes(source) and recipes(source)[source.mode].inputs.has(key):
+				continue
+			Logistics.send(t,j,i,key,amount,"Storage")
+			room -= amount
+			picked = true
+		if picked:
 			slots -= 1
 			lot.visits += 1
 

@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check colony data and export resources
+        run: python3 tools/check_colony.py
       - name: Download Godot
         run: |
           curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
@@ -27,14 +29,24 @@ jobs:
       - name: Run tests
         shell: bash
         run: |
+          set -o pipefail
           "$RUNNER_TEMP/godot" --headless --path . --script res://tests/run_tests.gd 2>&1 | tee test.log
-          test "${PIPESTATUS[0]}" -eq 0
-          # A script error stops one test without failing the run.
-          ! grep -q "SCRIPT ERROR" test.log
+          grep -Eq '^[0-9]+ checks, 0 failures$' test.log
+          # Godot may return success even after an aborted script.
+          if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' test.log; then exit 1; fi
+      - name: Compare the opening on all difficulties
+        shell: bash
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/godot" --headless --path . --script res://tools/balance/run_colony.gd 2>&1 | tee balance.log
+          grep -qx 'Colony comparison complete' balance.log
+          if grep -Eq 'SCRIPT ERROR|^ERROR:' balance.log; then exit 1; fi
       - name: Play through the colony scene
         shell: bash
         run: |
           set -o pipefail
-          "$RUNNER_TEMP/godot" --headless --path . --quit-after 300 --script res://tests/colony_playthrough.gd 2>&1 | tee colony.log
-          grep -q 'Colony playthrough failures: 0' colony.log
-          ! grep -q "SCRIPT ERROR" colony.log
+          for scene in Colony Colonia; do
+            "$RUNNER_TEMP/godot" --headless --path . --quit-after 300 --script "res://tests/${scene,,}_playthrough.gd" 2>&1 | tee "$scene.log"
+            grep -qx "$scene playthrough failures: 0" "$scene.log"
+            if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$scene.log"; then exit 1; fi
+          done

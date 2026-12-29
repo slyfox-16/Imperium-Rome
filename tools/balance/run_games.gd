@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays whole games with every power run by the computer and prints a
+## Archived 4X campaign. Plays whole games with every power run by the computer and prints a
 ## report on pacing, economy and how often each power collapses.
 ##
 ##   godot --headless --path . --script res://tools/balance/run_games.gd -- --games=5 --turns=400

@@ -10,6 +10,26 @@ const STOCK := ["tunics","cloaks","shoes","firewood"]
 const DRINKS := ["ale","cider","mead","wine"]
 
 
+# Each family contributes one main shift. The second adult chooses home
+# production or field help. Apprentices can help after their education.
+func members(n: int) -> Array:
+	var people := [{"role":"Worker","age":19+n%28,"duty":"Reserve"},
+		{"role":"Partner","age":20+(n+3)%24,"duty":"Home"}]
+	if n%3==0:
+		people.append({"role":"Apprentice","age":10+n%6,"duty":"Study"})
+	return people
+
+
+func duties(t) -> void:
+	for f in d.families:
+		var main: Dictionary = f.members[0]
+		main.duty = "Levy" if f.job==Levy.SERVICE else ("Reserve" if f.job<0 else t.definitions[t.sites[f.job].kind].name)
+		if f.id in t.frontier.convoy():
+			main.duty = "Driver" if f.id==t.frontier.convoy()[0] else "Quay"
+		if f.members.size()>2:
+			f.members[2].duty = "Help" if d.schooling=="Apprentice" and f.members[2].age>=12 else "Study"
+
+
 func locked(t) -> int:
 	var count: int = d.militia.size()+int(d.expedition>0)+int(d.shelter)*2
 	for lot in t.sites:
@@ -21,7 +41,7 @@ func locked(t) -> int:
 func census(t) -> void:
 	# A family assignment stays valid until the roads, jobs, homes or
 	# population change. Daily mood and illness do not move the address.
-	var key := hash([t.rules.households,d.post])
+	var key := hash([t.rules.households,d.post,d.militia,t.frontier.convoy()])
 	for i in ready:
 		var site: Dictionary = t.sites[i]
 		key = hash([key,site.staff,site.beds,site.specialty,site.tier])
@@ -30,24 +50,52 @@ func census(t) -> void:
 	roster_key = key
 	while d.families.size() < int(t.rules.households):
 		var n := int(d.serial)
-		d.families.append({"name":"%s %d" % [NAMES[n%12],1+n/12],"age":19+n%28,
+		d.families.append({"id":n,"members":members(n),"name":"%s %d" % [NAMES[n%12],1+n/12],"age":19+n%28,
 			"skill":SKILLS[n%6], "likes":FAVORITES[n%6], "home":-1, "job":-1, "mood":65})
 		d.serial += 1
+	var mobilized := {}
+	for id in t.frontier.convoy():
+		mobilized[id] = true
+	for u in d.militia:
+		mobilized[u.id] = true
 	while d.families.size() > int(t.rules.households):
-		d.families.pop_back()
-	var cursor := 0
+		# Emigration may only take an available household.
+		var leaving := -1
+		for k in range(d.families.size()-1,-1,-1):
+			var f: Dictionary = d.families[k]
+			if not mobilized.has(f.id):
+				leaving = k
+				if f.job == -1:
+					break
+		if leaving == -1:
+			return
+		d.families.remove_at(leaving)
+	var homes := ids("house")+ids("hostel")
+	for i in homes:
+		t.sites[i].occupants = 0
+	var waiting := []
+	# Preserve occupied addresses on road edits, call-ups and deaths.
 	for f in d.families:
-		f.home = -1
-		f.job = -1
-	for i in ids("house")+ids("hostel"):
+		f.job = Levy.SERVICE if mobilized.has(f.id) else -1
+		if f.home in homes and t.sites[f.home].occupants < t.sites[f.home].beds:
+			t.sites[f.home].occupants += 1
+		else:
+			f.home = -1
+			waiting.append(f)
+	for i in homes:
 		var lot: Dictionary = t.sites[i]
-		lot.occupants = mini(lot.beds,d.families.size()-cursor)
-		for j in lot.occupants:
-			var family: Dictionary = d.families[cursor]
-			family.home = i
-			if lot.tier == 4 or lot.specialty != "":
-				family.job = i
-			cursor += 1
+		for f in waiting:
+			if lot.occupants >= lot.beds:
+				break
+			if f.home >= 0 or f.job==Levy.SERVICE and (lot.tier==4 or lot.specialty!=""):
+				continue
+			f.home = i
+			lot.occupants += 1
+	for f in d.families:
+		if f.home>=0 and f.job==-1:
+			var home: Dictionary = t.sites[f.home]
+			if home.tier==4 or home.specialty!="":
+				f.job = f.home
 	var jobs := ready.duplicate()
 	if d.post in jobs:
 		jobs.erase(d.post)
@@ -70,6 +118,9 @@ func census(t) -> void:
 			if chosen >= 0:
 				d.families[chosen].job = i
 
+	duties(t)
+	t.frontier.recount(t)
+
 
 func roster(t) -> void:
 	var season := floori((t.day()-1)/12.0)
@@ -81,6 +132,7 @@ func roster(t) -> void:
 				if goal >= 0 and (goal>lot.staff) == opening:
 					t.assign(i,mini(t.free_workers(),goal-int(lot.staff)))
 	census(t)
+	duties(t)
 	var absences := int(d.sick+d.wounds)
 	for i in ready:
 		var lot: Dictionary = t.sites[i]
@@ -107,13 +159,13 @@ func roster(t) -> void:
 			var busy: bool = f.home >= 0 and t.sites[f.home].busy > 0
 			if busy:
 				t.sites[f.home].busy -= 1
-			if lot.damage or lot.kind != "yard" and (busy or absences>0 or distance(t,t.index_of("yard"),f.job) == INF):
+			if lot.damage or lot.kind != "yard" and (t.frontier.data.wounded.any(func(w):return w.name==f.name) or busy or absences>0 or distance(t,t.index_of("yard"),f.job) == INF):
 				lot.offline += 1
 				if absences > 0:
 					absences -= 1
 				continue
 			lot.workforce += 1
-			if d.schooling=="Apprentice" and d.children and lot.kind in ["school","loom","joiner"]:
+			if f.members.size()>2 and f.members[2].duty=="Help" and lot.kind in ["school","loom","joiner"]:
 				lot.workforce += 1
 			if lot.kind == "clinic" and f.skill == "Healer":
 				lot.workforce += 1
@@ -229,11 +281,9 @@ func stock_market(t, i: int) -> void:
 			if hauling <= 0 or good == market.exclude or good == "oats" and not d.eat_oats:
 				continue
 			var target: int = 2 if pass_number == 0 else slots+int(market.buffer)
-			var amount := mini(hauling,mini(supply(t,owner,good),target-int(market[good])))
+			var amount := mini(hauling,mini(supply(t,owner,good),target-int(market[good])-Logistics.inbound(t,i,good)))
 			if amount > 0:
-				source[good] -= amount
-				market[good] += amount
-				hauling -= amount
+				hauling -= Logistics.send(t,owner,i,good,amount,"Market")
 	# General stalls are supplied independently by warehouse porters.
 	for j in near(t,i,ids("store"),market.radius):
 		var store: Dictionary = t.sites[j]
@@ -243,17 +293,9 @@ func stock_market(t, i: int) -> void:
 		for good in STOCK:
 			var amount := mini(room,mini(supply(t,j,good),slots+market.buffer-market[good]))
 			if amount>0:
-				store[good] -= amount
-				market[good] += amount
-				room -= amount
+				room -= Logistics.send(t,j,i,good,amount,"Stall")
 		market.trace += " + warehouse #%d" % [j+1]
 		break
-	var loaded := false
-	for good in book.food:
-		if market[good] and good != market.exclude and (good != "oats" or d.eat_oats):
-			loaded = true
-	if not loaded:
-		market.reason = "No permitted food from "+market.trace
 
 
 func capacity(t, i: int) -> int:
@@ -275,24 +317,11 @@ func capacity(t, i: int) -> int:
 			if d.heat == "Boost":
 				amount *= 2
 		"market":
-			stock_market(t,i)
-			if lot.reason != "":
+			if lot.reason!="" or not book.food.keys().any(func(g):return lot[g]>0 and g!=lot.exclude and (g!="oats" or d.eat_oats)):
+				if not lot.reason:
+					lot.reason = "Waiting for a food delivery"
 				return 0
 		"tavern":
-			for drink in DRINKS:
-				var needed := maxi(0,amount+int(lot.buffer)-lot[drink])
-				if not needed:
-					continue
-				var sources := ready.filter(func(j):return t.sites[j][drink]>0)
-				for j in near(t,i,sources,lot.radius):
-					if t.sites[j].kind=="tavern":
-						continue
-					var n := mini(needed,supply(t,j,drink))
-					t.sites[j][drink] -= n
-					lot[drink] += n
-					needed -= n
-					if needed==0:
-						break
 			var drinks := 0
 			for drink in DRINKS:
 				drinks += int(lot[drink])
@@ -303,8 +332,9 @@ func capacity(t, i: int) -> int:
 
 
 func services(t) -> void:
+	# Dispatch any spare porter after the backyard harvest, before spoilage.
 	for i in ids("granary")+ids("store"):
-		collect(t,i,t.sites[i].kind == "granary")
+		collect(t,i,t.sites[i].kind=="granary")
 	for kind in SERVICES:
 		for i in ids(kind):
 			var site: Dictionary = t.sites[i]
@@ -380,8 +410,13 @@ func requirements(t, i: int, tier: int, consume := false) -> Array:
 	return needs
 
 
-func supper(t) -> int:
+# A Council forecast uses the same serving order with a temporary tally.
+func supper(t, serve := true) -> int:
+	var claimed := {}
 	var missed := 0
+	var perishable: Array = book.food.keys()
+	perishable.sort_custom(func(a,b):return book.life.get(a,999)<book.life.get(b,999))
+	var first_missed := -1
 	var stores := ids(t.pantry())+ids("granary")
 	var pantry: int = t.index_of(t.pantry())
 	for k in d.families.size():
@@ -391,24 +426,40 @@ func supper(t) -> int:
 			store_routes[home] = [pantry] if home == -1 else near(t,home,stores,160)
 		var choices: Array = store_routes[home].duplicate()
 		if home >= 0 and "market" in t.sites[home].reach:
-			choices.push_front(t.sites[home].vendor)
+			var vendor: int = t.sites[home].vendor
+			if vendor in ids("market") and distance(t,home,vendor)<=SERVICES.market+20*(t.sites[vendor].tier-1):
+				choices.push_front(vendor)
+		if home>=0 and t.sites[home].kind=="house" and t.sites[home].yard_type!="Courtyard":
+			choices.push_front(home)
 		var ate: bool = d.rations == "Soup" and (k+t.day())%4 == 0 and k>0 and missed == 0
-		for i in choices:
+		# Eat the shortest-lived accessible food first. A loaf keeps when
+		# the fruit at the neighboring stall would spoil tonight.
+		for key in perishable:
 			if ate:
 				break
-			var source: Dictionary = t.sites[i]
-			for key in book.food:
-				if d.restriction==book.food[key] and home>=0 and t.sites[home].tier<3:
-					continue
-				if source[key] and key != source.exclude and (key != "oats" or d.eat_oats) and supply(t,i,key)>0:
-					source[key] -= 1
-					record("suppers")
+			if d.restriction==book.food[key] and home>=0 and t.sites[home].tier<3:
+				continue
+			for i in choices:
+				var source: Dictionary = t.sites[i]
+				if source[key] and key!=source.exclude and (key!="oats" or d.eat_oats) and supply(t,i,key)>claimed.get([i,key],0):
+					if serve:
+						source[key] -= 1
+						record("suppers")
+					else:
+						claimed[[i,key]] = int(claimed.get([i,key],0))+1
 					ate = true
 					break
 		if not ate:
+			if missed==0:
+				first_missed = home
 			missed += 1
+		if not serve:
+			continue
 		var favorite: bool = home >= 0 and f.likes in t.sites[home].groups
 		f.mood = clampi(int(f.mood)+int(ate)+int(favorite)*2-4*int(not ate)-int(home<0),0,100)
+	if serve:
+		t.frontier.data.missed = missed
+		t.frontier.data.first_missed = first_missed
 	return missed
 
 
@@ -504,8 +555,14 @@ func households(t) -> int:
 	if t.day() == 48:
 		for f in d.families:
 			f.age += 1
+			for person in f.members:
+				person.age += 1
+			if f.members.size()>2 and f.members[2].age>=18:
+				d.educated += 1
+				f.members.pop_back()
 			if f.age >= 68:
 				f.age = 18
+				f.members[0].age = 18
 				d.dead += 1
 				d.educated = maxi(1,d.educated-1)
 		if content>=4:

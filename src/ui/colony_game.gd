@@ -12,6 +12,7 @@ const DEFAULT_ZOOM := 39.0
 var state := Colony.new(true)
 var stake := Vector2.INF
 var difficulty := "Magistrate"
+var sound := preload("res://src/ui/soundscape.gd").new()
 var view := Landscape.new()
 var camera := Camera3D.new()
 var hud := Dashboard.new()
@@ -25,6 +26,9 @@ var selected := -1
 var following := -1
 var tool := ""
 var start := Vector2.INF
+var depth := 16.5
+var street_end := Vector2.INF
+var corners := []
 var site_names := false
 var last_cursor := Vector2.INF
 var benchmarking := false
@@ -35,6 +39,7 @@ func _ready() -> void:
 	add_child(view)
 	add_child(camera)
 	add_child(hud)
+	add_child(sound)
 	hud.command.connect(_command)
 	hud.council.leave.connect(_leave_council)
 	camera.fov = 48.0
@@ -51,8 +56,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_take_screenshot(arg.trim_prefix("--screenshot="))
-		if arg in ["--benchmark-colony","--benchmark-civitas"]:
-			_benchmark(arg=="--benchmark-civitas")
+		if arg in ["--benchmark-colony","--benchmark-civitas","--benchmark-edits"]:
+			_benchmark(arg!="--benchmark-colony",arg=="--benchmark-edits")
 
 
 func _quality() -> void:
@@ -96,13 +101,19 @@ func _select(id: int) -> void:
 	view.highlight(state,id)
 	tool = ""
 	start = Vector2.INF
+	street_end = Vector2.INF
+	corners.clear()
 	view.preview.hide()
 	last_cursor = Vector2.INF
 
 
 func _dialog(name: String) -> void:
 	hud.show()
-	hud.dialog(name,FileAccess.file_exists(AUTUMN))
+	var retry := name in ["help","report"] and state.checkpoint(AUTUMN)!=null
+	hud.dialog(name,retry)
+	for key in ["retry","autumn"]:
+		hud.buttons[key].text = "Autumn  ·  Year %d" % state.year if retry else "No autumn save"
+		hud.buttons[key].tooltip_text = "%s, year %d, day 25" % [state.rules.name,state.year] if retry else "No checkpoint for this colony and year"
 
 
 func _load_game(next: Colony) -> void:
@@ -111,6 +122,10 @@ func _load_game(next: Colony) -> void:
 		return
 	_select(-1)
 	state = next
+	if state.recovered:
+		hud.announce("Primary save unreadable. Loaded the previous verified backup.")
+	elif state.migrated:
+		hud.announce("Older town restored. Check the roster and raid date in Council. F5 saves in the new format.")
 	stake = Vector2.INF
 	site_names = false
 	hud.buttons.names.set_pressed_no_signal(false)
@@ -203,7 +218,7 @@ func _command(action: String) -> void:
 	if state.ready_to_found():
 		_before_founding(action)
 		return
-	if action in Dashboard.TOOLS or action in Dashboard.INDUSTRY or action in Colony.WORKS or state.civic.book.buildings.has(action) or action in ["frontage","canal"]:
+	if action in Dashboard.TOOLS or action in Dashboard.INDUSTRY or action in Colony.WORKS or state.civic.book.buildings.has(action) or action in ["frontage","canal","vicus","parcel"]:
 		visiting = false
 		if action in Colony.WORKS and state.project_error(action) != "":
 			_select(-1)
@@ -241,6 +256,10 @@ func _command(action: String) -> void:
 				site_names = not site_names
 				hud.buttons.names.set_pressed_no_signal(site_names)
 			"undo":
+				if tool=="parcel" and corners:
+					corners.pop_back()
+					last_cursor = Vector2.INF
+					return
 				warning = state.undo_plan()
 				if warning == "":
 					_select(-1)
@@ -257,7 +276,7 @@ func _command(action: String) -> void:
 					zoom = 25
 			"save": hud.announce("Colony saved." if state.save() else "Could not write the save.")
 			"load","load_year": _load_game(Colony.restore())
-			"autumn","retry": _load_game(Colony.restore(AUTUMN))
+			"autumn","retry": _load_game(state.checkpoint(AUTUMN))
 			"restart","new": _dialog("new")
 			"restart_now":
 				var next := Colony.new(true)
@@ -302,6 +321,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_command("manage" if selected>=0 else "council")
 		return
 	match event.keycode:
+		KEY_BRACKETLEFT,KEY_BRACKETRIGHT:
+			if tool=="vicus":
+				depth = clampf(depth+(1.5 if event.keycode==KEY_BRACKETRIGHT else -1.5),15,27)
+				last_cursor = Vector2.INF
 		KEY_V: _command("visit")
 		KEY_SPACE: _command("toggle")
 		KEY_1: _command("1")
@@ -358,6 +381,11 @@ func _pick(screen: Vector2) -> int:
 		var site: Dictionary = state.sites[i]
 		if site.kind=="ruin":
 			continue
+		if site.has("parcel"):
+			if Geometry2D.is_point_in_polygon(_point(screen),Colony.Vicus.polygon(site.parcel)):
+				return i
+			if site.kind=="farm":
+				continue
 		var r: float = state.definitions[site.kind].radius * 0.86
 		var height := 4.3
 		match site.kind:
@@ -409,6 +437,30 @@ func _click(screen: Vector2) -> void:
 				_select(-1)
 				_home()
 				hud.announce("Surveyors dispatched. Run the clock to complete the trip.")
+		"parcel":
+			if corners.size()>=3 and Roads.point(corners[0]).distance_to(p)<=4:
+				result = Colony.Vicus.field(state,corners,true)
+				if result.is_empty():
+					_select(state.sites.size()-1)
+			elif corners.size()<10:
+				corners.append(Roads.pair(p.round()))
+			else:
+				result = "Close at the first corner or press Esc."
+		"vicus":
+			if not start.is_finite():
+				start = Roads.nearest(p,state.roads,4.0)
+				if not start.is_finite():
+					result = "Start on an existing street."
+			elif not street_end.is_finite():
+				var end := state.snap(p)
+				if start.distance_to(end)<34 or start.distance_to(end)>136:
+					result = "Draw a 34–136 m street."
+				else:
+					street_end = end
+			else:
+				result = Colony.Vicus.survey(state,start,street_end,p.round(),true,depth).error
+				if result=="":
+					_select(-1)
 		"frontage","canal":
 			if not start.is_finite():
 				start = p.round()
@@ -461,6 +513,36 @@ func _preview() -> void:
 			radius = 8
 			hint = "Survey within 92 m   ·   Costs one household for 1–3 days"
 			error = state.scout_error(p)
+		"parcel":
+			hint = "Mark a corner 3–10 m from the road. Close at the first corner."
+			if corners:
+				var shape := corners.duplicate()
+				var closing := corners.size()>=3 and Roads.point(corners[0]).distance_to(p)<=4
+				if not closing and corners.size()<10:
+					shape.append(Roads.pair(p))
+				if shape.size()>=3:
+					error = Colony.Vicus.field(state,shape)
+					hint = "%d m²   ·   4 timber    /    %s" % [Colony.Vicus.area(shape),"Click to build" if closing else "Add corners or close at the first"]
+				view.field_outline(shape,error=="")
+				hud.hint(error if error else hint,error=="")
+				return
+		"vicus":
+			hint = "Click on an existing street to start a curve."
+			if not start.is_finite():
+				if not Roads.nearest(point,state.roads,4).is_finite():
+					error = hint
+			elif not street_end.is_finite():
+				p = state.snap(point)
+				hint = "Choose an endpoint 34–136 m away. Then bend the street."
+				if start.distance_to(p)<34 or start.distance_to(p)>136:
+					error = hint
+			else:
+				var plan := Colony.Vicus.survey(state,start,street_end,p,false,depth)
+				error = plan.error
+				if error=="":
+					view.show_vicus(plan)
+					hud.hint("Bend toward homes   /   [ ] depth %.1f m   /   %d plots   /   %d timber   /   Click to build" % [depth,plan.homes.size(),plan.cost],true)
+					return
 		"frontage":
 			radius = 6.0
 			hint = "Click the first house center beside a road."
@@ -496,11 +578,29 @@ func _preview() -> void:
 				var soil := state.civic.terrain(p)
 				hint = "%s    /    %d wood    /    sand %d%%    /    woods %d%%    /    %s" % [spec.name,spec.wood,soil.sand,soil.wood,"wet" if soil.wet else "dry"]
 			error = state.plan_error(tool,p)
+			if not error:
+				var door := Roads.nearest(p,state.roads,radius+5.5)
+				var yard: int = state.index_of("yard")
+				var depots := state.network.entrances
+				var path := []
+				if yard in depots:
+					var graph := state.network.graph
+					var near_id := graph.get_closest_point(door)
+					path = Array(graph.get_point_path(depots[yard],near_id))
+				var free := state.carts.slice(0,state.sites[yard].staff).filter(func(c):return c.job.is_empty()).size()
+				var meters := 0.0
+				for k in range(1,path.size()):
+					meters += path[k-1].distance_to(path[k])
+				if path:
+					meters += path.back().distance_to(door)
+				hint = "%s · %d timber (%d free) · %s · %d idle carts" % [spec.name,spec.wood,state.timber_left(),("~%d ticks" % ceili(meters/state.cart_speed())) if path else "Road disconnected",free]
 	view.show_plan(p,radius,from,error == "",tool == "survey")
 	hud.hint(("" if hud.map_open else hint) if error == "" else error,error == "")
 
 
 func _process(delta: float) -> void:
+	sound.update(state,view,focus,delta,hud.modal=="" and speed>0,hud.council.settings)
+	view.motion = hud.council.settings.motion
 	if hud.modal != "":
 		return
 	var move := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
@@ -516,7 +616,7 @@ func _process(delta: float) -> void:
 		state.step()
 		if state.charters > prior_charters and not benchmarking:
 			_time(0)
-			hud.announce("Rome grants a charter. Choose a public work or save it for later.")
+			hud.announce("Charter earned. Press C to choose a Port, Road or Civic obligation.")
 			fraction = 0
 		if state.tick == 24*Colony.TICKS and not benchmarking:
 			hud.announce("Autumn checkpoint saved." if state.save(AUTUMN) else "Could not save autumn checkpoint.")
@@ -584,7 +684,7 @@ func _benchmark_districts() -> void:
 		state.step()
 
 
-func _benchmark(large := false) -> void:
+func _benchmark(large := false, edits := false) -> void:
 	# Start in summer with active milling and deliveries. Never touch a player save.
 	benchmarking = true
 	state.found(Vector2.ZERO,"Magistrate")
@@ -598,7 +698,7 @@ func _benchmark(large := false) -> void:
 		state.step()
 	if large:
 		_benchmark_districts()
-	_time(3)
+	_time(12 if edits else 3)
 	_update_hud()
 	for i in 90:
 		await get_tree().process_frame
@@ -608,7 +708,18 @@ func _benchmark(large := false) -> void:
 	var start_tick := state.tick
 	print("Start at ",state.tick," speed ",speed," modal ",hud.modal," missed ",state.shortage)
 	const FRAMES := 3600
+	var edit_times := PackedFloat64Array()
+	var edit_frames := PackedFloat64Array()
+	var baseline := state.roads.size()
 	for i in FRAMES:
+		if edits and i%180==0:
+			var start_edit := Time.get_ticks_usec()
+			var issue := state.build_road(Vector2(174,54),Vector2(239,54)) if state.roads.size()==baseline else state.remove_road(baseline)
+			if issue:
+				push_error(issue)
+				get_tree().quit(1)
+				return
+			edit_times.append((Time.get_ticks_usec()-start_edit)*0.001)
 		var travel := TAU*i/900.0
 		angle = DEFAULT_ANGLE+0.54*sin(travel)
 		zoom = 76.0-54.0*cos(travel) + 235*pow(maxf(0.0,-cos(travel)),6.0)
@@ -616,8 +727,17 @@ func _benchmark(large := false) -> void:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		times.append((now-previous)*0.001)
+		if edits and i%180==0:
+			edit_frames.append(times[-1])
+		if times[-1]>50:
+			print("Slow frame ",i," at tick ",state.tick," ms ",times[-1])
 		previous = now
 	times.sort()
+	if edits:
+		edit_times.sort()
+		edit_frames.sort()
+		print("Edit frame median ms ",edit_frames[edit_frames.size()/2]," max ",edit_frames[-1])
+		print("Road edits ",edit_times.size()," median CPU ms ",edit_times[edit_times.size()/2]," max ",edit_times[-1])
 	var seconds := (previous-began)*0.000001
 	print("Households ",state.rules.households," / sites ",state.sites.size()," / max ms ",times[-1]," / speed ",speed," / missed ",state.shortage)
 	print("Colony benchmark: viewport ",get_viewport().get_texture().get_size()," scale ",get_viewport().scaling_3d_scale)
